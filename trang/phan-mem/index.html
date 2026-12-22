@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phần mềm thi trên máy tính, chạy trong trình duyệt</title>
+<meta name="description" content="Chạy trọn phần mềm thi ngay trong trình duyệt: soạn đề, trộn đề, vào thi, giám sát, chấm bài. Dữ liệu chỉ nằm trên máy của bạn.">
+<link rel="icon" href="tinh/bieu-tuong.svg">
+<link rel="stylesheet" href="tinh/chung.css?v=__BAN__">
+<link rel="stylesheet" href="vo.css?v=__BAN__">
+</head>
+<body>
+<header id="dau" hidden>
+  <nav id="the" role="tablist" aria-label="Chọn máy"></nav>
+  <button class="nut gon" id="them" aria-haspopup="dialog">Thêm</button>
+</header>
+<div id="viec" role="status" hidden></div>
+<main id="may" hidden></main>
+<div id="mo" class="giua"><div class="to xep">
+  <h1>Đang mở phần mềm thi</h1>
+  <p id="mo-chu">Đang chuẩn bị…</p>
+  <progress id="mo-tien" max="1"></progress>
+  <p class="mo">Lần đầu cần tải khoảng 8 MB. Mọi dữ liệu nằm trong trình duyệt này, không gửi đi đâu.</p>
+</div></div>
+<noscript>Trang này cần bật JavaScript.</noscript>
+<script src="kho-tep.js?v=__BAN__"></script>
+<script type="module" src="vo.js?v=__BAN__"></script>
+</body>
+</html>

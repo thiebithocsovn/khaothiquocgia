@@ -37,5 +37,10 @@
 .pho > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
 .pho i { width: 100%; background: var(--but); min-height: 1px; }
 .pho span { color: var(--chi-nhat); padding-top: 4px; }
-@media (max-width: 980px) { .cot { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .luoi-o { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .cot { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .luoi-o { grid-template-columns: minmax(0, 1fr); }
+  .o-ma { font-size: 19px !important; letter-spacing: .03em; }
+  .buoc li { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: 5px; padding: 9px 3px 7px; font-size: 12.5px; line-height: 1.3; white-space: normal; text-align: center; }
+  .xem-de { padding: 4px 14px; }
+}

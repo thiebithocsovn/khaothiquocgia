@@ -1,6 +1,11 @@
 // Tiện ích dùng chung cho mọi trang.
 export const $ = (s, g = document) => g.querySelector(s);
 
+// Bản chạy trong trình duyệt (trang/phan-mem) đặt sẵn KT để đổi đường dẫn và đọc ảnh không qua mạng.
+// Bản cài ở trường không có KT, mọi thứ đi thẳng tới máy chủ.
+export const WEB = globalThis.KT || null;
+export const den = d => WEB ? WEB.duong(d) : d;
+
 // h('button.nut', {onclick}, 'chữ', nút con): tạo phần tử. Chữ luôn được chèn dạng văn bản, không phải HTML.
 export function h(the, tt, ...con) {
   const [ten, ...lop] = the.split('.');
@@ -11,6 +16,8 @@ export function h(the, tt, ...con) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'html') e.innerHTML = v; // chỉ dùng cho nội dung câu hỏi đã làm sạch
+    else if (WEB && k === 'href') e.setAttribute(k, den(v));
+    else if (WEB && k === 'src' && v.startsWith('/')) WEB.anh(e, v);
     else if (k === 'value' || k === 'checked' || k === 'disabled') e[k] = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
@@ -104,6 +111,8 @@ export function khongMatKhi(ham, ms) { // lặp lại, không chồng nhau, dừ
 }
 
 export async function chonFile(duoi, nhieu) {
+  const san = await WEB?.fileSan(duoi); // file vừa tải ở “máy” khác trên cùng trang web
+  if (san) return san;
   return new Promise(r => {
     const i = h('input', { type: 'file', accept: duoi, multiple: nhieu, onchange: () => r([...i.files]) });
     i.click();

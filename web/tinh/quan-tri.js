@@ -1,4 +1,4 @@
-import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, gioPhut, ngayGio, ngay, diem, chonFile, khongMatKhi } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, gioPhut, ngayGio, ngay, diem, chonFile, khongMatKhi, den, WEB } from './chung.js';
 
 const goc = $('#goc');
 let d = null, lech = 0, dungLai = null, chuKy = '';
@@ -11,7 +11,7 @@ function vao() {
   thay(goc, h('main.giua', h('div.to', h('form.xep', { onsubmit: async ev => {
     ev.preventDefault(); const n = $('button', ev.target); n.disabled = true; loi.hidden = true;
     try { await api('/api/qt/dang-nhap', { mat_khau: ev.target.mk.value }); batDau(); } catch (e) { loi.textContent = e.message; loi.hidden = false; n.disabled = false; }
-  } }, h('h1', 'Quản lý ca thi'), h('label.o', 'Mật khẩu quản trị', h('input', { name: 'mk', type: 'password', required: true, autocomplete: 'current-password' })), loi, h('button.nut.chinh', { style: 'width:100%' }, 'Đăng nhập'), h('p.mo', 'Giám thị phòng thi vào ', h('a', { href: '/giam-thi' }, 'trang giám thị'), '.')))));
+  } }, h('h1', 'Quản lý ca thi'), h('label.o', 'Mật khẩu quản trị', h('input', { name: 'mk', type: 'password', required: true, autocomplete: 'current-password' })), loi, h('button.nut.chinh', { style: 'width:100%' }, 'Đăng nhập'), WEB && h('p.mo', 'Bản chạy trên web có sẵn mật khẩu: ', h('b', WEB.matKhau), '. Nếu bạn đã đổi thì dùng mật khẩu mới.'), !WEB && h('p.mo', 'Giám thị phòng thi vào ', h('a', { href: '/giam-thi' }, 'trang giám thị'), '.')))));
   $('input').focus();
 }
 
@@ -28,7 +28,7 @@ const caMo = () => d.ca?.find(c => c.dang_mo);
 
 function ve() {
   const moi = !$('#noi');
-  if (moi) thay(goc, h('header.dau', h('h1', 'Quản lý ca thi'), h('nav', h('a', { href: '/quan-tri', 'aria-current': 'page' }, 'Ca thi'), h('a', { href: '/giam-thi' }, 'Giám sát phòng thi'), d.vai === 'tat_ca' && h('a', { href: '/trung-tam' }, 'Trung tâm')), h('div.day', h('button.nut.gon', { onclick: () => api('/api/dang-xuat', {}).then(vao) }, 'Đăng xuất'))),
+  if (moi) thay(goc, h('header.dau', h('h1', 'Quản lý ca thi'), h('nav', h('a', { href: '/quan-tri', 'aria-current': 'page' }, 'Ca thi'), h('a', { href: '/giam-thi' }, 'Giám sát phòng thi'), d.vai === 'tat_ca' && !WEB && h('a', { href: '/trung-tam' }, 'Trung tâm')), h('div.day', h('button.nut.gon', { onclick: () => api('/api/dang-xuat', {}).then(vao) }, 'Đăng xuất'))),
     h('main.than', h('p.bao.loi', { id: 'noi', hidden: true }), h('div', { id: 'noi-dung' })));
   $('#noi').hidden = true;
   // Chỉ vẽ lại khi có gì đổi, để không mất chữ đang gõ.
@@ -93,7 +93,7 @@ function veViec(c) {
 function vePhong(c) {
   if (!d.phong) return null;
   const co = TT.filter(([k]) => d.phong.some(p => p.dem[k]));
-  return h('section.to', h('div.tieu', h('h2', 'Các phòng thi'), h('span.mo.nho', 'Giám thị vào địa chỉ thi, thêm /giam-thi, rồi nhập mã phòng')),
+  return h('section.to', h('div.tieu', h('h2', 'Các phòng thi'), h('span.mo.nho', WEB ? 'Giám thị vào ở thẻ “Giám thị”, nhập mã phòng' : 'Giám thị vào địa chỉ thi, thêm /giam-thi, rồi nhập mã phòng')),
     h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Phòng'), h('th', 'Mã phòng'), h('th.p', 'Số em'), h('th', { style: 'width:45%' }, 'Tình trạng'), h('th'))),
       h('tbody', d.phong.map(p => h('tr', h('td', h('b', p.ten)), h('td.ma', p.ma), h('td.p', p.so_em), h('td', h('div.thanh-tt', { role: 'img', 'aria-label': TT.filter(([k]) => p.dem[k]).map(([k, t]) => `${p.dem[k]} ${t.toLowerCase()}`).join(', ') }, TT.map(([k, t]) => p.dem[k] && h('i.t-' + k, { style: `width:${100 * p.dem[k] / p.so_em}%`, title: `${t}: ${p.dem[k]}` }))), h('div.nho.mo', TT.filter(([k]) => p.dem[k]).map(([k, t]) => `${p.dem[k]} ${t.toLowerCase()}`).join(', '))), h('td', h('a', { href: '/giam-thi?phong=' + encodeURIComponent(p.ten) }, 'Xem'))))))),
     h('div.chu-giai', co.map(([k, t]) => h('span', h('i.t-' + k), t))));
@@ -122,11 +122,13 @@ function xoaCa(c) {
 }
 
 function veDiaChi(ten) {
+  if (WEB) return h('section.to.xep', h('h2', 'Bản chạy trên web'), h('p', 'Trung tâm, trường, giám thị và học sinh đều nằm trong trình duyệt này. Chuyển máy bằng các thẻ ở đầu trang.'), h('p.bao.canh', 'Máy tính khác không vào chung ca thi này được. Thi thật thì dùng chương trình KhaoThi.exe trên máy chủ của trường.'));
   return h('section.to.xep', h('h2', ten), d.dia_chi.length ? h('div', h('div.dia-chi', d.dia_chi[0]), d.dia_chi.slice(1).map(x => h('div.mo', 'hoặc ', x))) : h('p.bao.loi', 'Máy này chưa nối mạng nội bộ, nên máy học sinh chưa vào được.'),
     d.cho_http ? h('p.bao.canh', 'Đang cho thi bằng http, dữ liệu đi trong mạng không được mã hóa. Chỉ dùng để thi thử.') : h('p.nho', 'Mỗi máy học sinh cài một lần trước ngày thi: mở ', h('b', d.dia_chi_cai || ''), ' rồi làm theo hướng dẫn, hoặc chép ', h('a', { href: '/cai-dat/cai-may-thi.bat' }, 'file cài đặt'), ' vào USB.'));
 }
 
 function veMayDuPhong() {
+  if (WEB) return null;
   const b = d.du_phong;
   const ghep = async ev => { const k = await lam(ev.target, () => lenh({ lenh: 'tao_ma_ghep' })); if (k) hop({ ten: 'Ghép máy dự phòng', nut: null, huy: 'Đóng', noiDung: [h('p', 'Trên máy dự phòng, mở chương trình, chọn “Máy dự phòng của trường” rồi nhập:'), h('div.the-ma', h('span.mo', 'Địa chỉ máy chính'), h('b', { style: 'letter-spacing:0' }, (d.dia_chi[0] || '').replace(/^https?:\/\//, '') || 'chưa có mạng')), h('div.the-ma', h('span.mo', 'Mã ghép'), h('b', k.ma)), h('p.mo', `Mã dùng một lần, hết hạn sau ${k.phut} phút.`)] }); };
   return h('section.to.xep', h('h2', 'Máy dự phòng'), !b ? [h('p.bao.canh', 'Chưa có máy dự phòng. Nếu máy này hỏng giữa giờ, bài chỉ còn trên máy học sinh.'), h('div', h('button.nut', { onclick: ghep }, 'Tạo mã ghép'))]
@@ -135,7 +137,7 @@ function veMayDuPhong() {
 
 function veCaiDat() {
   return h('section.to.xep', h('h2', 'Cài đặt'),
-    h('label', { style: 'display:flex;gap:10px' }, h('input', { type: 'checkbox', checked: d.cho_http, style: 'width:18px;height:18px;flex:none;margin-top:2px', onchange: ev => lam(ev.target, () => lenh({ lenh: 'cho_http', bat: ev.target.checked }, 'Đã lưu')) }), h('span', 'Cho thi thử bằng http', h('span.mo.nho', { style: 'display:block' }, 'Máy học sinh vào được ngay, không cần cài đặt trước. Tắt khi thi thật.'))),
+    !WEB && h('label', { style: 'display:flex;gap:10px' }, h('input', { type: 'checkbox', checked: d.cho_http, style: 'width:18px;height:18px;flex:none;margin-top:2px', onchange: ev => lam(ev.target, () => lenh({ lenh: 'cho_http', bat: ev.target.checked }, 'Đã lưu')) }), h('span', 'Cho thi thử bằng http', h('span.mo.nho', { style: 'display:block' }, 'Máy học sinh vào được ngay, không cần cài đặt trước. Tắt khi thi thật.'))),
     h('div', h('button.nut.gon', { onclick: () => hop({ ten: 'Đổi mật khẩu quản trị', nut: 'Đổi mật khẩu', noiDung: [h('label.o', 'Mật khẩu hiện tại', h('input', { name: 'cu', type: 'password', required: true })), h('label.o', 'Mật khẩu mới', h('input', { name: 'moi', type: 'password', required: true, minlength: 8 }))], luu: f => lenh({ lenh: 'doi_mat_khau', mat_khau_cu: f.cu.value, mat_khau: f.moi.value }, 'Đã đổi mật khẩu') }) }, 'Đổi mật khẩu')));
 }
 
@@ -154,5 +156,5 @@ async function xemNhatKy(c) {
 setInterval(() => { const e = $('#dong-ho'), c = d && caMo(); if (!e || !c) return; const con = c.bat_dau + c.thoi_luong * 1000 - Date.now() - lech; e.textContent = con > 0 ? dongHo(con) : 'Hết giờ'; }, 500);
 
 const t = await api('/api/toi').catch(() => ({}));
-if (t.vai === '') location.replace('/thiet-lap'); else if (t.vai === 'trung_tam') location.replace('/trung-tam');
+if (t.vai === '') location.replace(den('/thiet-lap')); else if (t.vai === 'trung_tam') location.replace(den('/trung-tam'));
 else t.quan_tri ? batDau() : vao();

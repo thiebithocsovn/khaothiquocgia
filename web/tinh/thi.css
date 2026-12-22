@@ -82,4 +82,15 @@ input:focus-visible + .tron { outline: 3px solid #7fb0ea; outline-offset: 2px; }
   .phieu { position: static; max-height: none; }
   .chon.bon { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 560px) { .chon.hai, .chon.bon { grid-template-columns: 1fr; } #thanh { padding: 8px 12px; } #thanh .phai { margin-left: 0; } }
+@media (max-width: 560px) { .chon.hai, .chon.bon { grid-template-columns: 1fr; } 
+  /* Tên và đồng hồ một hàng; tình trạng lưu, cỡ chữ, nút nộp hàng dưới */
+  #thanh { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; padding: 8px 12px; }
+  #thanh .phai { display: contents; }
+  #gio { grid-area: 1 / 2 / 2 / 4; }
+  #luu { grid-area: 2 / 1; line-height: 1.35; }
+  .co-chu { grid-area: 2 / 2; }
+  #nop { grid-area: 2 / 3; }
+  .cau { scroll-margin-top: 108px; }
+  .cau .dau-cau { flex-direction: column; gap: 8px; }
+  .danh-dau { align-self: flex-end; }
+}

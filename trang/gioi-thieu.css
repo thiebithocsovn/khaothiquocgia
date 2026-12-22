@@ -16,6 +16,8 @@
 .phieu.mau a > b { width: 2.5rem; font-size: 1.15rem; }
 .phieu.mau i { width: 1.9rem; height: 1.9rem; font-size: .95rem; }
 .phieu.mau em { flex: none; width: 9rem; height: 1.9rem; font-size: 1.1rem; line-height: 1.9rem; }
+.gt p + p { margin-top: 1rem; }
+.gt .hang { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 .su-co { margin: 0; border-top: 1px solid var(--ke); }
 .su-co div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--ke); }
 .su-co dt { font-weight: 600; }

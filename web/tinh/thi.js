@@ -9,9 +9,10 @@ const goc = $('#goc');
 const cho = ms => new Promise(r => setTimeout(r, ms));
 const ngau = (a, b) => a + Math.random() * (b - a);
 
+const KHO = 'ktqg.' + (globalThis.KT?.kho || '');
 const nho = {
-  doc(k) { try { return JSON.parse(localStorage.getItem('ktqg.' + k)); } catch { return null; } },
-  ghi(k, v) { try { v == null ? localStorage.removeItem('ktqg.' + k) : localStorage.setItem('ktqg.' + k, JSON.stringify(v)); } catch { /* ổ đĩa đầy hoặc bị chặn: vẫn còn bản trên máy chủ */ } },
+  doc(k) { try { return JSON.parse(localStorage.getItem(KHO + k)); } catch { return null; } },
+  ghi(k, v) { try { v == null ? localStorage.removeItem(KHO + k) : localStorage.setItem(KHO + k, JSON.stringify(v)); } catch { /* ổ đĩa đầy hoặc bị chặn: vẫn còn bản trên máy chủ */ } },
 };
 let may = nho.doc('may');
 if (!may) { may = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join(''); nho.ghi('may', may); }

@@ -1,9 +1,9 @@
-# Đưa thư mục "trang" lên GitHub Pages mỗi khi nhánh main thay đổi.
+# Dựng trang web và phần mềm chạy trong trình duyệt, rồi đưa lên GitHub Pages mỗi khi nhánh main thay đổi.
 name: Trang web
 on:
   push:
     branches: [main]
-    paths: ["trang/**", "web/tinh/thu-vien/**", ".github/workflows/trang-web.yml"]
+    paths-ignore: ["README.md", "gialap/**"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,14 +20,15 @@ jobs:
       url: ${{ steps.trang.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Thêm bộ hiện công thức
-        run: |
-          mkdir -p trang/katex/fonts
-          cp web/tinh/thu-vien/katex.min.js web/tinh/thu-vien/katex.min.css trang/katex/
-          cp web/tinh/thu-vien/fonts/* trang/katex/fonts/
-          cp web/tinh/thu-vien/LICENSE-katex.txt trang/katex/
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Kiểm tra phần lõi
+        run: go test ./noidung ./matma ./goi ./excel ./trungtam ./truong ./maychu
+      - name: Dựng trang
+        run: sh trang/dung.sh _trang "$(git rev-parse --short HEAD)"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: trang
+          path: _trang
       - id: trang
         uses: actions/deploy-pages@v4

@@ -1,4 +1,4 @@
-import { $, h, thay, api, mach, lam, hop, ngayGio, hai, diem, chonFile, deCau, phuongAn, congThuc } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, ngayGio, hai, diem, chonFile, deCau, phuongAn, congThuc, den, WEB } from './chung.js';
 
 const goc = $('#goc');
 let vai = '', k = null, buoc = 0;
@@ -9,11 +9,11 @@ function vao() {
   thay(goc, h('main.giua', h('div.to', h('form.xep', { onsubmit: async ev => {
     ev.preventDefault(); const n = $('button', ev.target); n.disabled = true; loi.hidden = true;
     try { await api('/api/qt/dang-nhap', { mat_khau: ev.target.mk.value }); ds(); } catch (e) { loi.textContent = e.message; loi.hidden = false; n.disabled = false; }
-  } }, h('h1', 'Trung tâm khảo thí'), h('label.o', 'Mật khẩu quản trị', h('input', { name: 'mk', type: 'password', required: true, autocomplete: 'current-password' })), loi, h('button.nut.chinh', { style: 'width:100%' }, 'Đăng nhập')))));
+  } }, h('h1', 'Trung tâm khảo thí'), h('label.o', 'Mật khẩu quản trị', h('input', { name: 'mk', type: 'password', required: true, autocomplete: 'current-password' })), loi, h('button.nut.chinh', { style: 'width:100%' }, 'Đăng nhập'), WEB && h('p.mo', 'Bản chạy trên web có sẵn mật khẩu: ', h('b', WEB.matKhau), '. Nếu bạn đã đổi thì dùng mật khẩu mới.')))));
 }
 
 function khung(...con) {
-  thay(goc, h('header.dau', h('h1', 'Trung tâm khảo thí'), h('nav', vai === 'tat_ca' && [h('a', { href: '/trung-tam', 'aria-current': 'page' }, 'Trung tâm'), h('a', { href: '/quan-tri' }, 'Ca thi')]), h('div.day', h('button.nut.gon', { onclick: () => api('/api/dang-xuat', {}).then(vao) }, 'Đăng xuất'))), h('main.than', con));
+  thay(goc, h('header.dau', h('h1', 'Trung tâm khảo thí'), h('nav', vai === 'tat_ca' && !WEB && [h('a', { href: '/trung-tam', 'aria-current': 'page' }, 'Trung tâm'), h('a', { href: '/quan-tri' }, 'Ca thi')]), h('div.day', h('button.nut.gon', { onclick: () => api('/api/dang-xuat', {}).then(vao) }, 'Đăng xuất'))), h('main.than', con));
 }
 
 const tinhTrang = x => { const nhap = x.truong.filter(t => t.nhap_luc).length; return nhap ? `Đã có kết quả ${nhap}/${x.truong.length} trường` : x.da_tron ? 'Đã trộn đề' : 'Đang soạn'; };
@@ -140,5 +140,5 @@ function veKetQua() {
 
 const t = await api('/api/toi').catch(() => ({}));
 vai = t.vai;
-if (vai === '') location.replace('/thiet-lap');
+if (vai === '') location.replace(den('/thiet-lap'));
 else t.quan_tri ? ds() : vao();

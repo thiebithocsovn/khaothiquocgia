@@ -1,0 +1,23 @@
+/* Trang vỏ: hàng thẻ chọn máy, một dòng chỉ việc tiếp theo, và màn hình của máy đang chọn. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+#dau { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 8px 10px 0; background: var(--chi); }
+#the { flex: 1; min-width: 0; display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+#the::-webkit-scrollbar { display: none; }
+#the button { flex: none; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 6px 6px 0 0; background: #3a434e; color: #dfe5ec; font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; }
+#the button:hover { background: #4a5562; }
+#the button[aria-selected=true] { background: var(--giay); color: var(--chi); }
+#the button.mat-mang::after { content: ' (mất mạng)'; font-weight: 400; }
+#the button:focus-visible { outline-offset: -3px; }
+#them { margin-bottom: 5px; }
+#viec { flex: none; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; min-height: 50px; padding: 8px 14px; background: var(--giay); border-bottom: 1px solid var(--ke); font-size: 14px; }
+#viec > span { flex: 1 1 200px; min-width: 0; }
+#may { flex: 1; min-height: 0; position: relative; }
+#may iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--ban); }
+#mo { flex: 1; min-height: 0; overflow: auto; }
+#mo progress { width: 100%; height: 12px; accent-color: var(--but); }
+dialog .cot-nut { display: grid; gap: 8px; }
+dialog .cot-nut .nut { justify-content: flex-start; text-align: left; min-height: 48px; }
+.ma-hang { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid #e3e8ed; }
+.ma-hang:last-of-type { border-bottom: 0; }
+.ma-hang b { font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }

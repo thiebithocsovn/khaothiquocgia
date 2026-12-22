@@ -4,7 +4,17 @@ Phần mềm thi trên máy tính trong mạng nội bộ của trường. Mỗi
 
 Mã nguồn viết theo tài liệu “Kiến trúc hệ thống thi trên máy tính” ngày 22/12/2026.
 
-## Dùng thử trong 5 phút
+## Chạy ngay trên trình duyệt
+
+Mở **https://thiebithocsovn.github.io/khaothiquocgia/phan-mem/** là dùng được, không cần cài. Cùng một chương trình với bản cài ở trường, nhưng máy chủ chạy ngay trong trình duyệt: trung tâm, trường, giám thị và hai máy học sinh là năm thẻ trên một trang.
+
+- Hợp để tập dùng, soạn đề và giới thiệu. Gói đề (`.goide`) tải từ đây nạp được vào `KhaoThi.exe` ở trường.
+- **Máy khác không vào chung ca thi được**, vì GitHub Pages chỉ chứa trang tĩnh, không có máy chủ. Thi thật thì dùng `KhaoThi.exe`.
+- Đề, bài làm và khóa chỉ nằm trong trình duyệt đang mở. Xóa dữ liệu duyệt web là mất: với đề thật, vào *Thêm*, chọn *Tải bản sao toàn bộ dữ liệu*.
+
+Trang được dựng lại mỗi khi nhánh `main` thay đổi (`.github/workflows/trang-web.yml`). Dựng trên máy mình: `sh trang/dung.sh`, rồi mở thư mục `_trang` bằng một máy chủ web bất kỳ.
+
+## Dùng thử bản cài trong 5 phút
 
 1. Chép `KhaoThi.exe` vào một thư mục riêng rồi bấm đúp. Windows có thể cảnh báo vì chương trình chưa có chữ ký số: chọn **More info**, rồi **Run anyway**. Khi tường lửa hỏi, cho phép cả mạng riêng lẫn mạng công cộng.
 2. Trình duyệt tự mở trang thiết lập. Chọn **Dùng thử, hoặc chỉ có một trường** và đặt mật khẩu.
