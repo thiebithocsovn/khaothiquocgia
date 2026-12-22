@@ -1,0 +1,29 @@
+.luu-y { margin: 0; padding: .6rem 1.5rem; background: #fff4d6; color: #5c4300; text-align: center; font-size: .95rem; }
+.gt { max-width: 66rem; margin: 0 auto; padding: 4rem 1.5rem; display: grid; gap: 4rem; }
+.gt h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+.gt p { max-width: 38rem; }
+.mo-dau { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 4rem; align-items: center; }
+.mo-dau h1 { font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.15; }
+.mo-dau p { font-size: 1.2rem; margin-bottom: 1.75rem; }
+.nut { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.5rem; border: 1px solid var(--ke); border-radius: 6px; background: var(--giay); color: var(--xanh-dam); font-weight: 600; text-decoration: none; }
+.nut:hover { border-color: var(--xanh); }
+.nut.chinh { background: var(--xanh); border-color: var(--xanh); color: #fff; }
+.phieu.mau { position: static; padding: 1.5rem; }
+.phieu.mau h2 { font-size: 1.1rem; }
+.phieu.mau ol { columns: 1; }
+.phieu.mau a { min-height: 44px; gap: .5rem; }
+.phieu.mau a:hover { background: none; }
+.phieu.mau a > b { width: 2.5rem; font-size: 1.15rem; }
+.phieu.mau i { width: 1.9rem; height: 1.9rem; font-size: .95rem; }
+.phieu.mau em { flex: none; width: 9rem; height: 1.9rem; font-size: 1.1rem; line-height: 1.9rem; }
+.su-co { margin: 0; border-top: 1px solid var(--ke); }
+.su-co div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--ke); }
+.su-co dt { font-weight: 600; }
+.su-co dd { margin: 0; }
+.thu { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; justify-content: center; }
+.thu button { min-height: 36px; padding: 0 1rem; }
+@media (max-width: 52rem) {
+  .gt { padding: 2.5rem 1rem; gap: 3rem; }
+  .mo-dau { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .su-co div { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+}

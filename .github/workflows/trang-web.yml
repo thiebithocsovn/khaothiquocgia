@@ -1,0 +1,33 @@
+# Đưa thư mục "trang" lên GitHub Pages mỗi khi nhánh main thay đổi.
+name: Trang web
+on:
+  push:
+    branches: [main]
+    paths: ["trang/**", "web/tinh/thu-vien/**", ".github/workflows/trang-web.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: trang-web
+  cancel-in-progress: true
+jobs:
+  dua-len:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.trang.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Thêm bộ hiện công thức
+        run: |
+          mkdir -p trang/katex/fonts
+          cp web/tinh/thu-vien/katex.min.js web/tinh/thu-vien/katex.min.css trang/katex/
+          cp web/tinh/thu-vien/fonts/* trang/katex/fonts/
+          cp web/tinh/thu-vien/LICENSE-katex.txt trang/katex/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: trang
+      - id: trang
+        uses: actions/deploy-pages@v4
