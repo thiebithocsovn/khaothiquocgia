@@ -5,6 +5,8 @@ export const $ = (s, g = document) => g.querySelector(s);
 // Bản cài ở trường không có KT, mọi thứ đi thẳng tới máy chủ.
 export const WEB = globalThis.KT || null;
 export const den = d => WEB ? WEB.duong(d) : d;
+// Trang học sinh trên GitHub nằm khác nơi với máy chủ, nên phải ghi rõ địa chỉ máy chủ. Bình thường để trống.
+export const MAY_CHU = globalThis.KT_MAY_CHU || '';
 
 // h('button.nut', {onclick}, 'chữ', nút con): tạo phần tử. Chữ luôn được chèn dạng văn bản, không phải HTML.
 export function h(the, tt, ...con) {
@@ -30,11 +32,11 @@ export function thay(e, ...con) { e.replaceChildren(...con.flat(3).filter(c => c
 export class LoiAPI extends Error { constructor(ma, k) { super(k?.loi || 'Không liên lạc được máy chủ.'); this.ma = ma; this.k = k || {}; } }
 
 export async function api(duong, than, pt) {
-  const o = { method: pt || (than === undefined ? 'GET' : 'POST'), headers: {}, credentials: 'same-origin' };
+  const o = { method: pt || (than === undefined ? 'GET' : 'POST'), headers: {}, credentials: MAY_CHU ? 'omit' : 'same-origin' };
   if (than instanceof FormData) o.body = than;
   else if (than !== undefined) { o.body = JSON.stringify(than); o.headers['Content-Type'] = 'application/json'; }
   let r;
-  try { r = await fetch(duong, o); } catch { throw new LoiAPI(0); }
+  try { r = await fetch(MAY_CHU + duong, o); } catch { throw new LoiAPI(0); }
   const k = await r.json().catch(() => null);
   if (!r.ok) throw new LoiAPI(r.status, k);
   return k;
@@ -77,6 +79,8 @@ export function hop({ ten, noiDung = [], nut = 'Đồng ý', kieu = 'chinh', luu
     d.showModal();
   });
 }
+
+export const chep = s => navigator.clipboard.writeText(s).then(() => mach('Đã chép'), () => hop({ ten: 'Chép đoạn này', nut: null, huy: 'Đóng', noiDung: [h('textarea', { rows: 3, readonly: true, style: 'width:100%;font-size:16px', onfocus: ev => ev.target.select() }, s)] }));
 
 export const hai = n => String(n).padStart(2, '0');
 export const gioPhut = ms => { const d = new Date(ms); return hai(d.getHours()) + ':' + hai(d.getMinutes()); };

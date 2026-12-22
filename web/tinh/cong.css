@@ -58,3 +58,5 @@
   .hieu b { font-size: 17px; }
   .loi-vao { padding: 16px; gap: 14px; }
 }
+.dong-phu { margin-top: 18px; color: var(--chi-nhat); }
+.hai-nut { display: grid; gap: 10px; }

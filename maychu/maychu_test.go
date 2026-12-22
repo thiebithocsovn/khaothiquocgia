@@ -37,6 +37,7 @@ func bat(t *testing.T, dir string, cong ...int) *mayThu {
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.gitHub.goc = "http://127.0.0.1:1/" // kiểm thử không gọi ra Internet
 	nc, dung := context.WithCancel(context.Background())
 	jar, _ := cookiejar.New(nil)
 	x := &mayThu{t: t, m: m, dung: dung, xong: make(chan struct{}), dir: dir, c: &http.Client{Jar: jar, Timeout: 20 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}}

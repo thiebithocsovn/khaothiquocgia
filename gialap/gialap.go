@@ -161,17 +161,19 @@ func Chay(args []string) error {
 	} else {
 		fmt.Printf("Tạo %d ca thi thử, tổng %d em…\n", *soCa, *so)
 		for i := range *soCa {
-			c := &ca{}
-			var k struct{ ID, Ma string }
+			var k struct {
+				ID string
+				Ca []struct{ Ky, Ma string } // máy chủ nhiều trường mở cho mỗi trường một ca
+			}
 			if err := qt.goi("POST", "/api/tt/mau", "", map[string]int{"so_em": (*so + i) / *soCa}, &k); err != nil {
 				return fmt.Errorf("tạo ca thử: %w", err)
 			}
-			c.ky = k.ID
-			if err := qt.goi("POST", "/api/tt/ky/"+c.ky+"/mo-ca", "", map[string]any{}, &k); err != nil {
+			if err := qt.goi("POST", "/api/tt/ky/"+k.ID+"/mo-ca", "", map[string]any{}, &k); err != nil {
 				return fmt.Errorf("mở ca thử: %w", err)
 			}
-			c.ma = k.Ma
-			cas = append(cas, c)
+			for _, c := range k.Ca {
+				cas = append(cas, &ca{ky: c.Ky, ma: c.Ma})
+			}
 		}
 	}
 	var ds []*em

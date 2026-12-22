@@ -2,6 +2,7 @@
 import { $, h, thay, mach, hop, lam } from './tinh/chung.js';
 
 const MAY = [
+  ['quan-tri', 'Quản trị', 'giao-vien', 'máy quản trị hệ thống'],
   ['giao-vien', 'Giáo viên', 'giao-vien', 'máy giáo viên'],
   ['giam-thi', 'Giám thị', 'giam-thi', 'máy giám thị'],
   ['hoc-sinh-1', 'Học sinh 1', 'thi', 'máy học sinh 1'],
@@ -133,6 +134,7 @@ const moCa = () => { const w = khung['giao-vien'].contentWindow; if (!w.location
 
 // Trả về { chu, nut, viec } cho thẻ đang mở.
 function viecTiep() {
+  if (may === 'quan-tri') return { chu: 'Quản trị hệ thống: duyệt trường và giáo viên, ra đề chung, theo dõi mọi trường. Đã có sẵn hai trường mẫu.' };
   if (ngoai) return { chu: 'Đăng nhập lại ở máy giáo viên để tiếp tục.', o: 'giao-vien' };
   const tt = ca?.ca.trang_thai;
   if (!ca) return { chu: vo.dangSoan ? 'Soạn xong thì bấm “Mở ca thi” để lấy mã cho học sinh. Muốn xem ngay thì dựng một ca mẫu.' : 'Chưa có ca thi. Dựng sẵn một ca mẫu 30 em, 10 câu Toán để chạy thử, hoặc bấm “Tạo ca thi” ở máy giáo viên để tự soạn.', nut: 'Dựng ca thi mẫu', viec: dungMau };
@@ -243,7 +245,7 @@ async function xoaKho() {
   chet = 'xoa'; luong.terminate();
   await new Promise((d, l) => { const r = indexedDB.deleteDatabase(TEN_KHO); r.onsuccess = d; r.onerror = () => l(new Error('Trình duyệt chưa xóa được dữ liệu. Đóng các thẻ khác rồi thử lại.')); });
   for (const f of Object.values(khung)) f.remove(); // trang học sinh còn sống sẽ ghi lại bài vào máy
-  for (const k of Object.keys(localStorage)) if (k.startsWith('ktqg.')) localStorage.removeItem(k);
+  for (const k of Object.keys(localStorage)) if (MAY.some(([id]) => k.startsWith(`ktqg.${id}.`))) localStorage.removeItem(k); // không đụng bài thi thật ở trang học sinh
 }
 function xoaHet() {
   hop({ ten: 'Xóa hết dữ liệu?', nut: 'Xóa hết', noiDung: [h('p.bao.loi', 'Mọi kỳ thi, đề, bài làm và điểm trên trang này sẽ bị xóa khỏi trình duyệt, không lấy lại được.')], luu: async () => { await xoaKho(); location.reload(); } });
@@ -265,7 +267,7 @@ async function batDau() {
   sang('giao-vien');
   if (ca) moCaKhiSan();
   for (const id of ['hoc-sinh-1', 'hoc-sinh-2']) if (localStorage.getItem(`ktqg.${id}.bai`)) { sang(id); sang('giao-vien'); } // đang thi dở thì máy học sinh chạy tiếp ngay
-  if (location.hash === '#hoc-sinh') sang('hoc-sinh-1'); // đi vào từ lối “Học sinh” ở trang chủ
+  if (location.hash === '#hoc-sinh') sang('hoc-sinh-1'); else if (location.hash === '#quan-tri') sang('quan-tri');
   setInterval(() => { if (!document.hidden && !chet) xem(); }, 3000);
   setInterval(veViec, 500);
 }

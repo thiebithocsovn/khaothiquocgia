@@ -90,3 +90,63 @@ table.dinh thead th { position: sticky; top: 0; background: var(--giay); }
 
 .cap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 20px; }
 .cap dt { color: var(--chi-nhat); }
+
+/* Khung làm việc: các mục nằm bên trái trên máy tính, thành một hàng ngang trên điện thoại */
+.khu { min-height: 100vh; display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; }
+.ben { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; padding: 20px 0 18px; background: var(--giay); border-right: 1px solid var(--ke); }
+.ten-khu { display: flex; align-items: center; gap: 11px; padding: 0 18px; color: inherit; text-decoration: none; }
+.ten-khu i { flex: none; width: 36px; height: 36px; background: url(bieu-tuong.svg) center / contain; }
+.ten-khu > span { display: grid; min-width: 0; line-height: 1.3; }
+.ten-khu b { overflow-wrap: anywhere; }
+.ten-khu span span { font-size: 13px; color: var(--chi-nhat); }
+.ben nav { display: grid; gap: 18px; }
+.ben nav > div { display: grid; }
+.ben nav > div > span { padding: 0 18px 5px; font-size: 13px; color: var(--chi-nhat); }
+.ben nav a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 5px 18px 5px 15px; border-left: 3px solid transparent; color: var(--chi); font-weight: 600; text-decoration: none; }
+.ben nav a:hover { background: #f3f6f9; }
+.ben nav a[aria-current] { border-color: var(--muc); background: var(--muc-nhat); }
+.ben nav a:focus-visible { outline-offset: -3px; }
+.so-cho { min-width: 22px; padding: 0 7px; border-radius: 11px; background: var(--muc); color: #fff; font-size: 13px; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.ben .toi { margin: auto 18px 0; justify-content: flex-start; overflow-wrap: anywhere; text-align: left; }
+.khu > .than { width: 100%; }
+.do { color: var(--loi); font-weight: 600; }
+.dai { display: flex; justify-content: space-between; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+.dai > span { flex: 1 1 320px; }
+.than > .bao { margin-bottom: 16px; }
+.link-thi { padding: 9px 12px; border: 1px dashed var(--muc-ke); background: var(--muc-nhat); font-size: 14px; overflow-wrap: anywhere; user-select: all; }
+.doan { margin: 10px 0; padding: 10px 12px; background: var(--giay); font: 14px/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; }
+.cot-nut { display: grid; gap: 8px; }
+.cot-nut .nut { justify-content: flex-start; text-align: left; }
+label.dong-ca { cursor: pointer; }
+label.dong-ca input { flex: none; width: 19px; height: 19px; }
+tr.ngay td { padding-top: 16px; border-bottom-color: #aab5c1; }
+
+/* Theo dõi: mỗi ca một dòng, thanh màu cho biết các em đang ở đâu */
+.tong-so .mo { margin-top: 4px; }
+.dong-td { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 118px auto; align-items: center; gap: 6px 22px; padding: 14px 20px; border-bottom: 1px solid #e3e8ed; }
+.dong-td:last-child { border-bottom: 0; }
+.dong-td .ten { display: grid; min-width: 0; }
+.dong-td .ten a { font-weight: 600; }
+.dong-td .tien { display: grid; gap: 4px; }
+.dong-td .gio { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+@media (max-width: 980px) {
+  .khu { display: block; }
+  .ben { position: static; height: auto; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 10px 14px 0; border-right: 0; border-bottom: 2px solid var(--muc); }
+  .ten-khu { padding: 0; }
+  .ten-khu i { width: 32px; height: 32px; }
+  .ten-khu b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ben .toi { grid-row: 1; grid-column: 2; margin: 0; max-width: 40vw; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ben nav { position: relative; grid-column: 1 / -1; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  .ben nav::-webkit-scrollbar { display: none; }
+  .ben nav > div { display: flex; gap: 20px; }
+  .ben nav > div > span { display: none; }
+  .ben nav a { flex: none; gap: 7px; padding: 6px 0; border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; color: var(--chi-nhat); }
+  .ben nav a[aria-current] { background: none; color: var(--chi); }
+  .ben nav a:hover { background: none; }
+}
+@media (max-width: 640px) {
+  .dong-td { grid-template-columns: minmax(0, 1fr) auto; padding: 13px 16px; }
+  .dong-td .tien { grid-column: 1 / -1; grid-row: 2; }
+  .dong-td .gio { grid-row: 1; grid-column: 2; }
+  .dong-td .nut { grid-column: 1 / -1; }
+}

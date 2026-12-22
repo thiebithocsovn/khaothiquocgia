@@ -15,7 +15,7 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 	x.Handle("GET /api/toi", ham(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		n, ok := m.nguoi(r)
 		ch := m.CauHinh()
-		k := map[string]any{"dang_nhap": ok, "vai": ch.Vai, "tai_cho": taiCho(r), "ma_hoa": r.TLS != nil || taiCho(r), "nhieu_truong": ch.NhieuTruong}
+		k := map[string]any{"dang_nhap": ok, "vai": ch.Vai, "tai_cho": taiCho(r), "ma_hoa": r.TLS != nil || taiCho(r), "nhieu_truong": ch.NhieuTruong, "ten_he_thong": ch.TrangChu.TenTruong}
 		if ok {
 			k["quan_tri"], k["ten"], k["id"], k["ten_dang_nhap"], k["vai_tro"] = n.QuanTri(), n.Ten, n.ID, n.TaiKhoan.DangNhap, n.Vai
 			k["truong"], k["ten_truong"], k["phai_xin"], k["cho"] = n.TaiKhoan.Truong, n.TH.Ten, n.phaiXin(), ch.viecCho(n)

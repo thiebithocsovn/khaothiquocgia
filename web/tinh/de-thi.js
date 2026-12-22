@@ -48,10 +48,11 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam }) {
   }
 
   function veHocSinh(noi) {
-    const nhieuTruong = !trungTam && k.truong.length > 1;
+    const nhieuTruong = !trungTam && k.truong.length > 1 && !k.mo_chung;
     thay(noi, h('section.to.xep', banKhoa(), h('div.tieu', h('h2', tongEm ? `${tongEm} học sinh` + (trungTam ? `, ${k.truong.length} trường` : '') : 'Nhập danh sách học sinh từ Excel'), !khoa && h('div.hang', h('a.nut', { href: '/api/tt/mau/thi-sinh.xlsx' }, 'Tải file mẫu'), h('button.nut' + (tongEm ? '' : '.chinh'), { onclick: ev => nhap(ev, '/thi-sinh', 'học sinh', 1) }, tongEm ? 'Nhập file khác' : 'Chọn file Excel'))),
       !tongEm && h('p', 'Cần có số báo danh, họ tên và lớp: học sinh vào thi bằng số báo danh và lớp. Cột phòng thi dùng để chia giám thị; dán được ảnh thẻ vào cột Ảnh.'),
-      nhieuTruong && h('p.bao.canh', `Danh sách có ${k.truong.length} trường. Mỗi ca thi trên máy chủ này dành cho một trường: bỏ cột Trường trong file, hoặc tách thành từng file.`),
+      nhieuTruong && h('p.bao.canh', `Danh sách có ${k.truong.length} trường. Ca thi của giáo viên dành cho một trường: bỏ cột Trường trong file, hoặc tách thành từng file. Thi chung nhiều trường thì quản trị hệ thống tạo ca thi.`),
+      k.mo_chung && k.chua_co && h('p.bao.canh', `Chưa có trong hệ thống: ${k.chua_co.join(', ')}. Ghi đúng mã trường (ở mục Các trường) vào cột “Mã trường”, hoặc thêm trường đó.`),
       tongEm > 0 && h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trường'), h('th.p', 'Số phòng'), h('th.p', 'Số em'), trungTam && h('th'))), h('tbody', k.truong.map(t => h('tr', h('td', t.ten), h('td.p', t.so_phong), h('td.p', t.so_em), trungTam && h('td.p', h('a', { href: `/phieu?ky=${k.id}&truong=${encodeURIComponent(t.ma)}`, target: '_blank' }, 'In phiếu dự thi'))))))),
       tongEm > 0 && !khoa && h('div', h('button.nut.chinh', { onclick: () => moLai(2) }, 'Tiếp: trộn đề'))));
   }

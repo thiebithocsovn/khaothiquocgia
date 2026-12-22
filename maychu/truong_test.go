@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -531,28 +530,6 @@ func TestVaoQuaInternet(t *testing.T) {
 	}
 }
 
-func TestDuongHamTam(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("cần sh")
-	}
-	x := dungTruong(t)
-	x.m.ham.timTa = func() string { return "" }
-	x.cam(400, "POST", "/api/qt/lenh", map[string]any{"lenh": "internet_tam", "bat": true})
-	gia := filepath.Join(t.TempDir(), "cloudflared")
-	os.WriteFile(gia, []byte("#!/bin/sh\necho 'INF |  https://bon-chu-ngau-nhien.trycloudflare.com  |' >&2\nexec sleep 60\n"), 0o755)
-	x.m.ham.timTa = func() string { return gia }
-	x.ok("POST", "/api/qt/lenh", map[string]any{"lenh": "internet_tam", "bat": true}, "")
-	cho(t, "địa chỉ tạm", func() bool { return x.m.diaChiInternet() == "https://bon-chu-ngau-nhien.trycloudflare.com" })
-	if w := x.goiTu("127.0.0.1", "bon-chu-ngau-nhien.trycloudflare.com", "POST", "/api/gv/dang-nhap", map[string]string{"X-Forwarded-For": "203.0.113.9"}, map[string]string{"dang_nhap": "quantri", "mat_khau": mk}); w.Code != 200 {
-		t.Error(w.Code, w.Body)
-	}
-	d := time.Now()
-	x.ok("POST", "/api/qt/lenh", map[string]any{"lenh": "internet_tam", "bat": false}, "")
-	if x.m.diaChiInternet() != "" || time.Since(d) > 5*time.Second {
-		t.Error("tắt đường hầm chậm hoặc không tắt")
-	}
-}
-
 // Ca đã chấm lâu rồi được cất khỏi bộ nhớ, nhưng vẫn nằm trong danh sách và mở ra xem được như cũ.
 func TestCatVaMoLaiCaCu(t *testing.T) {
 	x := dungTruong(t)
@@ -717,6 +694,12 @@ func TestLinkGitHubChoHocSinh(t *testing.T) {
 		if c := w.Header().Get("Access-Control-Allow-Origin"); c != can {
 			t.Errorf("%s: cho phép gọi chéo %q, phải là %q", d, c, can)
 		}
+	}
+	// Giáo viên vào từ Internet: trang ca thi cần một mảng, và không chỉ địa chỉ trong trường cho người ở xa.
+	w := x.goiTu("127.0.0.1", "thi.phonggd.edu.vn", "POST", "/api/gv/dang-nhap", map[string]string{"X-Forwarded-For": "203.0.113.5"}, map[string]string{"dang_nhap": "quantri", "mat_khau": mk})
+	w = x.goiTu("127.0.0.1", "thi.phonggd.edu.vn", "GET", "/api/ca/"+id, map[string]string{"X-Forwarded-For": "203.0.113.5", "Cookie": strings.Split(w.Header().Get("Set-Cookie"), ";")[0]}, nil)
+	if !strings.Contains(w.Body.String(), `"dia_chi":[]`) {
+		t.Errorf("địa chỉ cho người ở xa: %d %.300s", w.Code, w.Body)
 	}
 	if w := x.goiTu("127.0.0.1", "thi.phonggd.edu.vn", "OPTIONS", "/api/ts/nhip", map[string]string{"X-Forwarded-For": "203.0.113.5"}, nil); w.Code != 204 {
 		t.Error("trình duyệt hỏi trước bị từ chối", w.Code)

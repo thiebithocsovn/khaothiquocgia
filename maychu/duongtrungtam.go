@@ -121,10 +121,11 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			Chung   bool             `json:"de_chung"`
 			ChuaCo  []string         `json:"chua_co"`
 			Duyet   *PhieuDuyet      `json:"duyet,omitempty"`
+			MoChung bool             `json:"mo_chung"` // người này mở được ca chung cho nhiều trường
 			PhaiXin bool             `json:"phai_xin"`
 			DuyetDc bool             `json:"duyet_duoc"`
 			CacCa   []map[string]any `json:"cac_ca"`
-		}{KyThi: k, PhaiXin: n.phaiXin(), DuyetDc: n.quanLyTruong(ch.truongCuaNguoi(k.Chu)), CacCa: []map[string]any{}}
+		}{KyThi: k, MoChung: ch.NhieuTruong && n.QuanTri(), PhaiXin: n.phaiXin(), DuyetDc: n.quanLyTruong(ch.truongCuaNguoi(k.Chu)), CacCa: []map[string]any{}}
 		v.Phan, v.Chung, v.ChuaCo = ch.phanTheoTruong(k)
 		if p, co := ch.Duyet[k.ID]; co {
 			v.Duyet = &p

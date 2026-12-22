@@ -13,6 +13,9 @@ cp -r web/tinh "$pm/tinh"; mkdir -p "$pm/m"
 for t in thi giam-thi giao-vien thiet-lap phieu; do
   sed -e 's#"/tinh/#"../tinh/#g' -e 's#<meta charset="utf-8">#&<script src="../nen.js"></script>#' "web/trang/$t.html" > "$pm/m/$t.html"
 done
+# Trang học sinh thật, nối với máy chủ thi của trường. Chỉ chạy mã của chính trang này, dù máy chủ gửi về gì.
+csp="default-src 'self'; script-src 'self'; connect-src 'self' https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'"
+sed -e 's#"/tinh/thi.js"#"noi.js"#' -e 's#"/tinh/#"../phan-mem/tinh/#g' -e "s#<meta charset=\"utf-8\">#&<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\"><meta name=\"referrer\" content=\"no-referrer\">#" web/trang/thi.html > "$dich/hoc-sinh/index.html"
 GOOS=js GOARCH=wasm go build -tags sqlite3_dotlk -trimpath -gcflags=all=-l -ldflags "-s -w" -o "$pm/khaothi.wasm" ./banweb
 gzip -9n "$pm/khaothi.wasm"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$pm/"

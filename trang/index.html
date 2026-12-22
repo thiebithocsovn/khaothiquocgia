@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thi trên máy tính: trang chủ</title>
-<meta name="description" content="Phần mềm thi trên máy tính cho trường học. Giáo viên ra đề và tổ chức thi, học sinh vào thi bằng số báo danh, lớp và mã ca thi. Chạy thử ngay trên trình duyệt.">
+<meta name="description" content="Phần mềm thi trên máy tính cho trường học. Học sinh vào thi bằng số báo danh, lớp và mã ca thi. Giáo viên ra đề, tổ chức thi và chấm điểm.">
 <link rel="icon" href="phan-mem/tinh/bieu-tuong.svg">
 <link rel="stylesheet" href="phan-mem/tinh/chung.css">
 <link rel="stylesheet" href="phan-mem/tinh/cong.css">
@@ -15,7 +15,7 @@
 </style>
 </head>
 <body>
-<p class="luu-y">Trang chạy thử phần mềm. Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi nào.</p>
+<p class="luu-y">Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi quốc gia nào.</p>
 <div class="cong cong-chu">
   <header><span class="hieu"><i aria-hidden="true"></i><span><b>Thi trên máy tính</b><span>Phần mềm thi cho trường học</span></span></span></header>
   <main>
@@ -23,23 +23,44 @@
       <div class="than-cong">
         <h1>Bạn là giáo viên hay học sinh?</h1>
         <nav class="hai-loi" aria-label="Chọn trang">
-          <a class="loi-vao gv" href="phan-mem/#giao-vien"><i class="o-tron" aria-hidden="true">A</i><span><b>Giáo viên</b><span>Ra đề, mở ca thi, theo dõi và chấm điểm</span></span></a>
-          <a class="loi-vao hs" href="phan-mem/#hoc-sinh"><i class="o-tron" aria-hidden="true">B</i><span><b>Học sinh</b><span>Vào thi bằng số báo danh, lớp và mã ca thi</span></span></a>
+          <a class="loi-vao gv" id="gv" href="phan-mem/#giao-vien"><i class="o-tron" aria-hidden="true">A</i><span><b>Giáo viên</b><span>Ra đề, mở ca thi, theo dõi và chấm điểm</span></span></a>
+          <a class="loi-vao hs" href="hoc-sinh/"><i class="o-tron" aria-hidden="true">B</i><span><b>Học sinh</b><span>Vào thi bằng số báo danh, lớp và mã ca thi</span></span></a>
         </nav>
+        <p class="dong-phu" id="truong" hidden>Trường chưa có trong hệ thống? <a>Đăng ký trường</a></p>
       </div>
       <aside>
-        <section>
+        <section id="chua-noi">
           <h2>Thông báo</h2>
           <ul>
-            <li>Trang này để tập dùng: giáo viên và học sinh cùng nằm trong trình duyệt của bạn, máy khác không vào chung ca thi được.</li>
-            <li>Đề và bài làm không gửi đi đâu. Đừng nhập thông tin thật của học sinh.</li>
-            <li>Thi thật thì cài <b>KhaoThi.exe</b> lên máy chủ của trường. Trang chủ ở trường giống trang này, mang tên trường của bạn.</li>
+            <li>Trang này chưa ghi địa chỉ máy chủ thi. Học sinh vào thi bằng link giáo viên gửi cho từng ca.</li>
+            <li>Lối vào giáo viên đang mở bản dùng thử: mọi thứ nằm trong trình duyệt của bạn, máy khác không vào chung được.</li>
+            <li>Thi thật thì một máy của trường phải bật <b>KhaoThi.exe</b> để phát đề và thu bài.</li>
           </ul>
         </section>
-        <nav class="lien-ket" aria-label="Xem thêm"><a href="gioi-thieu.html">Giới thiệu phần mềm</a><a href="thu/">Làm thử một bài 5 câu</a><a href="https://github.com/thiebithocsovn/khaothiquocgia#readme">Hướng dẫn cài ở trường</a></nav>
+        <section id="da-noi" hidden>
+          <h2>Trước khi vào thi</h2>
+          <ul>
+            <li>Học sinh chỉ cần trình duyệt, không phải cài gì.</li>
+            <li>Đề và bài làm đi thẳng giữa máy của bạn và máy chủ thi, không lưu trên trang này.</li>
+          </ul>
+        </section>
+        <nav class="lien-ket" aria-label="Xem thêm"><a href="phan-mem/">Dùng thử phần mềm</a><a href="gioi-thieu.html">Giới thiệu</a><a href="thu/">Làm thử một bài 5 câu</a><a href="https://github.com/thiebithocsovn/khaothiquocgia#readme">Hướng dẫn cài máy chủ</a></nav>
       </aside>
     </div>
   </main>
 </div>
+<script type="module">
+// Đã ghi địa chỉ máy chủ ở may-chu.json thì hai lối vào dẫn tới hệ thống thật.
+try {
+  const d = String((await (await fetch('may-chu.json?t=' + Date.now(), { cache: 'no-store' })).json()).dia_chi || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/.test(d)) {
+    const $ = id => document.getElementById(id);
+    $('gv').href = `https://${d}/giao-vien`; $('chua-noi').hidden = true; $('da-noi').hidden = false;
+    const t = await (await fetch(`https://${d}/api/trang-chu`)).json();
+    if (t.nhieu_truong) { $('truong').hidden = false; $('truong').querySelector('a').href = `https://${d}/giao-vien#dang-ky-truong`; }
+    if (t.ten_truong) document.querySelector('.hieu b').textContent = t.ten_truong;
+  }
+} catch { /* giữ trang như bản dùng thử */ }
+</script>
 </body>
 </html>

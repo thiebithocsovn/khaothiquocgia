@@ -24,12 +24,14 @@ import (
 const (
 	thuMuc   = "/du-lieu"
 	tepPhu   = thuMuc + "/ban-web.json"
-	dangNhap = "quantri"
 	matKhau  = "lamthu2026" // hiện sẵn trên trang đăng nhập: dữ liệu chỉ có trong trình duyệt của chính người dùng
 )
 
 // Mỗi “máy” trên trang có địa chỉ và cookie riêng, như những máy tính khác nhau trong trường.
-var diaChi = map[string]string{"giao-vien": "127.0.0.1", "giam-thi": "192.168.1.20", "hoc-sinh-1": "192.168.1.101", "hoc-sinh-2": "192.168.1.102"}
+var diaChi = map[string]string{"quan-tri": "127.0.0.1", "giao-vien": "192.168.1.30", "giam-thi": "192.168.1.20", "hoc-sinh-1": "192.168.1.101", "hoc-sinh-2": "192.168.1.102"}
+
+// Tài khoản dùng sẵn trên từng máy.
+var taiKhoan = map[string]string{"quan-tri": "quantri", "giao-vien": "giaovien", "giam-thi": "giaovien"}
 
 type cau struct {
 	h      http.Handler
@@ -120,14 +122,23 @@ func main() {
 		json.Unmarshal(b, &c.cookie)
 	}
 	if m.CauHinh().Vai == "" {
-		if t := c.json("giao-vien", "/api/thiet-lap", map[string]string{"vai": maychu.VaiTatCa, "ho_ten": "Quản trị", "dang_nhap": dangNhap, "mat_khau": matKhau}); t.ma != 200 {
+		if t := c.json("quan-tri", "/api/thiet-lap", map[string]any{"vai": maychu.VaiTatCa, "nhieu_truong": true, "ten_truong": "Hệ thống thi dùng thử", "ho_ten": "Quản trị hệ thống", "dang_nhap": "quantri", "mat_khau": matKhau}); t.ma != 200 {
 			bao.Invoke(t.b.String())
 			return
 		}
 	}
-	for _, t := range []string{"giao-vien", "giam-thi"} {
-		if !c.daVao(t) { // đã đổi mật khẩu thì lệnh này không vào được, trang sẽ hỏi mật khẩu
-			c.json(t, "/api/gv/dang-nhap", map[string]string{"dang_nhap": dangNhap, "mat_khau": matKhau})
+	moi, err := m.DungMau(matKhau)
+	if err != nil {
+		bao.Invoke(err.Error())
+		return
+	}
+	if moi { // vừa dựng hai trường mẫu: máy giáo viên trước đây dùng tài khoản quản trị, nay mỗi máy một vai
+		delete(c.cookie, "giao-vien")
+		delete(c.cookie, "giam-thi")
+	}
+	for may, ten := range taiKhoan {
+		if !c.daVao(may) { // đã đổi mật khẩu thì lệnh này không vào được, trang sẽ hỏi mật khẩu
+			c.json(may, "/api/gv/dang-nhap", map[string]string{"dang_nhap": ten, "mat_khau": matKhau})
 		}
 	}
 	bao.Invoke(js.Null(), js.FuncOf(func(_ js.Value, a []js.Value) any {

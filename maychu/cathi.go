@@ -287,7 +287,7 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 	ngoai := m.diaChiInternet()
 	dc := m.DiaChiThi()
 	if ngoai != "" && quaInternet(r) { // người ở xa không vào được địa chỉ trong mạng của máy chủ
-		dc = nil
+		dc = []string{}
 	}
 	return map[string]any{
 		"quyen": quyen, "giao_vien": gv, "phu_trach": t.PhuTrach, "phu_trach_ten": phuTrach, "tu_bat_dau": t.TuBatDau, "de_chung": t.Goc != "", "dia_chi_ngoai": ngoai, "link": m.linkHocSinh(t.Ma),

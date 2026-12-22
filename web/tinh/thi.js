@@ -2,11 +2,12 @@
 //
 // Bài làm luôn nằm ở hai nơi: trong máy này (localStorage) và trên máy chủ (gửi sau vài giây).
 // Mỗi lần sửa một câu mang số thứ tự tăng dần `lan`, nên máy chủ biết bản nào mới hơn.
-import { $, h, thay, hop, mach, dongHo, gioGiay, deCau, phuongAn, congThuc } from './chung.js';
+import { $, h, thay, hop, mach, dongHo, gioGiay, deCau, phuongAn, congThuc, MAY_CHU } from './chung.js';
 import { cong } from './cong.js';
 
 const HE_SO_PHIEN = 1e6;
 const goc = $('#goc');
+const GOC = MAY_CHU || location.origin; // máy chủ thi; trang này có thể nằm ở nơi khác (GitHub)
 const cho = ms => new Promise(r => setTimeout(r, ms));
 const ngau = (a, b) => a + Math.random() * (b - a);
 
@@ -172,7 +173,7 @@ let maTrenDuong = (new URLSearchParams(location.search).get('ca') || '').replace
 
 async function manVao(baoTruoc) {
   man = 'vao';
-  const url = b?.url || location.origin;
+  const url = b?.url || GOC;
   let ca = null, hoiMa = '';
   const oSbd = h('input', { name: 'sbd', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true, maxlength: 20, value: b?.em?.sbd || '' });
   const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true, maxlength: 20, value: b?.em?.lop || '' });
@@ -216,7 +217,7 @@ async function manVao(baoTruoc) {
   // Mất mạng hoặc máy chủ chưa bật: báo cho em biết và tự thử lại.
   while (man === 'vao') {
     try { await goi(url, '/api/ts/ca'); mang.hidden = true; if (oMa.value.length === 6 && !ca) { hoiMa = ''; xemMa(); } }
-    catch (e) { mang.textContent = e.ma ? e.message + ' Trang sẽ tự cập nhật.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.'; mang.hidden = false; }
+    catch (e) { mang.textContent = e.ma ? e.message + ' Trang sẽ tự cập nhật.' : MAY_CHU ? 'Chưa liên lạc được máy chủ thi. Có thể giáo viên chưa bật máy, hoặc mạng đang chậm. Trang sẽ tự thử lại.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.'; mang.hidden = false; }
     await cho(mang.hidden ? 20000 : 4000);
   }
 }
@@ -229,7 +230,7 @@ function nhanPhien(url, k) {
   for (const [c, t] of Object.entries(cu)) tl[c] = [t[0], t[1], 0];
   for (const t of k.tra_loi || []) if (!tl[t.c] || t.l >= tl[t.c][0]) tl[t.c] = [t.l, t.g, 1];
   const lonNhat = Math.max(0, ...Object.values(tl).map(t => t[0]));
-  b = { ca: k.ca, em: k.thi_sinh, phien: k.phien, url, may_chu: [...new Set([location.origin, ...k.may_chu])], nhiem_ky: k.nhip.nhiem_ky, tl, dem: Math.max(lonNhat, k.phien_so * HE_SO_PHIEN) };
+  b = { ca: k.ca, em: k.thi_sinh, phien: k.phien, url, may_chu: [...new Set([GOC, ...k.may_chu])], nhiem_ky: k.nhip.nhiem_ky, tl, dem: Math.max(lonNhat, k.phien_so * HE_SO_PHIEN) };
   luuMay();
   loiLienTiep = 0; deKin = de = null; khoaBai = false; canNop = ''; man = '';
   nhip = k.nhip;
@@ -497,6 +498,7 @@ addEventListener('online', () => henNhip(0));
 
 if (b?.phien) { // tải lại trang giữa chừng: tiếp tục phiên cũ, không cần đăng nhập lại
   khung(h('h1', 'Đang mở lại bài thi…'));
+  if (!b.may_chu.includes(GOC)) { b.may_chu = [GOC, ...b.may_chu]; b.url = GOC; } // máy chủ vừa đổi địa chỉ, em mở link mới
   taiDe();
   henNhip(0);
 } else manVao();
