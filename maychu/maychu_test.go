@@ -538,6 +538,12 @@ func TestCaCuaBanCuVanDungDuoc(t *testing.T) {
 	y := bat(t, x.dir)
 	y.ok("POST", "/api/gv/dang-nhap", map[string]string{"dang_nhap": "quantri", "mat_khau": mk}, "")
 	k, _ := y.ok("GET", "/api/ca/"+id, nil, "")
+	y.tat()
+	y = bat(t, x.dir) // mã đã đọc cho học sinh thì tắt mở máy chủ không được đổi
+	y.ok("POST", "/api/gv/dang-nhap", map[string]string{"dang_nhap": "quantri", "mat_khau": mk}, "")
+	if k2, _ := y.ok("GET", "/api/ca/"+id, nil, ""); k2["ma"] != k["ma"] {
+		t.Fatalf("mã ca thi đổi sau khi mở lại máy chủ: %v thành %v", k["ma"], k2["ma"])
+	}
 	p := y.vaoThi(k["ma"].(string), "000001")
 	for _, l := range []map[string]any{{"lenh": "mo_de"}, {"lenh": "ket_thuc", "ep": true}, {"lenh": "mo_dap_an"}} {
 		y.ok("POST", "/api/ca/"+id+"/lenh", l, "")

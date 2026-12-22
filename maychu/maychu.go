@@ -218,6 +218,7 @@ func (m *MayChu) tepCa(ky string) string { return filepath.Join(m.thuMuc, "ca", 
 
 // khoiDongVai mở dữ liệu theo vai trò. Cần giữ m.mu hoặc gọi lúc khởi tạo.
 func (m *MayChu) khoiDongVai() error {
+	maMoi := false
 	if m.laTrungTam() && m.tt == nil {
 		t, err := trungtam.Mo(m.tep("trung-tam.db"))
 		if err != nil {
@@ -257,7 +258,11 @@ func (m *MayChu) khoiDongVai() error {
 				}
 			}
 			m.datTheCa(ky, t)
+			maMoi = true
 		}
+	}
+	if maMoi { // mã vừa sinh phải nằm trên đĩa trước khi ai đó đọc cho học sinh
+		return m.luuCH()
 	}
 	return nil
 }
