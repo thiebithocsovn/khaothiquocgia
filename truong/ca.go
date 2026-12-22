@@ -333,6 +333,9 @@ func (c *Ca) DatNhip(ms int64) { c.nhip.Store(ms) }
 
 func (c *Ca) hanMatKetNoi() int64 { return max(matKetNoi, 3*c.nhip.Load()+1000) }
 
+// SoEm là số em trong danh sách.
+func (c *Ca) SoEm() int { return len(c.thuTu) }
+
 // SoPhien đếm số em đang giữ phiên làm bài.
 func (c *Ca) SoPhien() int {
 	c.mu.RLock()

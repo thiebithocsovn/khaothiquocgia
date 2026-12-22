@@ -15,22 +15,21 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 	x.Handle("GET /api/toi", ham(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		n, ok := m.nguoi(r)
 		ch := m.CauHinh()
-		k := map[string]any{"dang_nhap": ok, "vai": ch.Vai, "tai_cho": taiCho(r), "ma_hoa": r.TLS != nil || taiCho(r)}
+		k := map[string]any{"dang_nhap": ok, "vai": ch.Vai, "tai_cho": taiCho(r), "ma_hoa": r.TLS != nil || taiCho(r), "nhieu_truong": ch.NhieuTruong}
 		if ok {
-			k["quan_tri"], k["ten"], k["id"], k["ten_dang_nhap"] = n.QuanTri(), n.Ten, n.ID, n.TaiKhoan.DangNhap
-			if n.QuanTri() {
-				cho := 0
-				for _, t := range ch.TaiKhoan {
-					if t.TrangThai == ChoDuyet {
-						cho++
-					}
-				}
-				k["cho_duyet"] = cho
-			}
+			k["quan_tri"], k["ten"], k["id"], k["ten_dang_nhap"], k["vai_tro"] = n.QuanTri(), n.Ten, n.ID, n.TaiKhoan.DangNhap, n.Vai
+			k["truong"], k["ten_truong"], k["phai_xin"], k["cho"] = n.TaiKhoan.Truong, n.TH.Ten, n.phaiXin(), ch.viecCho(n)
 		}
 		return k, nil
 	}))
-	x.Handle("GET /api/trang-chu", ham(func(w http.ResponseWriter, r *http.Request) (any, error) { return m.CauHinh().TrangChu, nil }))
+	x.Handle("GET /api/trang-chu", ham(func(w http.ResponseWriter, r *http.Request) (any, error) {
+		w.Header().Set("Access-Control-Allow-Origin", "*") // trang học sinh trên GitHub cũng đọc tên trường và thông báo
+		ch := m.CauHinh()
+		return struct {
+			TrangChu
+			NhieuTruong bool `json:"nhieu_truong"`
+		}{ch.TrangChu, ch.NhieuTruong}, nil
+	}))
 	x.Handle("POST /api/thiet-lap", ham(m.thietLap))
 	x.Handle("GET /api/qt/may-chu", m.quanTri(m.xemMayChu))
 	x.Handle("POST /api/qt/lenh", m.quanTri(m.lenhMayChu))
@@ -102,7 +101,7 @@ func (m *MayChu) fileCaiMay(r *http.Request) string {
 	}
 	if d := ch.MayDuPhong; d != nil && d.URL != "" {
 		u := d.URL
-		if ch.ChoHTTP {
+		if ch.ChoHTTP || !ch.ChiHTTPS {
 			u = d.URLHTTP
 		}
 		loiTat("Vao phong thi - may du phong", u+"/hoc-sinh")
@@ -120,6 +119,7 @@ func (m *MayChu) thietLap(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	var y struct {
 		Vai      string `json:"vai"`
+		Nhieu    bool   `json:"nhieu_truong"` // nhiều trường dùng chung máy chủ này
 		HoTen    string `json:"ho_ten"`
 		DangNhap string `json:"dang_nhap"`
 		MatKhau  string `json:"mat_khau"`
@@ -158,17 +158,23 @@ func (m *MayChu) thietLap(w http.ResponseWriter, r *http.Request) (any, error) {
 			return loi(400, "Máy này đã được thiết lập rồi.")
 		}
 		m.ch.Vai, m.ch.TaiKhoan, m.ch.TrangChu = y.Vai, []TaiKhoan{t}, tc
+		m.ch.Ban, m.ch.NhieuTruong, m.ch.Truong = banCauHinh, y.Nhieu && y.Vai == VaiTatCa, nil
+		if !m.ch.NhieuTruong {
+			m.motTruong()
+			t = m.ch.TaiKhoan[0]
+		}
 		err := m.khoiDongVai()
 		if err == nil {
 			err = m.luuCH()
 		}
 		if err != nil {
-			m.ch.Vai, m.ch.TaiKhoan = "", nil
+			m.ch.Vai, m.ch.TaiKhoan, m.ch.Truong = "", nil, nil
 		}
 		return err
 	}(); err != nil {
 		return nil, err
 	}
+	m.ghiQT(nguoiDung{TaiKhoan: t}, "", "thiet_lap", y.Vai)
 	m.datCookie(w, r, nguoiDung{TaiKhoan: t})
 	return map[string]string{"trang": "/giao-vien"}, nil
 }
@@ -189,19 +195,21 @@ func gonTrangChu(t TrangChu) (TrangChu, error) {
 }
 
 func (m *MayChu) xemMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-	k := map[string]any{"dia_chi": m.DiaChiThi()}
+	k := map[string]any{"dia_chi": m.DiaChiThi(), "internet": m.duongVao()}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	ch := m.ch
 	k["vai"], k["cho_http"], k["nhiem_ky"], k["bi_thay_the"], k["nhip_ms"], k["trang_chu"] = ch.Vai, ch.ChoHTTP, ch.NhiemKy, ch.BiThayThe, m.nhip.Load(), ch.TrangChu
+	k["chi_https"], k["nhieu_truong"] = ch.ChiHTTPS, ch.NhieuTruong
 	if len(m.ip) > 0 {
+		k["dia_chi_gv"] = "https://" + m.ip[0].String() + congChu(m.congHTTPS, 443)
 		k["dia_chi_cai"] = "http://" + m.ip[0].String() + congChu(m.congHTTP, 80)
 	}
 	em := 0
 	for _, c := range m.ca {
 		em += c.SoPhien()
 	}
-	k["so_phien"], k["so_ca"] = em, len(m.ca)
+	k["so_phien"], k["so_ca"] = em, len(m.ch.Ca)
 	if ch.Vai == VaiDuPhong {
 		k["dong_bo"] = m.dongBo
 	} else if ch.MayDuPhong != nil {
@@ -218,16 +226,30 @@ func (m *MayChu) xemMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request) 
 	return k, nil
 }
 
-func (m *MayChu) lenhMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+func (m *MayChu) lenhMayChu(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 	var y struct {
-		Lenh string `json:"lenh"`
-		Bat  bool   `json:"bat"`
+		Lenh   string `json:"lenh"`
+		Bat    bool   `json:"bat"`
+		DiaChi string `json:"dia_chi"`
 		TrangChu
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
-	switch y.Lenh {
+	v, err := m.lamLenhMayChu(y.Lenh, y.Bat, y.DiaChi, y.TrangChu)
+	if err == nil {
+		ct := y.DiaChi
+		if slices.Contains([]string{"cho_http", "chi_https", "nhieu_truong", "internet_tam"}, y.Lenh) {
+			ct = map[bool]string{true: "bật", false: "tắt"}[y.Bat]
+		}
+		m.ghiQT(n, "", "mc_"+y.Lenh, ct)
+	}
+	return v, err
+}
+
+func (m *MayChu) lamLenhMayChu(lenh string, bat bool, diaChi string, tc TrangChu) (any, error) {
+	dat := func(f func(ch *CauHinh) error) error { return m.suaChung(f) }
+	switch lenh {
 	case "tao_ma_ghep":
 		return m.taoMaGhep()
 	case "bo_du_phong":
@@ -239,22 +261,50 @@ func (m *MayChu) lenhMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request)
 	case "tiep_quan":
 		return nil, m.tiepQuan()
 	case "trang_chu":
-		tc, err := gonTrangChu(y.TrangChu)
+		tc, err := gonTrangChu(tc)
 		if err != nil {
 			return nil, err
 		}
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		if m.ch.Vai == VaiDuPhong || m.ch.BiThayThe {
-			return nil, loi(409, "Trang chủ được sửa trên máy chính. Làm việc này ở máy đó.")
-		}
-		m.ch.TrangChu = tc
-		return nil, m.luuCH()
+		return nil, dat(func(ch *CauHinh) error {
+			ch.TrangChu = tc
+			if !ch.NhieuTruong && len(ch.Truong) == 1 && len([]rune(tc.TenTruong)) >= 3 {
+				ch.Truong[0].Ten = tc.TenTruong
+			}
+			return nil
+		})
 	case "cho_http":
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		m.ch.ChoHTTP = y.Bat
-		return nil, m.luuCH()
+		return nil, dat(func(ch *CauHinh) error { ch.ChoHTTP = bat; return nil })
+	case "chi_https":
+		return nil, dat(func(ch *CauHinh) error { ch.ChiHTTPS = bat; return nil })
+	case "nhieu_truong":
+		return nil, dat(func(ch *CauHinh) error {
+			if ch.Vai != VaiTatCa && bat {
+				return loi(400, "Chỉ máy chủ vừa soạn đề vừa tổ chức thi mới dùng chung cho nhiều trường được.")
+			}
+			if !bat && len(ch.Truong) > 1 {
+				return loi(400, "Đã có nhiều trường dùng máy chủ này nên không tắt được. Trường nào không dùng nữa thì khóa.")
+			}
+			ch.NhieuTruong = bat
+			return nil
+		})
+	case "dia_chi_ngoai":
+		ten := gonTenMien(diaChi)
+		if ten != "" && !tenMien.MatchString(ten) {
+			return nil, loi(400, "Địa chỉ Internet phải là một tên miền, ví dụ thi.truongcuatoi.edu.vn.")
+		}
+		return nil, dat(func(ch *CauHinh) error { ch.DiaChiNgoai = ten; return nil })
+	case "internet_tam":
+		if !bat {
+			m.ham.tat()
+			return nil, nil
+		}
+		m.mu.RLock()
+		cong := m.congHTTP
+		m.mu.RUnlock()
+		if err := m.ham.bat(cong); err != nil {
+			return nil, loi(400, cauDay(err))
+		}
+		return nil, nil
 	}
 	return nil, loi(400, "Không có lệnh này.")
 }

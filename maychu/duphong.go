@@ -39,23 +39,41 @@ type trangThaiDongBo struct {
 }
 
 type traDongBo struct {
-	Ca map[string]int64 `json:"ca"`
-	PhanChung
+	Ca     map[string]int64 `json:"ca"`
+	Nhan   string           `json:"nhan"`            // vân tay của phần chung
+	Chung  *PhanChung       `json:"chung,omitempty"` // chỉ gửi khi vân tay khác lần trước
+	NhatKy int64            `json:"nhat_ky"`         // độ dài nhật ký quản trị
 }
 
 // PhanChung là phần cấu hình máy dự phòng phải giống máy chính, để tiếp quản xong mọi người dùng tiếp được ngay.
 type PhanChung struct {
-	NhiemKy  int64            `json:"nhiem_ky"`
-	ChoHTTP  bool             `json:"cho_http"`
-	DaXoa    []string         `json:"da_xoa"`
-	TaiKhoan []TaiKhoan       `json:"tai_khoan"`
-	TheCa    map[string]TheCa `json:"the_ca"`
-	MaDangKy string           `json:"ma_dang_ky"`
-	TrangChu TrangChu         `json:"trang_chu"`
+	NhiemKy     int64                 `json:"nhiem_ky"`
+	ChoHTTP     bool                  `json:"cho_http"`
+	ChiHTTPS    bool                  `json:"chi_https"`
+	DaXoa       []string              `json:"da_xoa"`
+	TaiKhoan    []TaiKhoan            `json:"tai_khoan"`
+	TheCa       map[string]TheCa      `json:"the_ca"`
+	TrangChu    TrangChu              `json:"trang_chu"`
+	Ban         int                   `json:"ban"`
+	NhieuTruong bool                  `json:"nhieu_truong"`
+	Truong      []Truong              `json:"truong"`
+	Duyet       map[string]PhieuDuyet `json:"duyet"`
+	DiaChiNgoai string                `json:"dia_chi_ngoai"`
 }
 
 func (c *CauHinh) phanChung() PhanChung {
-	return PhanChung{c.NhiemKy, c.ChoHTTP, c.DaXoa, c.TaiKhoan, c.Ca, c.MaDangKy, c.TrangChu}
+	return PhanChung{c.NhiemKy, c.ChoHTTP, c.ChiHTTPS, c.DaXoa, c.TaiKhoan, c.Ca, c.TrangChu, c.Ban, c.NhieuTruong, c.Truong, c.Duyet, c.DiaChiNgoai}
+}
+
+func (c *CauHinh) nhanChung(p PhanChung) {
+	c.NhiemKy, c.ChoHTTP, c.ChiHTTPS, c.DaXoa, c.TaiKhoan, c.Ca, c.TrangChu = p.NhiemKy, p.ChoHTTP, p.ChiHTTPS, p.DaXoa, p.TaiKhoan, p.TheCa, p.TrangChu
+	c.Ban, c.NhieuTruong, c.Truong, c.Duyet, c.DiaChiNgoai = p.Ban, p.NhieuTruong, p.Truong, p.Duyet, p.DiaChiNgoai
+}
+
+func (p PhanChung) vanTay() string {
+	b, _ := json.Marshal(p)
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:12])
 }
 
 func (m *MayChu) duongDuPhong(x *http.ServeMux) {
@@ -94,7 +112,16 @@ func (m *MayChu) duongDuPhong(x *http.ServeMux) {
 		if json.Unmarshal([]byte(q.Get("rev")), &rev) == nil {
 			m.duPhongRev = rev
 		}
-		t := traDongBo{Ca: map[string]int64{}, PhanChung: m.ch.phanChung()}
+		p := m.ch.phanChung()
+		t := traDongBo{Ca: map[string]int64{}, Nhan: p.vanTay(), NhatKy: daiTep(m.tepNhatKy())}
+		if q.Get("nhan") != t.Nhan {
+			t.Chung = &p
+		}
+		for ky, x := range m.ch.Ca {
+			if x.Cat != nil {
+				t.Ca[ky] = x.Cat.Rev
+			}
+		}
 		for ky, c := range m.ca {
 			t.Ca[ky] = c.Rev()
 		}
@@ -108,6 +135,21 @@ func (m *MayChu) duongDuPhong(x *http.ServeMux) {
 		var tu int64
 		fmt.Sscan(r.URL.Query().Get("tu"), &tu)
 		return c.ThayDoi(tu)
+	}))
+	x.Handle("GET /api/db/nhat-ky", may(func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var tu int64
+		fmt.Sscan(r.URL.Query().Get("tu"), &tu)
+		f, err := os.Open(m.tepNhatKy())
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+		if _, err := f.Seek(tu, io.SeekStart); err != nil {
+			return nil, err
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		io.Copy(w, f)
+		return daTra{}, nil
 	}))
 	x.Handle("GET /api/db/file", may(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		c, _, err := m.caTen(r.URL.Query().Get("ca"))
@@ -261,7 +303,8 @@ func (m *MayChu) ghepVaoMayChinh(diaChi, ma string) error {
 		if err := errors.Join(luuFile(m.tep("chung-chi.pem"), ca.PEM()), m.capLaiChungChi()); err != nil {
 			return err
 		}
-		m.ch.Vai, m.ch.BiMat, m.ch.NhiemKy, m.ch.TaiKhoan, m.ch.Ca = VaiDuPhong, g.BiMat, g.Chung.NhiemKy, g.Chung.TaiKhoan, g.Chung.TheCa
+		m.ch.Vai, m.ch.BiMat = VaiDuPhong, g.BiMat
+		m.ch.nhanChung(g.Chung)
 		m.ch.MayChinh = &MayKhac{URL: "https://" + d, Token: g.Token}
 		return errors.Join(m.khoiDongVai(), m.luuCH())
 	}
@@ -328,7 +371,7 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 		rev[ky] = b.Rev()
 	}
 	rj, _ := json.Marshal(rev)
-	duong := fmt.Sprintf("/api/db/trang-thai?cong_https=%d&cong_http=%d&rev=%s", m.congHTTPS, m.congHTTP, urlMa(string(rj)))
+	duong := fmt.Sprintf("/api/db/trang-thai?cong_https=%d&cong_http=%d&nhan=%s&rev=%s", m.congHTTPS, m.congHTTP, m.ch.phanChung().vanTay(), urlMa(string(rj)))
 	san := m.congHTTPS != 0
 	m.mu.RUnlock()
 	if !san {
@@ -365,12 +408,21 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 			return err
 		}
 	}
+	if err := m.chepNhatKy(func(duong string, v any) error { return m.goiMay(nc, &k, duong, 30*time.Second, v) }, t.NhatKy); err != nil {
+		return err
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.ch.Vai != VaiDuPhong {
 		return nil
 	}
-	for _, ky := range t.DaXoa {
+	if t.Chung != nil {
+		m.ch.nhanChung(*t.Chung)
+		if err := m.luuCH(); err != nil {
+			return err
+		}
+	}
+	for _, ky := range m.ch.DaXoa {
 		if b := m.banSao[ky]; b != nil {
 			b.Dong()
 			delete(m.banSao, ky)
@@ -380,11 +432,6 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 	m.dongBo.Ca = map[string]int64{}
 	for ky, b := range m.banSao {
 		m.dongBo.Ca[ky] = b.Rev()
-	}
-	cu, _ := json.Marshal(m.ch.phanChung())
-	if moi, _ := json.Marshal(t.PhanChung); !bytes.Equal(cu, moi) {
-		m.ch.NhiemKy, m.ch.ChoHTTP, m.ch.DaXoa, m.ch.TaiKhoan, m.ch.Ca, m.ch.MaDangKy, m.ch.TrangChu = t.NhiemKy, t.ChoHTTP, t.DaXoa, t.TaiKhoan, t.TheCa, t.MaDangKy, t.TrangChu
-		return m.luuCH()
 	}
 	return nil
 }
@@ -445,6 +492,7 @@ func (m *MayChu) tiepQuan() error {
 	}
 	cu := m.ch
 	m.ch.Vai, m.ch.NhiemKy, m.ch.MayChinh = VaiChinh, m.ch.NhiemKy+1, nil
+	m.nangCap()
 	if err := m.luuCH(); err != nil {
 		m.ch = cu
 		return err

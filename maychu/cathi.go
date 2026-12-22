@@ -20,8 +20,8 @@ import (
 
 /*
 Mỗi ca thi có một mã 6 chữ số. Học sinh gõ mã đó để vào đúng ca, nên nhiều giáo viên tổ chức thi
-cùng lúc trên một máy chủ mà không đụng nhau. Giáo viên chỉ thấy và chỉ điều khiển ca của mình;
-quản trị thấy mọi ca. Người khác coi thi hộ một phòng bằng mã ca và mã phòng.
+cùng lúc trên một máy chủ mà không đụng nhau. Giáo viên chỉ thấy và chỉ điều khiển ca của mình; quản trị
+trường thấy ca của trường mình; quản trị hệ thống thấy mọi ca. Người khác coi thi hộ một phòng bằng mã ca và mã phòng.
 */
 
 // datTheCa ghi phần quản lý của một ca, sinh mã vào thi nếu chưa có. Cần giữ m.mu; chưa ghi xuống đĩa.
@@ -73,11 +73,19 @@ func (m *MayChu) nhanBai() error {
 
 func (m *MayChu) caTen(ky string) (*truong.Ca, TheCa, error) {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
-	if c := m.ca[ky]; c != nil {
-		return c, m.ch.Ca[ky], nil
+	c, t := m.ca[ky], m.ch.Ca[ky]
+	m.mu.RUnlock()
+	if c == nil && t.Cat != nil {
+		var err error
+		if c, err = m.moLaiCa(ky); err != nil {
+			return nil, t, fmt.Errorf("không mở lại được ca thi đã cất: %w", err)
+		}
 	}
-	return nil, TheCa{}, loi(404, "Không có ca thi này.")
+	if c == nil {
+		return nil, TheCa{}, loi(404, "Không có ca thi này.")
+	}
+	m.dungLuc.Store(ky, time.Now())
+	return c, t, nil
 }
 
 // caTheoMa tìm ca theo mã 6 chữ số mà học sinh gõ.
@@ -96,13 +104,13 @@ func (m *MayChu) caTheoMa(ma string) (ky string, c *truong.Ca, t TheCa, co bool)
 	return
 }
 
-// caCuaToi trả về ca mà người này được điều khiển: chủ ca hoặc quản trị.
+// caCuaToi trả về ca mà người này được trông coi: chủ ca, người được giao, hoặc quản trị.
 func (m *MayChu) caCuaToi(n nguoiDung, ky string) (*truong.Ca, TheCa, error) {
-	c, t, err := m.caTen(ky)
-	if err == nil && !n.QuanTri() && t.Chu != n.ID {
+	ch := m.CauHinh()
+	if t, co := ch.Ca[ky]; co && !ch.dieuHanh(n, t) { // kiểm quyền trước khi mở file của ca đã cất
 		return nil, t, loi(403, "Ca thi này của giáo viên khác.")
 	}
-	return c, t, err
+	return m.caTen(ky)
 }
 
 func (m *MayChu) duongCaThi(x *http.ServeMux) {
@@ -140,7 +148,8 @@ func (m *MayChu) duongCaThi(x *http.ServeMux) {
 		return c.NhatKy(500), nil
 	})
 	ca("GET /api/ca/{ky}/phieu", func(_ nguoiDung, _ string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
-		return m.phieu(c.ThongTin(), c.Phieu(), t), nil
+		ch := m.CauHinh()
+		return m.phieu(c.ThongTin(), c.Phieu(), t, ch.tenTruongCua(t, c.ThongTin().TenTruong)), nil
 	})
 
 	x.Handle("POST /api/gt/vao", m.gv(m.vaoCoiThi))
@@ -150,75 +159,103 @@ func (m *MayChu) duongCaThi(x *http.ServeMux) {
 }
 
 type tomTatCa struct {
-	Ma        string `json:"ma"`
-	TrangThai string `json:"trang_thai"`
-	BatDau    int64  `json:"bat_dau"`
-	SoEm      int    `json:"so_em"`
-	DaVao     int    `json:"da_vao"`
-	DaNop     int    `json:"da_nop"`
+	Ma        string   `json:"ma"`
+	TrangThai string   `json:"trang_thai"`
+	BatDau    int64    `json:"bat_dau"`
+	SoEm      int      `json:"so_em"`
+	DaVao     int      `json:"da_vao"`
+	DaNop     int      `json:"da_nop"`
+	Ky        []string `json:"ky"` // các ca của việc này; đề chung thì mỗi trường một ca
 }
 
 type viecCuaToi struct {
-	ID        string    `json:"id"`
-	Ten       string    `json:"ten"`
-	Mon       string    `json:"mon"`
-	GioDuKien time.Time `json:"gio_du_kien"`
-	ThoiLuong int64     `json:"thoi_luong"`
-	SoEm      int       `json:"so_em"`
-	ChuTen    string    `json:"chu_ten,omitempty"` // chỉ có khi quản trị xem ca của người khác
-	Soan      any       `json:"soan,omitempty"`
-	Ca        *tomTatCa `json:"ca,omitempty"`
+	ID        string      `json:"id"`
+	Ten       string      `json:"ten"`
+	Mon       string      `json:"mon"`
+	GioDuKien time.Time   `json:"gio_du_kien"`
+	ThoiLuong int64       `json:"thoi_luong"`
+	SoEm      int         `json:"so_em"`
+	ChuTen    string      `json:"chu_ten,omitempty"` // chỉ có khi xem ca của người khác
+	Truong    string      `json:"truong,omitempty"`
+	TenTruong string      `json:"ten_truong,omitempty"`
+	Soan      any         `json:"soan,omitempty"`
+	Duyet     *PhieuDuyet `json:"duyet,omitempty"`
+	Ca        *tomTatCa   `json:"ca,omitempty"`
 }
 
-// danhSachViec gộp kỳ thi đang soạn và ca thi trên máy này thành một danh sách.
+// uuTien xếp trạng thái cần để ý nhất lên đầu, khi một đề có nhiều ca.
+var uuTien = map[string]int{truong.DangThi: 0, truong.Cho: 1, truong.KetThuc: 2, truong.DaCham: 3}
+
+// danhSachViec gộp kỳ thi đang soạn và ca thi trên máy này thành một danh sách, mới nhất trước.
 func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+	const toiDa = 400
 	ch := m.CauHinh()
-	ten := map[string]string{}
-	for _, t := range ch.TaiKhoan {
+	loc := r.URL.Query().Get("truong")
+	ten, cua, trong := map[string]string{}, map[string]string{}, []string{}
+	for i := range ch.TaiKhoan {
+		t := &ch.TaiKhoan[i]
 		if t.ID != n.ID {
 			ten[t.ID] = t.Ten
 		}
+		cua[t.ID] = t.Truong
+		if t.ID == n.ID || n.quanLyTruong(t.Truong) && (loc == "" || loc == t.Truong) {
+			trong = append(trong, t.ID)
+		}
+	}
+	tenTruong := map[string]string{}
+	for _, t := range ch.Truong {
+		tenTruong[t.ID] = t.Ten
 	}
 	m.mu.RLock()
-	tt, cas := m.tt, maps.Clone(m.ca)
+	tt := m.tt
 	m.mu.RUnlock()
 	ds, theo := []*viecCuaToi{}, map[string]*viecCuaToi{}
 	if tt != nil {
-		chu := n.ID
-		if n.QuanTri() {
-			chu = ""
+		if n.QuanTri() && loc == "" {
+			trong = nil // mọi kỳ thi, kể cả kỳ thi cũ không có chủ
 		}
-		ks, err := tt.CacKy(chu)
+		ks, err := tt.CacKy(trong)
 		if err != nil {
 			return nil, err
 		}
 		for _, k := range ks {
-			v := &viecCuaToi{ID: k.ID, Ten: k.Ten, Mon: k.Mon, GioDuKien: k.GioDuKien, ThoiLuong: k.ThoiLuong, SoEm: k.SoEm, ChuTen: ten[k.Chu], Soan: map[string]any{"da_tron": k.DaTron, "so_cau": k.SoCau, "so_truong": k.SoTruong, "da_nhap": k.DaNhap}}
+			v := &viecCuaToi{ID: k.ID, Ten: k.Ten, Mon: k.Mon, GioDuKien: k.GioDuKien, ThoiLuong: k.ThoiLuong, SoEm: k.SoEm, ChuTen: ten[k.Chu], Truong: cua[k.Chu], TenTruong: tenTruong[cua[k.Chu]],
+				Soan: map[string]any{"da_tron": k.DaTron, "so_cau": k.SoCau, "so_truong": k.SoTruong, "da_nhap": k.DaNhap}}
+			if p, co := ch.Duyet[k.ID]; co {
+				v.Duyet = &p
+			}
 			ds = append(ds, v)
 			theo[k.ID] = v
 		}
 	}
-	rieng := []*viecCuaToi{}
-	for ky, c := range cas {
-		the := ch.Ca[ky]
-		if !n.QuanTri() && the.Chu != n.ID {
-			continue
+	for _, x := range m.cacCa(func(_ string, t TheCa) bool { return ch.dieuHanh(n, t) && (loc == "" || ch.truongCuaCa(t) == loc) }) {
+		goc := x.Ky
+		if x.Goc != "" {
+			goc = x.Goc
 		}
-		s, bd := c.TrangThai()
-		h := c.TongHop()
-		v := theo[ky]
+		v := theo[goc]
 		if v == nil {
-			t := c.ThongTin()
-			v = &viecCuaToi{ID: ky, Ten: t.Ten, Mon: t.Mon, GioDuKien: t.GioDuKien, ThoiLuong: t.ThoiLuong, ChuTen: ten[the.Chu]}
-			rieng = append(rieng, v)
+			v = &viecCuaToi{ID: x.Ky, Ten: x.Ten, Mon: x.Mon, GioDuKien: x.GioDuKien, ThoiLuong: x.ThoiLuong, SoEm: x.SoEm, ChuTen: ten[x.Chu], Truong: x.Truong, TenTruong: x.TenTruong}
+			ds = append(ds, v)
 		}
-		v.SoEm = h.SoEm
-		v.Ca = &tomTatCa{the.Ma, s, bd, h.SoEm, h.DaVao, h.DaNop}
+		if v.Ca == nil {
+			v.Ca = &tomTatCa{Ma: x.Ma, TrangThai: x.TrangThai, BatDau: x.BatDau}
+		} else {
+			v.Ca.Ma = ""
+			if uuTien[x.TrangThai] < uuTien[v.Ca.TrangThai] {
+				v.Ca.TrangThai, v.Ca.BatDau = x.TrangThai, x.BatDau
+			}
+		}
+		v.Ca.Ky = append(v.Ca.Ky, x.Ky)
+		v.Ca.SoEm += x.SoEm
+		v.Ca.DaVao += x.DaVao
+		v.Ca.DaNop += x.DaNop
 	}
-	slices.SortFunc(rieng, func(a, b *viecCuaToi) int {
+	slices.SortStableFunc(ds, func(a, b *viecCuaToi) int {
 		return cmp.Or(b.GioDuKien.Compare(a.GioDuKien), strings.Compare(a.ID, b.ID))
 	})
-	return map[string]any{"ds": append(rieng, ds...), "gio": m.gio()}, nil
+	con := max(0, len(ds)-toiDa)
+	return map[string]any{"ds": ds[:len(ds)-con], "con": con, "gio": m.gio()}, nil
 }
 
 func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -233,17 +270,37 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 	for _, p := range h.Phong {
 		ps = append(ps, phong{p, m.maPhong(ky, p.Ten)})
 	}
+	chu := ch.laChuDe(n, t.Chu)
+	tr := ch.truongCuaCa(t)
+	quyen := map[string]bool{"bat_dau": chu || t.TuBatDau, "chu": chu, "giao": t.Goc != "" && n.quanLyTruong(tr)}
+	var gv []map[string]string
+	phuTrach := ""
+	for i := range ch.TaiKhoan {
+		x := &ch.TaiKhoan[i]
+		if x.ID == t.PhuTrach {
+			phuTrach = x.Ten
+		}
+		if quyen["giao"] && x.Truong == tr && x.TrangThai == HoatDong {
+			gv = append(gv, map[string]string{"id": x.ID, "ten": x.Ten})
+		}
+	}
+	ngoai := m.diaChiInternet()
+	dc := m.DiaChiThi()
+	if ngoai != "" && quaInternet(r) { // người ở xa không vào được địa chỉ trong mạng của máy chủ
+		dc = nil
+	}
 	return map[string]any{
-		"id": ky, "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng,
-		"tu_mo": t.MoDe != "", "so_em": h.SoEm, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
+		"quyen": quyen, "giao_vien": gv, "phu_trach": t.PhuTrach, "phu_trach_ten": phuTrach, "tu_bat_dau": t.TuBatDau, "de_chung": t.Goc != "", "dia_chi_ngoai": ngoai, "link": m.linkHocSinh(t.Ma),
+		"id": ky, "ten_truong": ch.tenTruongCua(t, c.ThongTin().TenTruong), "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng,
+		"tu_mo": t.MoDe != "" || t.Goc != "", "so_em": h.SoEm, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
 		"phong": ps, "bai_muon": h.BaiMuon, "xin_doi_may": h.XinDoiMay, "con_dang_lam": c.ConDangLam(),
-		"dia_chi": m.DiaChiThi(), "bi_thay_the": ch.BiThayThe,
+		"dia_chi": dc, "bi_thay_the": ch.BiThayThe,
 	}, nil
 }
 
-// napCa đưa một gói đề đã mở vỏ vào máy này thành ca thi. the giữ mã vào thi cũ nếu có.
-func (m *MayChu) napCa(g *goi.Goi, the TheCa) (TheCa, error) {
-	if !tenKy.MatchString(g.KyThi) {
+// napCa đưa một gói đề đã mở vỏ vào máy này thành ca thi mang tên ky. the giữ mã vào thi cũ nếu có.
+func (m *MayChu) napCa(ky string, g *goi.Goi, the TheCa) (TheCa, error) {
+	if !tenKy.MatchString(ky) {
 		return the, loi(400, "Gói đề không hợp lệ.")
 	}
 	m.mu.Lock()
@@ -251,31 +308,48 @@ func (m *MayChu) napCa(g *goi.Goi, the TheCa) (TheCa, error) {
 	if !m.laTruong() || m.ch.BiThayThe {
 		return the, loi(400, "Chỉ mở ca thi trên máy chính. Máy dự phòng tự nhận bản sao.")
 	}
-	if cu := m.ca[g.KyThi]; cu != nil {
+	cu := m.ca[ky]
+	if m.ch.Ca[ky].Cat != nil {
+		return the, loi(400, "Ca thi này đã thi xong, không nạp đè được.")
+	}
+	if cu != nil {
 		if tt, _ := cu.TrangThai(); tt != truong.Cho {
 			return the, loi(400, "Ca thi này đã nạp và đã bắt đầu, không nạp đè được.")
 		}
-		cu.Dong()
-		delete(m.ca, g.KyThi)
-		truong.XoaFileCa(m.tepCa(g.KyThi))
 	}
-	if err := truong.TaoCa(m.tepCa(g.KyThi), g); err != nil {
+	if err := m.kiemHanMuc(the.Truong, ky, len(g.ThiSinh)); err != nil {
 		return the, err
 	}
-	c, err := truong.MoCa(m.tepCa(g.KyThi), m.gio)
+	if cu != nil {
+		cu.Dong()
+		delete(m.ca, ky)
+		truong.XoaFileCa(m.tepCa(ky))
+	}
+	if err := truong.TaoCa(m.tepCa(ky), g); err != nil {
+		return the, err
+	}
+	c, err := truong.MoCa(m.tepCa(ky), m.gio)
 	if err != nil {
 		return the, err
 	}
 	c.DatNhip(m.nhip.Load())
-	m.ca[g.KyThi] = c
-	the.CanMaRieng = the.CanMaRieng || m.ch.Ca[g.KyThi].CanMaRieng
-	the = m.datTheCa(g.KyThi, the)
-	m.ch.DaXoa = slices.DeleteFunc(slices.Clone(m.ch.DaXoa), func(s string) bool { return s == g.KyThi })
+	m.ca[ky] = c
+	truoc := m.ch.Ca[ky]
+	the.CanMaRieng = the.CanMaRieng || truoc.CanMaRieng
+	if the.PhuTrach == "" {
+		the.PhuTrach = truoc.PhuTrach
+	}
+	the.TuBatDau = the.TuBatDau || truoc.TuBatDau
+	the = m.datTheCa(ky, the)
+	m.ch.DaXoa = slices.DeleteFunc(slices.Clone(m.ch.DaXoa), func(s string) bool { return s == ky })
 	return the, m.luuCH()
 }
 
 // napGoi nhận gói đề từ trung tâm khác gửi tới. Người nạp là chủ ca.
 func (m *MayChu) napGoi(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+	if n.phaiXin() {
+		return nil, loi(403, "Trường yêu cầu duyệt trước khi mở ca thi. Nhờ quản trị trường nạp gói đề này, hoặc cấp cho bạn quyền tự mở ca.")
+	}
 	fs, err := docTep(w, r, "file", 1<<30)
 	if err != nil {
 		return nil, err
@@ -284,13 +358,15 @@ func (m *MayChu) napGoi(n nguoiDung, w http.ResponseWriter, r *http.Request) (an
 	if err != nil {
 		return nil, loi(400, cauDay(err))
 	}
-	if _, t, err := m.caTen(g.KyThi); err == nil && !n.QuanTri() && t.Chu != n.ID {
+	ch := m.CauHinh()
+	if t, co := ch.Ca[g.KyThi]; co && !ch.laChuDe(n, t.Chu) {
 		return nil, loi(403, "Ca thi này đã được giáo viên khác nạp.")
 	}
-	the, err := m.napCa(g, TheCa{Chu: n.ID})
+	the, err := m.napCa(g.KyThi, g, TheCa{Chu: n.ID, Truong: n.TaiKhoan.Truong})
 	if err != nil {
 		return nil, err
 	}
+	m.ghiQT(n, the.Truong, "ca_nap_goi", fmt.Sprintf("%s, %d em, mã %s", g.Ten, len(g.ThiSinh), the.Ma))
 	return map[string]any{"ky_thi": g.KyThi, "ten": g.Ten, "so_em": len(g.ThiSinh), "ma": the.Ma}, nil
 }
 
@@ -321,10 +397,11 @@ func (m *MayChu) xoaCa(ky string, giuMa bool) error {
 
 func (m *MayChu) lenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
 	var y struct {
-		Lenh string `json:"lenh"`
-		Ma   string `json:"ma"`
-		Ep   bool   `json:"ep"`
-		Bat  bool   `json:"bat"`
+		Lenh  string `json:"lenh"`
+		Ma    string `json:"ma"`
+		Ep    bool   `json:"ep"`
+		Bat   bool   `json:"bat"`
+		Nguoi string `json:"nguoi"`
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
@@ -332,21 +409,59 @@ func (m *MayChu) lenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Re
 	if err := m.nhanBai(); err != nil {
 		return nil, loi(409, err.Error()+" Làm việc này trên máy đang nhận bài.")
 	}
-	if y.Ma == "" { // đề soạn ngay trên máy này thì giáo viên không phải gõ mã mở
-		switch y.Lenh {
-		case "mo_de":
-			y.Ma = t.MoDe
-		case "mo_dap_an":
-			y.Ma = t.DapAn
+	return m.lamLenhCa(n, ky, c, t, y.Lenh, y.Ma, y.Ep, y.Bat, y.Nguoi)
+}
+
+func (m *MayChu) lamLenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, ma string, ep, bat bool, nguoi string) (any, error) {
+	ch := m.CauHinh()
+	chu, tr := ch.laChuDe(n, t.Chu), ch.truongCuaCa(t)
+	switch lenh { // đề chung: trường trông coi ca của mình, còn mở đề và bỏ ca là việc của nơi ra đề
+	case "mo_de":
+		if !chu && !t.TuBatDau {
+			return nil, loi(403, "Đề này thi chung nhiều trường. Nơi ra đề bắt đầu cho cả ca, hoặc cấp quyền cho trường tự bắt đầu.")
+		}
+	case "dong", "xoa", "cho_bat_dau":
+		if !chu {
+			return nil, loi(403, "Việc này chỉ người ra đề làm được.")
+		}
+	case "giao":
+		if !n.quanLyTruong(tr) {
+			return nil, loi(403, "Chỉ quản trị trường giao ca thi cho giáo viên được.")
 		}
 	}
-	switch y.Lenh {
+	v, err := m.lenhCaDaDuyet(n, ky, c, t, lenh, ma, ep, bat, nguoi)
+	if err == nil {
+		m.ghiQT(n, tr, "ca_"+lenh, c.ThongTin().Ten)
+	}
+	return v, err
+}
+
+func (m *MayChu) lenhCaDaDuyet(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, ma string, ep, bat bool, nguoi string) (any, error) {
+	suaThe := func(f func(t *TheCa) error) error {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		t := m.ch.Ca[ky]
+		if err := f(&t); err != nil {
+			return err
+		}
+		m.datTheCa(ky, t)
+		return m.luuCH()
+	}
+	if ma == "" { // đề soạn ngay trên máy này thì giáo viên không phải gõ mã mở
+		switch lenh {
+		case "mo_de":
+			ma = t.MoDe
+		case "mo_dap_an":
+			ma = t.DapAn
+		}
+	}
+	switch lenh {
 	case "mo_de":
-		return nil, c.MoDe(y.Ma, n.Ten)
+		return nil, c.MoDe(ma, n.Ten)
 	case "ket_thuc":
-		return nil, c.KetThuc(y.Ep, n.Ten)
+		return nil, c.KetThuc(ep, n.Ten)
 	case "mo_dap_an":
-		if err := c.MoDapAn(y.Ma, n.Ten); err != nil {
+		if err := c.MoDapAn(ma, n.Ten); err != nil {
 			return nil, err
 		}
 		m.gopKetQua(ky, c)
@@ -356,12 +471,17 @@ func (m *MayChu) lenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Re
 	case "xoa":
 		return nil, m.xoaCa(ky, false)
 	case "can_ma_rieng":
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		t = m.ch.Ca[ky]
-		t.CanMaRieng = y.Bat
-		m.datTheCa(ky, t)
-		return nil, m.luuCH()
+		return nil, suaThe(func(t *TheCa) error { t.CanMaRieng = bat; return nil })
+	case "cho_bat_dau":
+		return nil, suaThe(func(t *TheCa) error { t.TuBatDau = bat; return nil })
+	case "giao":
+		return nil, suaThe(func(t *TheCa) error {
+			if nguoi != "" && m.ch.truongCuaNguoi(nguoi) != m.ch.truongCuaCa(*t) {
+				return loi(400, "Chỉ giao được cho giáo viên của trường tổ chức ca này.")
+			}
+			t.PhuTrach = nguoi
+			return nil
+		})
 	case "doi_ma":
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -381,12 +501,13 @@ func (m *MayChu) gopKetQua(ky string, c *truong.Ca) {
 	if tt == nil {
 		return
 	}
-	if _, err := tt.Chu(ky); err != nil {
+	id := c.ThongTin().KyThi // đề chung nhiều trường thì tên ca khác mã kỳ thi
+	if _, err := tt.Chu(id); err != nil {
 		return // gói từ nơi khác gửi tới
 	}
 	b, err := c.XuatKetQua()
 	if err == nil {
-		_, err = tt.NhapKetQua(ky, b)
+		_, err = tt.NhapKetQua(id, b)
 	}
 	if err != nil {
 		log.Printf("Chưa gộp được kết quả ca %s: %v", ky, err)
@@ -395,12 +516,12 @@ func (m *MayChu) gopKetQua(ky string, c *truong.Ca) {
 
 var tenNop = map[string]string{"tu_nop": "Tự nộp", "het_gio": "Hết giờ", "giam_thi": "Giám thị thu", "tu_khoa": "Khóa khi kết thúc"}
 
-func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, the TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
 	if tt, _ := c.TrangThai(); tt != truong.DaCham {
 		return nil, loi(400, "Chưa chấm bài.")
 	}
-	t := c.ThongTin()
-	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + t.TenTruong}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 18, 14, 16, 15}}
+	t, ch := c.ThongTin(), m.CauHinh()
+	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 18, 14, 16, 15}}
 	for _, d := range c.DanhSach("") {
 		var diem any = d.Diem
 		nop := tenNop[d.NopKieu]
@@ -412,13 +533,13 @@ func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.R
 	return tepTra{"BangDiem_" + t.KyThi + ".xlsx", loaiXLSX, excel.Viet(tr)}, nil
 }
 
-func (m *MayChu) phieu(t goi.ThongTin, ts []ThiSinh, the TheCa) any {
+func (m *MayChu) phieu(t goi.ThongTin, ts []ThiSinh, the TheCa, tenTruong string) any {
 	if !the.CanMaRieng {
 		for i := range ts {
 			ts[i].MaRieng = ""
 		}
 	}
-	return map[string]any{"ten": t.Ten, "mon": t.Mon, "truong": t.TenTruong, "gio_du_kien": t.GioDuKien, "thoi_luong": t.ThoiLuong, "thi_sinh": ts, "ma_ca": the.Ma}
+	return map[string]any{"ten": t.Ten, "mon": t.Mon, "truong": tenTruong, "gio_du_kien": t.GioDuKien, "thoi_luong": t.ThoiLuong, "thi_sinh": ts, "ma_ca": the.Ma}
 }
 
 // ---- Coi thi ----
@@ -455,7 +576,7 @@ func (m *MayChu) quyenPhong(n nguoiDung, ky string) (*truong.Ca, string, error) 
 	if err != nil {
 		return nil, "", err
 	}
-	if n.QuanTri() || t.Chu == n.ID {
+	if ch := m.CauHinh(); ch.dieuHanh(n, t) {
 		return c, "", nil
 	}
 	if n.Ky == ky && n.Phong != "" {

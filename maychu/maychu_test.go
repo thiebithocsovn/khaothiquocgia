@@ -470,14 +470,6 @@ func TestQuyenTruyCap(t *testing.T) {
 	if ma, _, _ := ho.goi("GET", "/api/ca/"+id, nil, ""); ma != 403 {
 		t.Error("người coi hộ vào được trang điều khiển ca thi", ma)
 	}
-	// Địa chỉ http chỉ hiện trang cài chứng chỉ khi chưa cho phép thi thử bằng http.
-	r, _ := http.NewRequest("GET", fmt.Sprintf("http://localhost:%d/api/ts/ca", x.http), nil)
-	r.Host = "192.168.1.10"
-	p, _ := x.c.Do(r)
-	if p.StatusCode != 403 {
-		t.Error("http từ máy khác phải bị chặn", p.StatusCode)
-	}
-	p.Body.Close()
 }
 
 func TestMayTrungTamKhongMoQuaMang(t *testing.T) {

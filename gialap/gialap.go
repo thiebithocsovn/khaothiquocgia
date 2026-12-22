@@ -152,12 +152,12 @@ func Chay(args []string) error {
 	var cas []*ca
 	if *ma != "" {
 		var k struct {
-			KyThi string `json:"ky_thi"`
+			Ca string `json:"ca"`
 		}
 		if err := qt.goi("GET", "/api/ts/ca?ma="+url.QueryEscape(*ma), "", nil, &k); err != nil {
 			return err
 		}
-		cas = append(cas, &ca{ky: k.KyThi, ma: *ma})
+		cas = append(cas, &ca{ky: k.Ca, ma: *ma})
 	} else {
 		fmt.Printf("Tạo %d ca thi thử, tổng %d em…\n", *soCa, *so)
 		for i := range *soCa {

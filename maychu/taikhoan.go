@@ -21,25 +21,28 @@ import (
 )
 
 const (
-	QuanTri  = "quan_tri"
-	GiaoVien = "giao_vien"
+	QuanTri       = "quan_tri"  // quản trị hệ thống
+	QuanTriTruong = "qt_truong" // quản trị một trường
+	GiaoVien      = "giao_vien"
 
 	ChoDuyet = "cho_duyet"
 	HoatDong = "hoat_dong"
 	DaKhoa   = "khoa"
 )
 
-// TaiKhoan của một giáo viên. Quản trị cũng là giáo viên, thêm quyền duyệt tài khoản và chỉnh máy chủ.
+// TaiKhoan của một giáo viên. Quản trị cũng là giáo viên, thêm quyền trong trường mình hoặc trên cả hệ thống.
 type TaiKhoan struct {
 	ID        string `json:"id"`
 	Ten       string `json:"ten"`
+	Truong    string `json:"truong,omitempty"` // trống: quản trị hệ thống không thuộc trường nào
 	DonVi     string `json:"don_vi,omitempty"`
 	DangNhap  string `json:"dang_nhap"`
 	MatKhau   string `json:"mat_khau"`
 	Vai       string `json:"vai"`
 	TrangThai string `json:"trang_thai"`
 	TaoLuc    int64  `json:"tao_luc"`
-	Doi       int64  `json:"doi,omitempty"` // tăng khi đổi mật khẩu hoặc khóa: mọi phiên đăng nhập cũ hết hiệu lực
+	TuMoCa    bool   `json:"tu_mo_ca,omitempty"` // được mở ca thi mà không phải chờ quản trị trường duyệt từng ca
+	Doi       int64  `json:"doi,omitempty"`      // tăng khi đổi mật khẩu hoặc khóa: mọi phiên đăng nhập cũ hết hiệu lực
 }
 
 func readFull(r io.Reader, b []byte) (int, error) { return io.ReadFull(r, b) }
@@ -50,6 +53,7 @@ func urlMa(s string) string { return url.QueryEscape(s) }
 type nguoiDung struct {
 	TaiKhoan
 	Ky, Phong string
+	TH        Truong // trường của người này
 }
 
 func (n nguoiDung) QuanTri() bool { return n.Vai == QuanTri }
@@ -93,9 +97,15 @@ func (m *MayChu) nguoi(r *http.Request) (n nguoiDung, ok bool) {
 	if json.Unmarshal(j, &t) != nil || t.Het <= time.Now().Unix() {
 		return
 	}
-	for _, x := range m.CauHinh().TaiKhoan {
-		if x.ID == t.ID {
-			return nguoiDung{x, t.Ky, t.Phong}, x.TrangThai == HoatDong && x.Doi == t.Doi
+	ch := m.CauHinh()
+	for i := range ch.TaiKhoan {
+		if x := &ch.TaiKhoan[i]; x.ID == t.ID {
+			n = nguoiDung{TaiKhoan: *x, Ky: t.Ky, Phong: t.Phong}
+			if tr := timTruong(ch.Truong, x.Truong); tr != nil {
+				n.TH = *tr
+			}
+			// Khóa một trường thì mọi tài khoản của trường đó ra khỏi hệ thống ngay.
+			return n, x.TrangThai == HoatDong && x.Doi == t.Doi && (n.QuanTri() || n.TH.TrangThai == HoatDong)
 		}
 	}
 	return
@@ -182,23 +192,22 @@ func (m *MayChu) bamMatKhau(mk string) string {
 	return matma.BamMatKhau(mk)
 }
 
-// suaTaiKhoan đổi danh sách tài khoản và ghi xuống đĩa; ghi hỏng thì giữ nguyên như cũ.
-func (m *MayChu) suaTaiKhoan(f func(ds []TaiKhoan) ([]TaiKhoan, error)) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.ch.Vai == VaiDuPhong || m.ch.BiThayThe {
-		return loi(409, "Tài khoản được quản lý trên máy chính. Làm việc này ở máy đó.")
+// themTaiKhoan kiểm trùng tên và số lượng rồi thêm. Gọi trong suaChung hoặc khi giữ m.mu.
+func (ch *CauHinh) themTaiKhoan(t TaiKhoan) error {
+	cho := 0
+	for i := range ch.TaiKhoan {
+		x := &ch.TaiKhoan[i]
+		if x.DangNhap == t.DangNhap {
+			return loi(400, "Tên đăng nhập này đã có người dùng.")
+		}
+		if x.TrangThai == ChoDuyet && x.Truong == t.Truong {
+			cho++
+		}
 	}
-	cu := m.ch.TaiKhoan
-	ds, err := f(slices.Clone(cu))
-	if err != nil {
-		return err
+	if t.TrangThai == ChoDuyet && cho >= 300 || len(ch.TaiKhoan) >= 20_000 {
+		return loi(400, "Đang có quá nhiều tài khoản chờ duyệt. Báo quản trị duyệt bớt rồi đăng ký lại.")
 	}
-	m.ch.TaiKhoan = ds
-	if err := m.luuCH(); err != nil {
-		m.ch.TaiKhoan = cu
-		return err
-	}
+	ch.TaiKhoan = append(ch.TaiKhoan, t)
 	return nil
 }
 
@@ -223,21 +232,46 @@ func (m *MayChu) duongTaiKhoan(x *http.ServeMux) {
 	x.Handle("POST /api/gv/dang-nhap", ham(m.dangNhap))
 	x.Handle("POST /api/dang-xuat", ham(func(w http.ResponseWriter, r *http.Request) (any, error) { xoaCookie(w); return nil, nil }))
 	x.Handle("POST /api/gv/doi-mat-khau", m.gv(m.doiMatKhau))
-	x.Handle("GET /api/gv/tai-khoan", m.quanTri(func(_ nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-		ch := m.CauHinh()
-		ds := []map[string]any{}
-		for _, t := range ch.TaiKhoan {
-			ds = append(ds, map[string]any{"id": t.ID, "ten": t.Ten, "don_vi": t.DonVi, "dang_nhap": t.DangNhap, "vai": t.Vai, "trang_thai": t.TrangThai, "tao_luc": t.TaoLuc})
+	x.Handle("GET /api/gv/tai-khoan", m.gv(m.danhSachTaiKhoan))
+	x.Handle("POST /api/gv/tai-khoan", m.gv(m.lenhTaiKhoan))
+}
+
+// danhSachTaiKhoan: quản trị trường thấy tài khoản của trường mình; quản trị hệ thống thấy tất cả, lọc được theo trường.
+func (m *MayChu) danhSachTaiKhoan(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+	if n.Vai == GiaoVien {
+		return nil, loi(403, "Việc này chỉ quản trị làm được.")
+	}
+	ch := m.CauHinh()
+	loc := r.URL.Query().Get("truong")
+	if !n.QuanTri() {
+		loc = n.TaiKhoan.Truong
+	}
+	ten := map[string]string{}
+	for _, t := range ch.Truong {
+		ten[t.ID] = t.Ten
+	}
+	ds := []map[string]any{}
+	for _, t := range ch.TaiKhoan {
+		if loc != "" && t.Truong != loc {
+			continue
 		}
-		return map[string]any{"ds": ds, "ma_dang_ky": ch.MaDangKy}, nil
-	}))
-	x.Handle("POST /api/gv/tai-khoan", m.quanTri(m.lenhTaiKhoan))
+		ds = append(ds, map[string]any{"id": t.ID, "ten": t.Ten, "don_vi": t.DonVi, "dang_nhap": t.DangNhap, "vai": t.Vai, "trang_thai": t.TrangThai, "tao_luc": t.TaoLuc, "truong": t.Truong, "ten_truong": ten[t.Truong], "tu_mo_ca": t.TuMoCa})
+	}
+	k := map[string]any{"ds": ds}
+	if loc == "" {
+		loc = n.TaiKhoan.Truong
+	}
+	if t := timTruong(ch.Truong, loc); t != nil {
+		k["truong"] = t // có mã đăng ký và cách duyệt ca của trường đang xem
+	}
+	return k, nil
 }
 
 func (m *MayChu) dangKy(w http.ResponseWriter, r *http.Request) (any, error) {
 	var y struct {
 		HoTen    string `json:"ho_ten"`
 		DonVi    string `json:"don_vi"`
+		Truong   string `json:"truong"`
 		DangNhap string `json:"dang_nhap"`
 		MatKhau  string `json:"mat_khau"`
 		Ma       string `json:"ma"`
@@ -260,30 +294,31 @@ func (m *MayChu) dangKy(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := kiemMatKhau(y.MatKhau); err != nil {
 		return nil, err
 	}
-	if s := chiSo(y.Ma); strings.TrimSpace(y.Ma) != "" {
-		if ma := m.CauHinh().MaDangKy; ma == "" || !hmac.Equal([]byte(ma), []byte(s)) {
-			return nil, loi(400, "Mã đăng ký chưa đúng. Hỏi lại quản trị, hoặc để trống ô này và chờ duyệt.")
+	ch := m.CauHinh()
+	if !ch.NhieuTruong && len(ch.Truong) > 0 { // máy chủ của một trường thì không phải chọn
+		y.Truong = ch.Truong[0].ID
+	}
+	tr := timTruong(ch.Truong, y.Truong)
+	if tr == nil || tr.TrangThai != HoatDong {
+		return nil, loi(400, "Chọn trường của bạn trong danh sách. Trường chưa có thì đăng ký trường trước.")
+	}
+	t.Truong = tr.ID
+	if strings.TrimSpace(y.Ma) != "" {
+		if !maDangKyDung(tr, y.Ma) {
+			return nil, loi(400, "Mã đăng ký chưa đúng với trường này. Hỏi lại quản trị trường, hoặc để trống ô này và chờ duyệt.")
 		}
 		t.TrangThai = HoatDong
 	}
 	t.MatKhau = m.bamMatKhau(y.MatKhau)
-	if err := m.suaTaiKhoan(func(ds []TaiKhoan) ([]TaiKhoan, error) {
-		cho := 0
-		for _, x := range ds {
-			if x.DangNhap == t.DangNhap {
-				return nil, loi(400, "Tên đăng nhập này đã có người dùng.")
-			}
-			if x.TrangThai == ChoDuyet {
-				cho++
-			}
+	if err := m.suaChung(func(ch *CauHinh) error {
+		if x := timTruong(ch.Truong, t.Truong); x == nil || x.TrangThai != HoatDong {
+			return loi(400, "Trường này vừa ngừng nhận đăng ký.")
 		}
-		if cho >= 300 || len(ds) >= 3000 {
-			return nil, loi(400, "Đang có quá nhiều tài khoản chờ duyệt. Báo quản trị duyệt bớt rồi đăng ký lại.")
-		}
-		return append(ds, t), nil
+		return ch.themTaiKhoan(t)
 	}); err != nil {
 		return nil, err
 	}
+	m.ghiQT(nguoiDung{TaiKhoan: t}, t.Truong, "dang_ky", map[string]string{HoatDong: "có mã đăng ký", ChoDuyet: "chờ duyệt"}[t.TrangThai])
 	if t.TrangThai == HoatDong {
 		m.datCookie(w, r, nguoiDung{TaiKhoan: t})
 	}
@@ -304,9 +339,10 @@ func (m *MayChu) dangNhap(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, errThuNhieu
 	}
 	var t TaiKhoan
-	for _, x := range m.CauHinh().TaiKhoan {
-		if x.DangNhap == ten {
-			t = x
+	ch := m.CauHinh()
+	for i := range ch.TaiKhoan {
+		if ch.TaiKhoan[i].DangNhap == ten {
+			t = ch.TaiKhoan[i]
 		}
 	}
 	bam := t.MatKhau
@@ -324,6 +360,13 @@ func (m *MayChu) dangNhap(w http.ResponseWriter, r *http.Request) (any, error) {
 	case DaKhoa:
 		return nil, loi(403, "Tài khoản này đã bị khóa. Liên hệ quản trị của trường.")
 	}
+	if tr := timTruong(ch.Truong, t.Truong); t.Vai != QuanTri && (tr == nil || tr.TrangThai != HoatDong) {
+		if tr != nil && tr.TrangThai == ChoDuyet {
+			return nil, loi(403, "Trường của bạn đang chờ quản trị hệ thống duyệt. Duyệt xong là đăng nhập được.")
+		}
+		return nil, loi(403, "Trường của bạn đang bị khóa trên hệ thống này. Liên hệ quản trị hệ thống.")
+	}
+	m.ghiQT(nguoiDung{TaiKhoan: t}, t.Truong, "dang_nhap", ipKhach(r))
 	m.datCookie(w, r, nguoiDung{TaiKhoan: t})
 	return nil, nil
 }
@@ -347,17 +390,19 @@ func (m *MayChu) doiMatKhau(n nguoiDung, w http.ResponseWriter, r *http.Request)
 		return nil, loi(400, "Mật khẩu hiện tại chưa đúng.")
 	}
 	b := m.bamMatKhau(y.Moi)
-	if err := m.suaTaiKhoan(func(ds []TaiKhoan) ([]TaiKhoan, error) {
-		i := slices.IndexFunc(ds, func(x TaiKhoan) bool { return x.ID == n.ID })
+	if err := m.suaChung(func(ch *CauHinh) error {
+		i := slices.IndexFunc(ch.TaiKhoan, func(x TaiKhoan) bool { return x.ID == n.ID })
 		if i < 0 {
-			return nil, errDangNhap
+			return errDangNhap
 		}
-		ds[i].MatKhau, ds[i].Doi = b, ds[i].Doi+1
-		n.Doi = ds[i].Doi
-		return ds, nil
+		t := &ch.TaiKhoan[i]
+		t.MatKhau, t.Doi = b, t.Doi+1
+		n.Doi = t.Doi
+		return nil
 	}); err != nil {
 		return nil, err
 	}
+	m.ghiQT(n, n.TaiKhoan.Truong, "doi_mat_khau", "")
 	m.datCookie(w, r, n)
 	return nil, nil
 }
@@ -374,62 +419,101 @@ func chiSo(s string) string {
 
 func (m *MayChu) lenhTaiKhoan(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 	var y struct {
-		ID   string `json:"id"`
-		Lenh string `json:"lenh"`
+		ID     string `json:"id"`
+		Lenh   string `json:"lenh"`
+		VaiMoi string `json:"vai_moi"`
+		Bat    bool   `json:"bat"`
+		Truong string `json:"truong"` // cho các lệnh về mã đăng ký
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
+	if n.Vai == GiaoVien {
+		return nil, loi(403, "Việc này chỉ quản trị làm được.")
+	}
 	switch y.Lenh {
 	case "ma_dang_ky", "bo_ma_dang_ky":
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		m.ch.MaDangKy = ""
-		if y.Lenh == "ma_dang_ky" {
-			m.ch.MaDangKy = matma.ChuSo(8)
+		if y.Truong == "" {
+			y.Truong = n.TaiKhoan.Truong
 		}
-		return map[string]string{"ma": m.ch.MaDangKy}, m.luuCH()
+		if !n.quanLyTruong(y.Truong) {
+			return nil, loi(403, "Đây không phải trường của bạn.")
+		}
+		ma := ""
+		err := m.suaChung(func(ch *CauHinh) error {
+			t := timTruong(ch.Truong, y.Truong)
+			if t == nil {
+				return loi(404, "Không có trường này.")
+			}
+			if y.Lenh == "ma_dang_ky" {
+				ma = matma.ChuSo(8)
+			}
+			t.MaDangKy = ma
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		m.ghiQT(n, y.Truong, y.Lenh, "")
+		return map[string]string{"ma": ma}, nil
 	}
 	mk, bam := "", ""
 	if y.Lenh == "dat_lai" {
 		mk = matma.ChuSo(8)
 		bam = m.bamMatKhau(mk)
 	}
-	err := m.suaTaiKhoan(func(ds []TaiKhoan) ([]TaiKhoan, error) {
-		i := slices.IndexFunc(ds, func(x TaiKhoan) bool { return x.ID == y.ID })
+	truong, ct := "", ""
+	err := m.suaChung(func(ch *CauHinh) error {
+		i := slices.IndexFunc(ch.TaiKhoan, func(x TaiKhoan) bool { return x.ID == y.ID })
 		if i < 0 {
-			return nil, loi(404, "Không có tài khoản này.")
+			return loi(404, "Không có tài khoản này.")
 		}
-		t := &ds[i]
+		t := &ch.TaiKhoan[i]
+		if !n.quanLyTruong(t.Truong) || t.Vai == QuanTri && !n.QuanTri() {
+			return loi(403, "Tài khoản này không thuộc quyền của bạn.")
+		}
 		if t.ID == n.ID { // nhờ vậy lúc nào cũng còn ít nhất một quản trị
-			return nil, loi(400, "Không tự đổi quyền hay khóa tài khoản của chính mình được.")
+			return loi(400, "Không tự đổi quyền hay khóa tài khoản của chính mình được.")
 		}
+		truong, ct = t.Truong, t.Ten+" ("+t.DangNhap+")"
 		switch y.Lenh {
 		case "duyet", "mo":
 			t.TrangThai = HoatDong
 		case "khoa":
 			t.TrangThai, t.Doi = DaKhoa, t.Doi+1
-		case "len_quan_tri":
+		case "vai":
 			if t.TrangThai != HoatDong {
-				return nil, loi(400, "Duyệt tài khoản trước đã.")
+				return loi(400, "Duyệt tài khoản trước đã.")
 			}
-			t.Vai = QuanTri
-		case "thoi_quan_tri":
-			t.Vai = GiaoVien
+			switch {
+			case y.VaiMoi == QuanTri && n.QuanTri():
+			case y.VaiMoi == GiaoVien || y.VaiMoi == QuanTriTruong:
+				if t.Truong == "" {
+					return loi(400, "Tài khoản này không thuộc trường nào.")
+				}
+			default:
+				return loi(403, "Bạn không cấp được quyền này.")
+			}
+			t.Vai = y.VaiMoi
+			ct += " thành " + map[string]string{QuanTri: "quản trị hệ thống", QuanTriTruong: "quản trị trường", GiaoVien: "giáo viên"}[y.VaiMoi]
+		case "tu_mo_ca":
+			t.TuMoCa = y.Bat
+			ct += map[bool]string{true: ": được tự mở ca thi", false: ": phải xin duyệt từng ca"}[y.Bat]
 		case "dat_lai":
 			t.MatKhau, t.Doi = bam, t.Doi+1
 		case "tu_choi":
 			if t.TrangThai != ChoDuyet {
-				return nil, loi(400, "Tài khoản đã dùng thì chỉ khóa, không xóa, để còn biết ai đã làm gì.")
+				return loi(400, "Tài khoản đã dùng thì chỉ khóa, không xóa, để còn biết ai đã làm gì.")
 			}
-			return slices.Delete(ds, i, i+1), nil
+			ch.TaiKhoan = slices.Delete(ch.TaiKhoan, i, i+1)
 		default:
-			return nil, errors.New("không có lệnh này")
+			return errors.New("không có lệnh này")
 		}
-		return ds, nil
+		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
+	m.ghiQT(n, truong, "tk_"+y.Lenh, ct)
 	return map[string]string{"mat_khau": mk}, nil
 }

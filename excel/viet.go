@@ -116,14 +116,19 @@ func MauCauHoi() []byte {
 	})
 }
 
-func MauThiSinh(n int) []byte {
+// truong: các cặp mã, tên trường để chia đều n em; để trống thì một trường mẫu.
+func MauThiSinh(n int, truong ...[2]string) []byte {
+	if len(truong) == 0 {
+		truong = [][2]string{{"MAU01", "Trường THCS Mẫu"}}
+	}
+	moiTruong := (n + len(truong) - 1) / len(truong)
 	ho := []string{"Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ", "Đặng", "Bùi", "Nông", "Triệu"}
 	dem := []string{"Văn", "Thị", "Minh", "Thu", "Đức", "Ngọc", "Quang"}
 	ten := []string{"An", "Bình", "Chi", "Dũng", "Giang", "Hà", "Khánh", "Linh", "Mai", "Nam", "Phúc", "Quân", "Sơn", "Trang", "Uyên", "Vy"}
 	var h [][]any
 	for i := 0; i < n; i++ {
 		h = append(h, []any{fmt.Sprintf("%06d", i+1), strings.Join([]string{ho[i%len(ho)], dem[(i*3+i/7)%len(dem)], ten[(i*5+i/3)%len(ten)]}, " "),
-			fmt.Sprintf("%02d/%02d/2012", i%28+1, i%12+1), fmt.Sprintf("9%c", 'A'+i/15%4), "MAU01", "Trường THCS Mẫu", fmt.Sprintf("P%02d", i/20+1), "", "", ""})
+			fmt.Sprintf("%02d/%02d/2012", i%28+1, i%12+1), fmt.Sprintf("9%c", 'A'+i/15%4), truong[i/moiTruong][0], truong[i/moiTruong][1], fmt.Sprintf("P%02d", i%moiTruong/20+1), "", "", ""})
 	}
 	return Viet(Trang{
 		Ten:    "Thí sinh",

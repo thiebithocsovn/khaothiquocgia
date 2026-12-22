@@ -178,11 +178,16 @@ type MucKy struct {
 	DaNhap    int       `json:"da_nhap"` // số trường đã có kết quả
 }
 
-// CacKy liệt kê kỳ thi của một tài khoản; chu trống là mọi kỳ thi.
-func (t *TrungTam) CacKy(chu string) ([]MucKy, error) {
+// CacKy liệt kê kỳ thi của các tài khoản, mới nhất trước; chu là nil thì mọi kỳ thi.
+func (t *TrungTam) CacKy(chu []string) ([]MucKy, error) {
+	var loc any
+	if chu != nil {
+		b, _ := json.Marshal(chu)
+		loc = string(b)
+	}
 	r, err := t.db.Query(`SELECT id, chu, ten, mon, gio_du_kien, thoi_luong, da_tron, coalesce(json_array_length(CAST(cau_hoi AS TEXT)), 0),
 		(SELECT count(*) FROM thi_sinh s WHERE s.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id AND nhap_luc>0)
-		FROM ky_thi k WHERE ?1='' OR chu=?1 ORDER BY tao_luc DESC, id DESC`, chu)
+		FROM ky_thi k WHERE ?1 IS NULL OR chu IN (SELECT value FROM json_each(?1)) ORDER BY tao_luc DESC, id DESC LIMIT 1000`, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -753,7 +758,7 @@ func (t *TrungTam) XuatDapAn(id string) ([]byte, error) {
 }
 
 // TaoMau dựng sẵn một kỳ thi thử với câu hỏi và danh sách mẫu, đã trộn xong.
-func (t *TrungTam) TaoMau(soEm int, chu string) (string, error) {
+func (t *TrungTam) TaoMau(soEm int, chu string, truong ...[2]string) (string, error) {
 	id, err := t.TaoKy(KyThi{Chu: chu, Ten: "Ca thi thử", Mon: "Toán", GioDuKien: time.Now().Add(15 * time.Minute).Truncate(5 * time.Minute), ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101})
 	if err != nil {
 		return "", err
@@ -761,7 +766,7 @@ func (t *TrungTam) TaoMau(soEm int, chu string) (string, error) {
 	if _, err := t.NhapCauHoi(id, strings.NewReader(string(excel.MauCauHoi()))); err != nil {
 		return "", err
 	}
-	if _, err := t.NhapThiSinh(id, strings.NewReader(string(excel.MauThiSinh(soEm)))); err != nil {
+	if _, err := t.NhapThiSinh(id, strings.NewReader(string(excel.MauThiSinh(soEm, truong...)))); err != nil {
 		return "", err
 	}
 	return id, t.Tron(id)

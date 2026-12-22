@@ -55,7 +55,14 @@ type CauHinh struct {
 	TaiKhoan []TaiKhoan       `json:"tai_khoan,omitempty"`
 	Ca       map[string]TheCa `json:"ca,omitempty"`
 	TrangChu TrangChu         `json:"trang_chu,omitzero"`
-	MaDangKy string           `json:"ma_dang_ky,omitempty"` // giáo viên có mã này thì đăng ký xong dùng được ngay
+	MaDangKy string           `json:"ma_dang_ky,omitempty"` // bản cũ: mã đăng ký chung; nay mỗi trường một mã
+
+	Ban         int                   `json:"ban,omitempty"`
+	NhieuTruong bool                  `json:"nhieu_truong,omitempty"` // mở đăng ký cho nhiều trường dùng chung máy chủ
+	Truong      []Truong              `json:"truong,omitempty"`
+	Duyet       map[string]PhieuDuyet `json:"duyet,omitempty"`
+	ChiHTTPS    bool                  `json:"chi_https,omitempty"`     // bắt máy học sinh cài chứng chỉ; mặc định học sinh vào thẳng, không cài gì
+	DiaChiNgoai string                `json:"dia_chi_ngoai,omitempty"` // tên miền Internet trỏ về máy này qua đường hầm
 }
 
 // TrangChu là những gì trường tự đặt cho trang chủ và hai trang đăng nhập.
@@ -68,10 +75,15 @@ type TrangChu struct {
 // TheCa là phần quản lý của một ca thi: mã để học sinh vào, ai làm chủ, và các mã mở nếu đề soạn ngay trên máy này.
 type TheCa struct {
 	Ma         string `json:"ma"`
-	Chu        string `json:"chu,omitempty"`
+	Chu        string `json:"chu,omitempty"`        // người soạn đề
+	Truong     string `json:"truong,omitempty"`     // trường tổ chức ca này
+	Goc        string `json:"goc,omitempty"`        // đề chung nhiều trường: mã của kỳ thi gốc
+	PhuTrach   string `json:"phu_trach,omitempty"`  // giáo viên được trường giao trông coi ca của đề chung
+	TuBatDau   bool   `json:"tu_bat_dau,omitempty"` // trung tâm cho trường tự bắt đầu
 	CanMaRieng bool   `json:"can_ma_rieng,omitempty"`
 	MoDe       string `json:"mo_de,omitempty"`
 	DapAn      string `json:"dap_an,omitempty"`
+	Cat        *CaCat `json:"cat,omitempty"` // ca đã xong và đã cất: chỉ nằm trên đĩa, có người xem thì mở lại
 }
 
 type MayChu struct {
@@ -101,6 +113,11 @@ type MayChu struct {
 	tinh        khoTinh
 	nhip        atomic.Int64
 	dung        context.CancelFunc
+	nhatKyMu    sync.Mutex
+	dungLuc     sync.Map     // ca -> lần cuối có người mở, để biết ca nào cất được
+	ngoaiThay   atomic.Value // tên miền vừa thấy đi qua đường hầm mà chưa khai báo
+	ham         duongHam
+	gitHub      noiGitHub
 	nen         sync.WaitGroup
 }
 
@@ -134,8 +151,14 @@ func Mo(thuMuc string) (*MayChu, error) {
 	if err := m.moCA(); err != nil {
 		return nil, err
 	}
+	nang := m.nangCap()
 	if err := m.khoiDongVai(); err != nil {
 		return nil, err
+	}
+	if nang {
+		if err := m.luuCH(); err != nil {
+			return nil, err
+		}
 	}
 	nc, dung := context.WithCancel(context.Background())
 	m.dung = dung
@@ -148,6 +171,7 @@ func Mo(thuMuc string) (*MayChu, error) {
 }
 
 func (m *MayChu) Dong() {
+	m.ham.tat()
 	m.dung()
 	m.nen.Wait()
 	m.mu.Lock()
@@ -232,7 +256,7 @@ func (m *MayChu) khoiDongVai() error {
 	fs, _ := filepath.Glob(filepath.Join(m.thuMuc, "ca", "*.db"))
 	for _, f := range fs {
 		ky := strings.TrimSuffix(filepath.Base(f), ".db")
-		if !tenKy.MatchString(ky) {
+		if !tenKy.MatchString(ky) || m.ch.Vai != VaiDuPhong && m.ch.Ca[ky].Cat != nil {
 			continue
 		}
 		if m.ch.Vai == VaiDuPhong {
@@ -256,6 +280,9 @@ func (m *MayChu) khoiDongVai() error {
 				if ma, err := m.tt.Ma(ky); err == nil {
 					t.MoDe, t.DapAn = ma.MoDe, ma.DapAn
 				}
+			}
+			if len(m.ch.Truong) > 0 && t.Truong == "" {
+				t.Truong = m.ch.Truong[0].ID
 			}
 			m.datTheCa(ky, t)
 			maMoi = true
@@ -393,7 +420,9 @@ func (m *MayChu) Handler() http.Handler {
 	x := http.NewServeMux()
 	m.duongHocSinh(x)
 	m.duongTaiKhoan(x)
+	m.duongTruong(x)
 	m.duongQuanLy(x)
+	m.duongTongHop(x)
 	m.duongCaThi(x)
 	m.duongDuPhong(x)
 	m.duongTrungTam(x)
@@ -436,11 +465,12 @@ func (m *MayChu) Handler() http.Handler {
 	})
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = m.quaDuongHam(r)
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http:; font-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
-		if r.TLS == nil && !taiCho(r) && !m.CauHinh().ChoHTTP && !congKhaiHTTP(r.URL.Path) {
+		if ch := m.CauHinh(); r.TLS == nil && !taiCho(r) && !ch.ChoHTTP && !congKhaiHTTP(r.URL.Path) && (ch.ChiHTTPS || !choHocSinh(r.URL.Path)) {
 			if strings.HasPrefix(r.URL.Path, "/api/") {
 				traLoi(w, loi(403, "Hãy mở trang bằng địa chỉ https."))
 				return
@@ -455,6 +485,12 @@ func (m *MayChu) Handler() http.Handler {
 // congKhaiHTTP là những thứ máy học sinh cần trước khi tin cậy được HTTPS: chứng chỉ và trang hướng dẫn.
 func congKhaiHTTP(p string) bool {
 	return strings.HasPrefix(p, "/tinh/") || strings.HasPrefix(p, "/cai-dat/") || p == "/cai-may" || p == "/favicon.ico"
+}
+
+// choHocSinh là phần học sinh dùng. Mặc định mở cả ở địa chỉ http, nhờ vậy máy học sinh chỉ cần trình duyệt,
+// không phải cài chứng chỉ. Trang giáo viên thì vẫn đòi https, vì ở đó có mật khẩu và đề thi.
+func choHocSinh(p string) bool {
+	return p == "/" || p == "/hoc-sinh" || p == "/api/trang-chu" || strings.HasPrefix(p, "/api/ts/")
 }
 
 func (m *MayChu) nghe(cong []int, chiTaiCho bool) (net.Listener, int, error) {
@@ -527,13 +563,13 @@ func congChu(c, macDinh int) string {
 	return fmt.Sprintf(":%d", c)
 }
 
-// DiaChiThi trả về các địa chỉ học sinh gõ vào trình duyệt.
+// DiaChiThi trả về các địa chỉ học sinh gõ vào trình duyệt khi ở trong mạng của trường.
 func (m *MayChu) DiaChiThi() []string {
 	r := []string{}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	for _, ip := range m.ip {
-		if m.ch.ChoHTTP {
+		if m.ch.ChoHTTP || !m.ch.ChiHTTPS {
 			r = append(r, "http://"+ip.String()+congChu(m.congHTTP, 80))
 		} else {
 			r = append(r, "https://"+ip.String()+congChu(m.congHTTPS, 443))
@@ -554,6 +590,12 @@ func (m *MayChu) vongNen(nc context.Context) {
 		}
 		if (ch.Vai == VaiChinh || ch.Vai == VaiTatCa) && ch.MayDuPhong != nil && ch.MayDuPhong.URL != "" && !ch.BiThayThe {
 			m.kiemTraBiThayThe(nc)
+		}
+		if i%300 == 1 && ch.DiaChiNgoai != "" {
+			go m.gitHub.xem()
+		}
+		if i%30 == 29 {
+			m.catCaCu(6*time.Hour, 30*time.Minute)
 		}
 		if i%15 == 14 {
 			if ip := may.DiaChi(); !slices.EqualFunc(ip, m.ipHienTai(), func(a, b net.IP) bool { return a.Equal(b) }) {

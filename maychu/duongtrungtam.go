@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -12,6 +11,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/excel"
 	"github.com/thiebithocsovn/khaothiquocgia/goi"
 	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
+	"github.com/thiebithocsovn/khaothiquocgia/truong"
 )
 
 type hamTT func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error)
@@ -35,13 +35,14 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 				if err != nil {
 					return nil, loi(404, cauDay(err))
 				}
-				if !n.QuanTri() && chu != n.ID {
+				if ch := m.CauHinh(); !ch.laChuDe(n, chu) {
 					return nil, loi(403, "Kỳ thi này của giáo viên khác.")
 				}
 				if sua := pt == "PUT" || strings.HasSuffix(duong, "/cau-hoi") || strings.HasSuffix(duong, "/thi-sinh") || strings.HasSuffix(duong, "/tron"); sua && pt != "GET" {
-					if _, _, err := m.caTen(id); err == nil {
+					if len(m.caCuaKy(id)) > 0 {
 						return nil, loi(400, "Ca thi của đề này đang mở. Đóng ca thi trước rồi mới sửa được.")
 					}
+					defer func() { m.boDuyet(id) }() // đề đã duyệt mà sửa thì phải duyệt lại
 				}
 			}
 			v, err := f(t, n, w, r)
@@ -86,7 +87,18 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		if y.SoEm < 1 || y.SoEm > 20000 {
 			y.SoEm = 30
 		}
-		id, err := t.TaoMau(y.SoEm, n.ID)
+		var truongs [][2]string
+		if ch := m.CauHinh(); ch.NhieuTruong && n.TaiKhoan.Truong == "" { // quản trị hệ thống thử một đề chung cho các trường đang có
+			for _, x := range ch.Truong {
+				if x.TrangThai == HoatDong && len(truongs) < 20 {
+					truongs = append(truongs, [2]string{x.Ma, x.Ten})
+				}
+			}
+			if len(truongs) == 0 {
+				return nil, loi(400, "Chưa có trường nào trong hệ thống. Thêm trường trước rồi tạo ca thi thử.")
+			}
+		}
+		id, err := t.TaoMau(y.SoEm, n.ID, truongs...)
 		return map[string]string{"id": id}, err
 	})
 	co("GET /api/tt/mau/{ten}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -95,8 +107,74 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		}
 		return tepTra{"mau-thi-sinh.xlsx", loaiXLSX, excel.MauThiSinh(30)}, nil
 	})
+	m.duongDuyet(co)
 	co("GET /api/tt/ky/{id}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-		return t.Ky(r.PathValue("id"))
+		k, err := t.Ky(r.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+		ch := m.CauHinh()
+		v := struct {
+			*trungtam.KyThi
+			ChuTen  string           `json:"chu_ten,omitempty"`
+			Phan    []phanCa         `json:"phan"`
+			Chung   bool             `json:"de_chung"`
+			ChuaCo  []string         `json:"chua_co"`
+			Duyet   *PhieuDuyet      `json:"duyet,omitempty"`
+			PhaiXin bool             `json:"phai_xin"`
+			DuyetDc bool             `json:"duyet_duoc"`
+			CacCa   []map[string]any `json:"cac_ca"`
+		}{KyThi: k, PhaiXin: n.phaiXin(), DuyetDc: n.quanLyTruong(ch.truongCuaNguoi(k.Chu)), CacCa: []map[string]any{}}
+		v.Phan, v.Chung, v.ChuaCo = ch.phanTheoTruong(k)
+		if p, co := ch.Duyet[k.ID]; co {
+			v.Duyet = &p
+		}
+		for i := range ch.TaiKhoan {
+			if ch.TaiKhoan[i].ID == k.Chu && k.Chu != n.ID {
+				v.ChuTen = ch.TaiKhoan[i].Ten
+			}
+		}
+		for _, x := range m.caCuaKy(k.ID) {
+			v.CacCa = append(v.CacCa, map[string]any{"ky": x.Ky, "ten_truong": x.TenTruong, "ma": x.Ma, "trang_thai": x.TrangThai, "bat_dau": x.BatDau, "so_em": x.SoEm, "da_vao": x.DaVao, "da_nop": x.DaNop, "tu_bat_dau": x.TuBatDau})
+		}
+		return v, nil
+	})
+	// Ra lệnh cho mọi trường cùng thi một đề. Trường nào chưa làm được thì báo tên, các trường khác vẫn làm.
+	co("POST /api/tt/ky/{id}/lenh", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+		var y struct {
+			Lenh string `json:"lenh"`
+			Ep   bool   `json:"ep"`
+			Bat  bool   `json:"bat"`
+		}
+		if err := docJSON(r, &y); err != nil {
+			return nil, err
+		}
+		can := map[string]string{"mo_de": truong.Cho, "ket_thuc": truong.DangThi, "mo_dap_an": truong.KetThuc, "dong": truong.Cho, "cho_bat_dau": truong.Cho}[y.Lenh]
+		if can == "" {
+			return nil, loi(400, "Không có lệnh này.")
+		}
+		if err := m.nhanBai(); err != nil {
+			return nil, loi(409, err.Error()+" Làm việc này trên máy đang nhận bài.")
+		}
+		xong, chua := 0, []string{}
+		for _, x := range m.caCuaKy(r.PathValue("id")) {
+			if x.TrangThai != can {
+				continue
+			}
+			c, the, err := m.caTen(x.Ky)
+			if err == nil {
+				_, err = m.lamLenhCa(n, x.Ky, c, the, y.Lenh, "", y.Ep, y.Bat, "")
+			}
+			if err != nil {
+				chua = append(chua, x.TenTruong+": "+cauDay(err))
+			} else {
+				xong++
+			}
+		}
+		if xong == 0 && len(chua) == 0 {
+			return nil, loi(400, "Không có trường nào đang ở bước này.")
+		}
+		return map[string]any{"xong": xong, "chua": chua}, nil
 	})
 	co("PUT /api/tt/ky/{id}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		k, err := docKy(r)
@@ -107,12 +185,31 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 	})
 	co("DELETE /api/tt/ky/{id}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		id := r.PathValue("id")
-		if _, _, err := m.caTen(id); err == nil {
-			if err := m.xoaCa(id, false); err != nil {
+		cas := m.caCuaKy(id)
+		for _, x := range cas {
+			if x.TrangThai == truong.DangThi {
+				return nil, loi(400, "Ca thi đang diễn ra. Kết thúc ca thi trước.")
+			}
+		}
+		for _, x := range cas {
+			if _, _, err := m.caTen(x.Ky); err != nil {
+				return nil, err
+			}
+			if err := m.xoaCa(x.Ky, false); err != nil {
 				return nil, err
 			}
 		}
-		return nil, t.XoaKy(id)
+		ten, tr := id, ""
+		if k, err := t.Ky(id); err == nil {
+			ch := m.CauHinh()
+			ten, tr = k.Ten, ch.truongCuaNguoi(k.Chu)
+		}
+		m.boDuyet(id)
+		err := t.XoaKy(id)
+		if err == nil {
+			m.ghiQT(n, tr, "ca_xoa", ten)
+		}
+		return nil, err
 	})
 	co("POST /api/tt/ky/{id}/nhan-ban", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		id, err := t.NhanBan(r.PathValue("id"), n.ID)
@@ -120,29 +217,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 	})
 	// Mở ca thi ngay trên máy này: giáo viên không phải tải gói, nạp gói hay gõ các mã mở.
 	co("POST /api/tt/ky/{id}/mo-ca", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-		id := r.PathValue("id")
-		k, err := t.Ky(id)
-		if err != nil {
-			return nil, err
-		}
-		ma, err := t.Ma(id)
-		if err != nil {
-			return nil, err
-		}
-		if len(k.Truong) != 1 {
-			return nil, fmt.Errorf("danh sách đang có %d trường; mỗi ca trên máy này dành cho một trường, nên hãy bỏ cột Trường trong file Excel hoặc tách thành từng file", len(k.Truong))
-		}
-		tr := k.Truong[0].Ma
-		b, err := t.Goi(id, tr)
-		if err != nil {
-			return nil, err
-		}
-		g, err := goi.Mo(b, ma.Nap[tr])
-		if err != nil {
-			return nil, err
-		}
-		the, err := m.napCa(g, TheCa{Chu: k.Chu, MoDe: ma.MoDe, DapAn: ma.DapAn})
-		return map[string]string{"ma": the.Ma}, err
+		return m.moCaThi(t, n, r.PathValue("id"))
 	})
 	co("POST /api/tt/ky/{id}/cau-hoi", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		f, err := docTep(w, r, "file", 300<<20)
@@ -179,7 +254,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 				tt.TenTruong = x.Ten
 			}
 		}
-		return m.phieu(tt, ts, TheCa{CanMaRieng: true}), nil
+		return m.phieu(tt, ts, TheCa{CanMaRieng: true}, tt.TenTruong), nil
 	})
 	co("POST /api/tt/ky/{id}/tron", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, t.Tron(r.PathValue("id"))

@@ -37,7 +37,8 @@ func (m *MayChu) tsCa(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := m.nhanBai(); err != nil {
 		return nil, err
 	}
-	k := map[string]any{"gio": m.gio(), "nhiem_ky": m.CauHinh().NhiemKy}
+	ch := m.CauHinh()
+	k := map[string]any{"gio": m.gio(), "nhiem_ky": ch.NhiemKy}
 	ma := r.URL.Query().Get("ma")
 	if ma == "" {
 		return k, nil
@@ -48,14 +49,17 @@ func (m *MayChu) tsCa(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	t := c.ThongTin()
 	tt, bd := c.TrangThai()
-	k["ky_thi"], k["ten"], k["mon"], k["truong"], k["gio_du_kien"], k["thoi_luong"], k["trang_thai"], k["bat_dau"], k["can_ma_rieng"] = ky, t.Ten, t.Mon, t.TenTruong, t.GioDuKien, t.ThoiLuong, tt, bd, the.CanMaRieng
+	k["ky_thi"], k["ca"], k["ten"], k["mon"], k["truong"], k["gio_du_kien"], k["thoi_luong"], k["trang_thai"], k["bat_dau"], k["can_ma_rieng"] = t.KyThi, ky, t.Ten, t.Mon, ch.tenTruongCua(the, t.TenTruong), t.GioDuKien, t.ThoiLuong, tt, bd, the.CanMaRieng
 	return k, nil
 }
 
 // caCuaEm tìm ca theo mã em gõ, có chặn dò mã.
 func (m *MayChu) caCuaEm(r *http.Request, ma string) (string, *truong.Ca, TheCa, error) {
-	k := "mc" + ipKhach(r)
-	if !m.chanDo.duoc(k, 60) {
+	k, toiDa := "mc"+ipKhach(r), 60
+	if quaInternet(r) { // cả trường ra Internet chung một địa chỉ
+		toiDa = 300
+	}
+	if !m.chanDo.duoc(k, toiDa) {
 		return "", nil, TheCa{}, loiHTTP{ma: 429, loi: "Gõ sai mã nhiều lần. Chờ một phút rồi thử lại."}
 	}
 	ky, c, the, co := m.caTheoMa(ma)
@@ -99,10 +103,10 @@ func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error)
 	}
 	ch := m.CauHinh()
 	k.Phien = ky + "." + k.Phien // phiên mang theo ca, nên máy chủ tìm được ngay ca của em
-	k.Ca["ma"] = the.Ma
+	k.Ca["ma"], k.Ca["truong"] = the.Ma, ch.tenTruongCua(the, c.ThongTin().TenTruong)
 	k.TraNhip.NhiemKy = ch.NhiemKy
 	k.MayChu = []string{}
-	if d := ch.MayDuPhong; d != nil {
+	if d := ch.MayDuPhong; d != nil && !quaInternet(r) { // máy dự phòng chỉ có địa chỉ trong mạng của trường
 		u := d.URL
 		if r.TLS == nil {
 			u = d.URLHTTP
