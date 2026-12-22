@@ -24,6 +24,8 @@ else khung(e('h1', {}, 'Nối tới máy chủ thi?'), e('p', {}, 'Link này m�
 function moThi(m) {
   try { localStorage.setItem(KHO, JSON.stringify({ may: m, luc: Date.now() })); } catch { /* vẫn thi được */ }
   globalThis.KT_MAY_CHU = 'https://' + m;
+  // Địa chỉ nhớ từ lần trước có thể đã đổi: không nối được thì trang vào thi cho nhập địa chỉ khác.
+  if (!trongLink && !ghi) globalThis.KT_DOI_MAY = () => { try { localStorage.removeItem(KHO); } catch { /* không sao */ } location.reload(); };
   import('../phan-mem/tinh/thi.js');
 }
 

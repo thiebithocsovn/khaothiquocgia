@@ -217,7 +217,7 @@ async function manVao(baoTruoc) {
   // Mất mạng hoặc máy chủ chưa bật: báo cho em biết và tự thử lại.
   while (man === 'vao') {
     try { await goi(url, '/api/ts/ca'); mang.hidden = true; if (oMa.value.length === 6 && !ca) { hoiMa = ''; xemMa(); } }
-    catch (e) { mang.textContent = e.ma ? e.message + ' Trang sẽ tự cập nhật.' : MAY_CHU ? 'Chưa liên lạc được máy chủ thi. Có thể giáo viên chưa bật máy, hoặc mạng đang chậm. Trang sẽ tự thử lại.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.'; mang.hidden = false; }
+    catch (e) { mang.textContent = e.ma ? e.message + ' Trang sẽ tự cập nhật.' : MAY_CHU ? 'Chưa liên lạc được máy chủ thi. Có thể giáo viên chưa bật máy, hoặc mạng đang chậm. Trang sẽ tự thử lại.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.'; if (!e.ma && globalThis.KT_DOI_MAY) mang.append(' ', h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: globalThis.KT_DOI_MAY }, 'Đổi máy chủ')); mang.hidden = false; }
     await cho(mang.hidden ? 20000 : 4000);
   }
 }
