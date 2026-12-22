@@ -1,0 +1,24 @@
+.luoi-em { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; margin-top: 16px; }
+.em { position: relative; display: grid; grid-template-columns: 58px 1fr; gap: 0 12px; padding: 10px; border: 1px solid var(--ke); border-left: 5px solid #aab5c1; background: var(--giay); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.em:hover { border-color: #8794a2; }
+.em .anh { grid-row: 1 / 4; width: 58px; height: 77px; object-fit: cover; background: var(--ban); display: grid; place-items: center; color: var(--chi-nhat); font-weight: 700; font-size: 19px; overflow: hidden; }
+.em .ten { font-weight: 600; line-height: 1.3; }
+.em .tt { font-weight: 600; font-size: 14px; }
+.em[data-t=dang_lam], .em[data-t=san_sang] { border-left-color: var(--duoc); }
+.em[data-t=dang_lam] .tt, .em[data-t=san_sang] .tt { color: var(--duoc); }
+.em[data-t=mat_ket_noi] { border-left-color: var(--loi); background: var(--loi-nhat); }
+.em[data-t=mat_ket_noi] .tt { color: var(--loi); }
+.em[data-t=roi_man_hinh] { border-left-color: #d88300; background: var(--canh-nhat); }
+.em[data-t=roi_man_hinh] .tt { color: var(--canh); }
+.em[data-t=da_nop] { border-left-color: var(--chi); }
+.em[data-t=chua_vao] .tt, .em[data-t=vang] .tt { color: var(--chi-nhat); }
+.em .viec { grid-column: 1 / -1; margin-top: 8px; padding: 6px 9px; background: var(--but); color: #fff; font-weight: 600; font-size: 13px; }
+.dem-tt { display: flex; gap: 6px 22px; flex-wrap: wrap; }
+.dem-tt b { font-size: 21px; font-variant-numeric: tabular-nums; margin-right: 5px; }
+#dong-ho { font-size: 27px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ho-so { display: grid; grid-template-columns: 150px 1fr; gap: 20px; }
+.ho-so .anh { width: 150px; height: 200px; object-fit: cover; background: var(--ban); display: grid; place-items: center; font-size: 40px; font-weight: 700; color: var(--chi-nhat); }
+.ho-so dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-content: start; }
+.ho-so dt { color: var(--chi-nhat); }
+.ho-so dd { font-weight: 600; }
+@media (max-width: 520px) { .ho-so { grid-template-columns: 1fr; } }

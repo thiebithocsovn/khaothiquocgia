@@ -1,0 +1,11 @@
+body { background: #fff; }
+.dau { border-bottom-width: 1px; }
+.to-in { display: grid; grid-template-columns: 1fr 1fr; gap: 0; max-width: 200mm; margin: 0 auto; }
+.phieu-em { padding: 5mm 6mm; border: 1px dashed #9aa5b1; break-inside: avoid; min-height: 52mm; font-size: 12.5px; line-height: 1.45; }
+.phieu-em h2 { font-size: 13.5px; }
+.phieu-em dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin-top: 5px; }
+.phieu-em dt { color: #4b5560; }
+.phieu-em dd { font-weight: 600; }
+.phieu-em .lon { font-size: 19px; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.phong-in { grid-column: 1 / -1; padding: 4mm 0 2mm; font-weight: 700; }
+@media print { .dau { display: none; } @page { size: A4; margin: 8mm; } .phong-in { break-before: page; padding-top: 0; } .phong-in:first-child { break-before: auto; } }

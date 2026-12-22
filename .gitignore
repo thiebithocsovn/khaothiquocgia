@@ -1,0 +1,10 @@
+# Không bao giờ đưa dữ liệu thi lên kho mã nguồn
+KhaoThi-DuLieu/
+*.goide
+*.ketqua
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.exe
+/khaothiquocgia

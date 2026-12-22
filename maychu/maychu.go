@@ -1,0 +1,547 @@
+// Package maychu ghép các phần thành một máy chủ web: trường, trung tâm, máy dự phòng.
+package maychu
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/thiebithocsovn/khaothiquocgia/matma"
+	"github.com/thiebithocsovn/khaothiquocgia/may"
+	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
+	"github.com/thiebithocsovn/khaothiquocgia/truong"
+	"github.com/thiebithocsovn/khaothiquocgia/web"
+)
+
+// Vai trò của máy này.
+const (
+	VaiTrungTam = "trung_tam"
+	VaiChinh    = "chinh"
+	VaiDuPhong  = "du_phong"
+	VaiTatCa    = "tat_ca" // vừa trung tâm vừa máy chính, để dùng thử hoặc chỉ có một trường
+)
+
+type MayKhac struct {
+	URL     string `json:"url"`
+	URLHTTP string `json:"url_http"`
+	Token   string `json:"token"`
+}
+
+type CauHinh struct {
+	Vai        string   `json:"vai"`
+	MatKhau    string   `json:"mat_khau"`
+	BiMat      []byte   `json:"bi_mat"` // ký cookie và sinh mã phòng
+	NhiemKy    int64    `json:"nhiem_ky"`
+	CaDangMo   string   `json:"ca_dang_mo"`
+	ChoHTTP    bool     `json:"cho_http"`
+	MayChinh   *MayKhac `json:"may_chinh,omitempty"`    // trên máy dự phòng
+	MayDuPhong *MayKhac `json:"may_du_phong,omitempty"` // trên máy chính
+	BiThayThe  bool     `json:"bi_thay_the,omitempty"`
+	DaXoa      []string `json:"da_xoa,omitempty"`
+}
+
+type MayChu struct {
+	thuMuc string
+	gio    func() int64
+
+	mu     sync.RWMutex
+	ch     CauHinh
+	ca     map[string]*truong.Ca
+	banSao map[string]*truong.BanSao
+	caGoc  *may.CA
+	cert   *tls.Certificate
+	ip     []net.IP
+
+	congHTTPS, congHTTP int
+	tt                  *trungtam.TrungTam
+	taiDe               chan struct{} // giới hạn số máy tải đề cùng lúc
+
+	ghepMa      string
+	ghepHan     time.Time
+	ghepSai     int
+	chanDo      *chanDo
+	dongBo      trangThaiDongBo
+	duPhongThay time.Time // lần cuối máy dự phòng liên lạc
+	duPhongRev  map[string]int64
+	dung        context.CancelFunc
+	nen         sync.WaitGroup
+}
+
+// dongHoDeu chạy theo bộ đếm của hệ điều hành, nên chỉnh giờ Windows giữa ca không làm lệch giờ thi.
+func dongHoDeu() func() int64 {
+	goc := time.Now()
+	ms := goc.UnixMilli()
+	return func() int64 { return ms + time.Since(goc).Milliseconds() }
+}
+
+func Mo(thuMuc string) (*MayChu, error) {
+	if err := os.MkdirAll(filepath.Join(thuMuc, "ca"), 0o700); err != nil {
+		return nil, err
+	}
+	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}}
+	if b, err := os.ReadFile(m.tep("cau-hinh.json")); err == nil {
+		if err := json.Unmarshal(b, &m.ch); err != nil {
+			return nil, fmt.Errorf("file cấu hình hỏng: %w", err)
+		}
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	if len(m.ch.BiMat) == 0 {
+		m.ch.BiMat = matma.NgauNhien(32)
+		m.ch.NhiemKy = 1
+	}
+	if err := m.moCA(); err != nil {
+		return nil, err
+	}
+	if err := m.khoiDongVai(); err != nil {
+		return nil, err
+	}
+	nc, dung := context.WithCancel(context.Background())
+	m.dung = dung
+	if m.laTruong() && m.ch.MayDuPhong != nil && m.ch.MayDuPhong.URL != "" && !m.ch.BiThayThe {
+		m.kiemTraBiThayThe(nc) // máy chính cũ bật lại: hỏi trước khi nhận bài
+	}
+	m.nen.Add(1)
+	go func() { defer m.nen.Done(); m.vongNen(nc) }()
+	return m, nil
+}
+
+func (m *MayChu) Dong() {
+	m.dung()
+	m.nen.Wait()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, c := range m.ca {
+		c.Dong()
+	}
+	for _, b := range m.banSao {
+		b.Dong()
+	}
+	if m.tt != nil {
+		m.tt.Dong()
+	}
+}
+
+func (m *MayChu) tep(t string) string { return filepath.Join(m.thuMuc, t) }
+
+// luuFile ghi file tạm rồi đổi tên, để mất điện giữa chừng không làm hỏng file cũ.
+func luuFile(ten string, b []byte) error {
+	tam := ten + ".tam"
+	f, err := os.OpenFile(tam, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	err = errors.Join(err, f.Sync(), f.Close())
+	if err != nil {
+		return err
+	}
+	return os.Rename(tam, ten)
+}
+
+// luuCH cần giữ m.mu.
+func (m *MayChu) luuCH() error {
+	b, _ := json.MarshalIndent(m.ch, "", "  ")
+	return luuFile(m.tep("cau-hinh.json"), b)
+}
+
+func (m *MayChu) moCA() (err error) {
+	if b, e := os.ReadFile(m.tep("chung-chi.pem")); e == nil {
+		m.caGoc, err = may.DocCA(b)
+	} else {
+		if m.caGoc, err = may.TaoCA(); err == nil {
+			err = luuFile(m.tep("chung-chi.pem"), m.caGoc.PEM())
+		}
+	}
+	if err != nil {
+		return err
+	}
+	return m.capLaiChungChi()
+}
+
+func (m *MayChu) capLaiChungChi() error {
+	ip := may.DiaChi()
+	c, err := m.caGoc.CapChungChi(append([]net.IP{net.IPv4(127, 0, 0, 1)}, ip...))
+	if err == nil {
+		m.cert, m.ip = c, ip
+	}
+	return err
+}
+
+func (m *MayChu) laTruong() bool   { return m.ch.Vai == VaiChinh || m.ch.Vai == VaiTatCa }
+func (m *MayChu) laTrungTam() bool { return m.ch.Vai == VaiTrungTam || m.ch.Vai == VaiTatCa }
+
+var tenKy = regexp.MustCompile(`^[a-z0-9]{6,40}$`)
+
+func (m *MayChu) tepCa(ky string) string { return filepath.Join(m.thuMuc, "ca", ky+".db") }
+
+// khoiDongVai mở dữ liệu theo vai trò. Cần giữ m.mu hoặc gọi lúc khởi tạo.
+func (m *MayChu) khoiDongVai() error {
+	if m.laTrungTam() && m.tt == nil {
+		t, err := trungtam.Mo(m.tep("trung-tam.db"))
+		if err != nil {
+			return err
+		}
+		m.tt = t
+	}
+	if m.ch.Vai == "" || m.ch.Vai == VaiTrungTam {
+		return nil
+	}
+	fs, _ := filepath.Glob(filepath.Join(m.thuMuc, "ca", "*.db"))
+	for _, f := range fs {
+		ky := strings.TrimSuffix(filepath.Base(f), ".db")
+		if !tenKy.MatchString(ky) {
+			continue
+		}
+		if m.ch.Vai == VaiDuPhong {
+			if b, err := truong.MoBanSao(f); err == nil {
+				m.banSao[ky] = b
+			} else {
+				log.Printf("Bản sao %s hỏng, sẽ chép lại: %v", ky, err)
+				truong.XoaFileCa(f)
+			}
+			continue
+		}
+		c, err := truong.MoCa(f, m.gio)
+		if err != nil {
+			log.Printf("KHÔNG MỞ ĐƯỢC ca thi %s: %v", ky, err)
+			continue
+		}
+		m.ca[ky] = c
+	}
+	return nil
+}
+
+func (m *MayChu) caMo() *truong.Ca {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if !m.laTruong() || m.ch.BiThayThe {
+		return nil
+	}
+	return m.ca[m.ch.CaDangMo]
+}
+
+func (m *MayChu) CauHinh() CauHinh {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.ch
+}
+
+// ---- Khung xử lý chung ----
+
+type loiHTTP struct {
+	ma   int
+	loi  string
+	them map[string]any
+}
+
+func (l loiHTTP) Error() string { return l.loi }
+
+func loi(ma int, s string) error { return loiHTTP{ma: ma, loi: s} }
+
+var errDangNhap = loi(401, "Cần đăng nhập lại.")
+
+func traJSON(w http.ResponseWriter, ma int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(ma)
+	json.NewEncoder(w).Encode(v)
+}
+
+func traLoi(w http.ResponseWriter, err error) {
+	ma, v := 400, map[string]any{"loi": err.Error()}
+	var l loiHTTP
+	if errors.As(err, &l) {
+		ma = l.ma
+		for k, x := range l.them {
+			v[k] = x
+		}
+	}
+	traJSON(w, ma, v)
+}
+
+type tepTra struct {
+	Ten, Loai string
+	B         []byte
+}
+
+// daTra báo rằng hàm đã tự ghi phản hồi.
+type daTra struct{}
+
+type ham func(w http.ResponseWriter, r *http.Request) (any, error)
+
+func (f ham) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	v, err := f(w, r)
+	if err != nil {
+		traLoi(w, err)
+		return
+	}
+	if _, ok := v.(daTra); ok {
+		return
+	}
+	if t, ok := v.(tepTra); ok {
+		w.Header().Set("Content-Type", t.Loai)
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+t.Ten+`"`)
+		w.Write(t.B)
+		return
+	}
+	if v == nil {
+		v = map[string]bool{"ok": true}
+	}
+	traJSON(w, 200, v)
+}
+
+func docJSON(r *http.Request, v any) error {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		return loi(415, "Yêu cầu không đúng dạng.")
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20)).Decode(v); err != nil {
+		return loi(400, "Yêu cầu không đọc được.")
+	}
+	return nil
+}
+
+func docTep(w http.ResponseWriter, r *http.Request, ten string, toiDa int64) ([][]byte, error) {
+	r.Body = http.MaxBytesReader(w, r.Body, toiDa)
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		return nil, loi(400, "File quá lớn hoặc gửi chưa trọn. Thử lại.")
+	}
+	defer r.MultipartForm.RemoveAll()
+	var ds [][]byte
+	for _, h := range r.MultipartForm.File[ten] {
+		f, err := h.Open()
+		if err != nil {
+			return nil, err
+		}
+		b := make([]byte, h.Size)
+		_, err = readFull(f, b)
+		f.Close()
+		if err != nil {
+			return nil, err
+		}
+		ds = append(ds, b)
+	}
+	if len(ds) == 0 {
+		return nil, loi(400, "Chưa chọn file nào.")
+	}
+	return ds, nil
+}
+
+func ipKhach(r *http.Request) string {
+	h, _, _ := net.SplitHostPort(r.RemoteAddr)
+	return h
+}
+
+// taiCho đúng khi yêu cầu đến từ chính máy này; kiểm cả Host để trang web lạ không mượn trình duyệt gọi vào.
+func taiCho(r *http.Request) bool {
+	ip := net.ParseIP(ipKhach(r))
+	h := r.Host
+	if x, _, err := net.SplitHostPort(h); err == nil {
+		h = x
+	}
+	return ip != nil && ip.IsLoopback() && (h == "localhost" || h == "127.0.0.1")
+}
+
+func (m *MayChu) Handler() http.Handler {
+	x := http.NewServeMux()
+	m.duongHocSinh(x)
+	m.duongQuanLy(x)
+	m.duongDuPhong(x)
+	m.duongTrungTam(x)
+
+	tinh, _ := fs.Sub(web.Tep, "tinh")
+	phucVu := http.StripPrefix("/tinh/", http.FileServerFS(tinh))
+	x.HandleFunc("GET /tinh/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		if strings.HasPrefix(r.URL.Path, "/tinh/thu-vien/") || strings.HasPrefix(r.URL.Path, "/tinh/chu/") {
+			w.Header().Set("Cache-Control", "max-age=86400")
+		}
+		phucVu.ServeHTTP(w, r)
+	})
+	trang := func(ten string) http.HandlerFunc {
+		b, err := web.Tep.ReadFile("trang/" + ten + ".html")
+		if err != nil {
+			panic(err)
+		}
+		return func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			w.Write(b)
+		}
+	}
+	thi, giamThi, quanTri, tt, thietLap, phieu, caiMay := trang("thi"), trang("giam-thi"), trang("quan-tri"), trang("trung-tam"), trang("thiet-lap"), trang("phieu"), trang("cai-may")
+	x.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		switch v := m.CauHinh().Vai; {
+		case v == "" && taiCho(r):
+			http.Redirect(w, r, "/thiet-lap", http.StatusSeeOther)
+		case v == VaiTrungTam:
+			http.Redirect(w, r, "/trung-tam", http.StatusSeeOther)
+		default:
+			thi(w, r)
+		}
+	})
+	x.HandleFunc("GET /giam-thi", giamThi)
+	x.HandleFunc("GET /quan-tri", quanTri)
+	x.HandleFunc("GET /trung-tam", tt)
+	x.HandleFunc("GET /thiet-lap", thietLap)
+	x.HandleFunc("GET /phieu", phieu)
+	x.HandleFunc("GET /cai-may", caiMay)
+	x.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/tinh/bieu-tuong.svg", http.StatusMovedPermanently)
+	})
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http:; font-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+		if r.TLS == nil && !taiCho(r) && !m.CauHinh().ChoHTTP && !congKhaiHTTP(r.URL.Path) {
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				traLoi(w, loi(403, "Hãy mở trang bằng địa chỉ https."))
+				return
+			}
+			caiMay(w, r)
+			return
+		}
+		x.ServeHTTP(w, r)
+	})
+}
+
+// congKhaiHTTP là những thứ máy học sinh cần trước khi tin cậy được HTTPS: chứng chỉ và trang hướng dẫn.
+func congKhaiHTTP(p string) bool {
+	return strings.HasPrefix(p, "/tinh/") || strings.HasPrefix(p, "/cai-dat/") || p == "/cai-may" || p == "/favicon.ico"
+}
+
+func (m *MayChu) nghe(cong []int, chiTaiCho bool) (net.Listener, int, error) {
+	h := ""
+	if chiTaiCho {
+		h = "127.0.0.1"
+	}
+	var err error
+	for _, c := range cong {
+		var l net.Listener
+		if l, err = net.Listen("tcp4", fmt.Sprintf("%s:%d", h, c)); err == nil {
+			return l, l.Addr().(*net.TCPAddr).Port, nil
+		}
+	}
+	return nil, 0, err
+}
+
+// PhucVu mở cổng và chạy cho đến khi ngữ cảnh kết thúc. sanSang nhận địa chỉ trang quản lý.
+func (m *MayChu) PhucVu(nc context.Context, congHTTPS, congHTTP []int, sanSang func(url string)) error {
+	chiTaiCho := m.CauHinh().Vai == VaiTrungTam
+	lt, pt, err := m.nghe(congHTTP, chiTaiCho)
+	if err != nil {
+		return fmt.Errorf("không mở được cổng %v, có thể chương trình đã chạy sẵn: %w", congHTTP, err)
+	}
+	ls, ps, err := m.nghe(congHTTPS, chiTaiCho)
+	if err != nil {
+		lt.Close()
+		return fmt.Errorf("không mở được cổng %v: %w", congHTTPS, err)
+	}
+	m.mu.Lock()
+	m.congHTTP, m.congHTTPS = pt, ps
+	m.mu.Unlock()
+	h := m.Handler()
+	im := log.New(boQua{}, "", 0)
+	s1 := &http.Server{Handler: h, ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 120 * time.Second, ErrorLog: im}
+	s2 := &http.Server{Handler: h, ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 120 * time.Second, ErrorLog: im, TLSConfig: &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+			m.mu.RLock()
+			defer m.mu.RUnlock()
+			return m.cert, nil
+		},
+	}}
+	kq := make(chan error, 2)
+	go func() { kq <- s1.Serve(lt) }()
+	go func() { kq <- s2.ServeTLS(ls, "", "") }()
+	if sanSang != nil {
+		sanSang(fmt.Sprintf("http://localhost%s", congChu(pt, 80)))
+	}
+	select {
+	case <-nc.Done():
+		d, huy := context.WithTimeout(context.Background(), 5*time.Second)
+		defer huy()
+		s1.Shutdown(d)
+		s2.Shutdown(d)
+		return nil
+	case err := <-kq:
+		return err
+	}
+}
+
+type boQua struct{}
+
+func (boQua) Write(b []byte) (int, error) { return len(b), nil }
+
+func congChu(c, macDinh int) string {
+	if c == macDinh {
+		return ""
+	}
+	return fmt.Sprintf(":%d", c)
+}
+
+// DiaChiThi trả về các địa chỉ học sinh gõ vào trình duyệt.
+func (m *MayChu) DiaChiThi() []string {
+	r := []string{}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, ip := range m.ip {
+		if m.ch.ChoHTTP {
+			r = append(r, "http://"+ip.String()+congChu(m.congHTTP, 80))
+		} else {
+			r = append(r, "https://"+ip.String()+congChu(m.congHTTPS, 443))
+		}
+	}
+	return r
+}
+
+// vongNen chạy các việc định kỳ: theo dõi địa chỉ mạng, chép sang máy dự phòng, kiểm tra bị thay thế.
+func (m *MayChu) vongNen(nc context.Context) {
+	t := time.NewTicker(2 * time.Second)
+	defer t.Stop()
+	for i := 0; ; i++ {
+		ch := m.CauHinh()
+		if ch.Vai == VaiDuPhong && ch.MayChinh != nil {
+			m.chepTuMayChinh(nc)
+		}
+		if (ch.Vai == VaiChinh || ch.Vai == VaiTatCa) && ch.MayDuPhong != nil && ch.MayDuPhong.URL != "" && !ch.BiThayThe {
+			m.kiemTraBiThayThe(nc)
+		}
+		if i%15 == 14 {
+			if ip := may.DiaChi(); !slices.EqualFunc(ip, m.ipHienTai(), func(a, b net.IP) bool { return a.Equal(b) }) {
+				m.mu.Lock()
+				if err := m.capLaiChungChi(); err != nil {
+					log.Print(err)
+				}
+				m.mu.Unlock()
+			}
+		}
+		select {
+		case <-nc.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+func (m *MayChu) ipHienTai() []net.IP {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.ip
+}
