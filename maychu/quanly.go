@@ -30,6 +30,7 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 		}
 		return k, nil
 	}))
+	x.Handle("GET /api/trang-chu", ham(func(w http.ResponseWriter, r *http.Request) (any, error) { return m.CauHinh().TrangChu, nil }))
 	x.Handle("POST /api/thiet-lap", ham(m.thietLap))
 	x.Handle("GET /api/qt/may-chu", m.quanTri(m.xemMayChu))
 	x.Handle("POST /api/qt/lenh", m.quanTri(m.lenhMayChu))
@@ -97,14 +98,14 @@ func (m *MayChu) fileCaiMay(r *http.Request) string {
 		p(")")
 	}
 	if chinh != "" {
-		loiTat("Vao phong thi", chinh)
+		loiTat("Vao phong thi", chinh+"/hoc-sinh")
 	}
 	if d := ch.MayDuPhong; d != nil && d.URL != "" {
 		u := d.URL
 		if ch.ChoHTTP {
 			u = d.URLHTTP
 		}
-		loiTat("Vao phong thi - may du phong", u)
+		loiTat("Vao phong thi - may du phong", u+"/hoc-sinh")
 	}
 	p("echo.")
 	p("echo Da cai xong. Bieu tuong \"Vao phong thi\" nam tren man hinh.")
@@ -124,6 +125,7 @@ func (m *MayChu) thietLap(w http.ResponseWriter, r *http.Request) (any, error) {
 		MatKhau  string `json:"mat_khau"`
 		DiaChi   string `json:"dia_chi"`
 		MaGhep   string `json:"ma_ghep"`
+		TrangChu
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
@@ -136,6 +138,10 @@ func (m *MayChu) thietLap(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	if !slices.Contains([]string{VaiTrungTam, VaiChinh, VaiTatCa}, y.Vai) {
 		return nil, loi(400, "Chưa chọn vai trò của máy.")
+	}
+	tc, err := gonTrangChu(y.TrangChu)
+	if err != nil {
+		return nil, err
 	}
 	t, err := taoTaiKhoan(y.HoTen, "", y.DangNhap)
 	if err != nil {
@@ -151,7 +157,7 @@ func (m *MayChu) thietLap(w http.ResponseWriter, r *http.Request) (any, error) {
 		if m.ch.Vai != "" {
 			return loi(400, "Máy này đã được thiết lập rồi.")
 		}
-		m.ch.Vai, m.ch.TaiKhoan = y.Vai, []TaiKhoan{t}
+		m.ch.Vai, m.ch.TaiKhoan, m.ch.TrangChu = y.Vai, []TaiKhoan{t}, tc
 		err := m.khoiDongVai()
 		if err == nil {
 			err = m.luuCH()
@@ -167,12 +173,27 @@ func (m *MayChu) thietLap(w http.ResponseWriter, r *http.Request) (any, error) {
 	return map[string]string{"trang": "/giao-vien"}, nil
 }
 
+func gonTrangChu(t TrangChu) (TrangChu, error) {
+	t.TenTruong = strings.Join(strings.Fields(t.TenTruong), " ")
+	t.HoTro = strings.Join(strings.Fields(t.HoTro), " ")
+	t.ThongBao = strings.TrimSpace(strings.ReplaceAll(t.ThongBao, "\r\n", "\n"))
+	for _, x := range []struct {
+		ten, s string
+		dai    int
+	}{{"Tên trường", t.TenTruong, 80}, {"Dòng hỗ trợ", t.HoTro, 100}, {"Thông báo", t.ThongBao, 1000}} {
+		if len([]rune(x.s)) > x.dai {
+			return t, loi(400, fmt.Sprintf("%s dài quá %d ký tự.", x.ten, x.dai))
+		}
+	}
+	return t, nil
+}
+
 func (m *MayChu) xemMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 	k := map[string]any{"dia_chi": m.DiaChiThi()}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	ch := m.ch
-	k["vai"], k["cho_http"], k["nhiem_ky"], k["bi_thay_the"], k["nhip_ms"] = ch.Vai, ch.ChoHTTP, ch.NhiemKy, ch.BiThayThe, m.nhip.Load()
+	k["vai"], k["cho_http"], k["nhiem_ky"], k["bi_thay_the"], k["nhip_ms"], k["trang_chu"] = ch.Vai, ch.ChoHTTP, ch.NhiemKy, ch.BiThayThe, m.nhip.Load(), ch.TrangChu
 	if len(m.ip) > 0 {
 		k["dia_chi_cai"] = "http://" + m.ip[0].String() + congChu(m.congHTTP, 80)
 	}
@@ -201,6 +222,7 @@ func (m *MayChu) lenhMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request)
 	var y struct {
 		Lenh string `json:"lenh"`
 		Bat  bool   `json:"bat"`
+		TrangChu
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
@@ -216,6 +238,18 @@ func (m *MayChu) lenhMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request)
 		return nil, m.luuCH()
 	case "tiep_quan":
 		return nil, m.tiepQuan()
+	case "trang_chu":
+		tc, err := gonTrangChu(y.TrangChu)
+		if err != nil {
+			return nil, err
+		}
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		if m.ch.Vai == VaiDuPhong || m.ch.BiThayThe {
+			return nil, loi(409, "Trang chủ được sửa trên máy chính. Làm việc này ở máy đó.")
+		}
+		m.ch.TrangChu = tc
+		return nil, m.luuCH()
 	case "cho_http":
 		m.mu.Lock()
 		defer m.mu.Unlock()

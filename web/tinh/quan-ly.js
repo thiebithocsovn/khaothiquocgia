@@ -28,15 +28,26 @@ export async function veMayChu(khung, lap) {
   const lenh = (l, xong, them = {}) => api('/api/qt/lenh', { lenh: l, ...them }).then(async r => { if (xong) mach(xong); chuKy = ''; await tai(); return r; });
   const tai = async () => { d = await api('/api/qt/may-chu'); ve(); };
   const ve = () => {
-    const k = JSON.stringify([d.vai, d.dia_chi, d.cho_http, d.so_phien, d.so_ca, d.du_phong && [d.du_phong.con_thieu > 0, d.du_phong.thay_truoc > 10, d.du_phong.url], d.dong_bo && [d.dong_bo.loi, d.dong_bo.ca]]);
+    const k = JSON.stringify([d.vai, d.dia_chi, d.cho_http, d.so_phien, d.so_ca, d.trang_chu, d.du_phong && [d.du_phong.con_thieu > 0, d.du_phong.thay_truoc > 10, d.du_phong.url], d.dong_bo && [d.dong_bo.loi, d.dong_bo.ca]]);
     if (k === chuKy || document.querySelector('dialog[open]')) return;
     chuKy = k;
-    thay(noi, d.vai === 'du_phong' ? h('div.cot', h('div', veDuPhong()), h('div', veDiaChi())) : h('div.cot', h('div', veTai(), veMayDuPhong()), h('div', veDiaChi())));
+    thay(noi, d.vai === 'du_phong' ? h('div.cot', h('div', veDuPhong()), h('div', veDiaChi())) : h('div.cot', h('div', veTai(), veTrangChu(), veMayDuPhong()), h('div', veDiaChi())));
   };
 
   function veTai() {
     return h('section.to.xep', h('h2', 'Đang phục vụ'), h('p.dem-lon', h('b', d.so_phien), ' em trong ', h('b', d.so_ca), ' ca thi'),
       h('p.mo', d.vai === 'trung_tam' ? 'Máy này chỉ soạn đề.' : `Mỗi máy học sinh báo có mặt ${Math.round(d.nhip_ms / 1000)} giây một lần; câu vừa làm được gửi sau khoảng 3 giây. Khi đông em, máy chủ tự giãn nhịp báo có mặt để không bị nghẽn.`));
+  }
+  function veTrangChu() {
+    if (d.vai === 'trung_tam') return null;
+    const t = d.trang_chu;
+    const sua = () => hop({ ten: 'Trang chủ', nut: 'Lưu', noiDung: [
+      h('label.o', 'Tên trường', h('input', { name: 'ten_truong', maxlength: 80, value: t.ten_truong })),
+      h('label.o', 'Thông báo', h('textarea', { name: 'thong_bao', rows: 5, maxlength: 1000, value: t.thong_bao }), h('small', 'Lịch thi, những thứ cần mang theo. Học sinh và giáo viên đều thấy. Để trống thì không hiện.')),
+      h('label.o', 'Hỗ trợ', h('input', { name: 'ho_tro', maxlength: 100, value: t.ho_tro }), h('small', 'Người cần gọi khi gặp trục trặc, ví dụ: thầy Nam, phòng máy 1, 0900 000 000'))],
+      luu: async f => { await api('/api/qt/lenh', { lenh: 'trang_chu', ten_truong: f.ten_truong.value, thong_bao: f.thong_bao.value, ho_tro: f.ho_tro.value }); mach('Đã lưu trang chủ'); setTimeout(tai, 50); } });
+    return h('section.to.xep', h('h2', 'Trang chủ'), h('dl.cap', h('dt', 'Tên trường'), h('dd', t.ten_truong || 'Chưa đặt'), h('dt', 'Thông báo'), h('dd', { style: 'white-space:pre-line;overflow-wrap:anywhere' }, t.thong_bao || 'Không có'), h('dt', 'Hỗ trợ'), h('dd', t.ho_tro || 'Chưa đặt')),
+      h('div.hang', h('button.nut', { onclick: sua }, 'Sửa trang chủ'), !WEB && h('a.nut', { href: '/', target: '_blank' }, 'Xem trang chủ')));
   }
   function veDuPhong() {
     const b = d.dong_bo;

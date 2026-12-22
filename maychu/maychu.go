@@ -54,7 +54,15 @@ type CauHinh struct {
 	// Hai phần dưới luôn được thay cả cụm, không sửa tại chỗ, vì nơi khác có thể đang đọc bản cũ.
 	TaiKhoan []TaiKhoan       `json:"tai_khoan,omitempty"`
 	Ca       map[string]TheCa `json:"ca,omitempty"`
+	TrangChu TrangChu         `json:"trang_chu,omitzero"`
 	MaDangKy string           `json:"ma_dang_ky,omitempty"` // giáo viên có mã này thì đăng ký xong dùng được ngay
+}
+
+// TrangChu là những gì trường tự đặt cho trang chủ và hai trang đăng nhập.
+type TrangChu struct {
+	TenTruong string `json:"ten_truong"`
+	ThongBao  string `json:"thong_bao"`
+	HoTro     string `json:"ho_tro"`
 }
 
 // TheCa là phần quản lý của một ca thi: mã để học sinh vào, ai làm chủ, và các mã mở nếu đề soạn ngay trên máy này.
@@ -397,19 +405,21 @@ func (m *MayChu) Handler() http.Handler {
 			w.Write(b)
 		}
 	}
-	thi := trang("thi")
+	trangChu := trang("trang-chu")
 	x.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		switch v := m.CauHinh().Vai; {
 		case v == "" && taiCho(r):
 			http.Redirect(w, r, "/thiet-lap", http.StatusSeeOther)
 		case v == VaiTrungTam:
 			http.Redirect(w, r, "/giao-vien", http.StatusSeeOther)
+		case r.URL.Query().Get("ca") != "": // đường dẫn kèm mã ca đã phát từ bản trước
+			http.Redirect(w, r, "/hoc-sinh?ca="+urlMa(r.URL.Query().Get("ca")), http.StatusSeeOther)
 		default:
-			thi(w, r)
+			trangChu(w, r)
 		}
 	})
 	caiMay := trang("cai-may")
-	for d, t := range map[string]string{"/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/phieu": "phieu"} {
+	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/phieu": "phieu"} {
 		x.HandleFunc("GET "+d, trang(t))
 	}
 	x.HandleFunc("GET /cai-may", caiMay)

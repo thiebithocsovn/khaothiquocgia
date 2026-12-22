@@ -51,10 +51,11 @@ type PhanChung struct {
 	TaiKhoan []TaiKhoan       `json:"tai_khoan"`
 	TheCa    map[string]TheCa `json:"the_ca"`
 	MaDangKy string           `json:"ma_dang_ky"`
+	TrangChu TrangChu         `json:"trang_chu"`
 }
 
 func (c *CauHinh) phanChung() PhanChung {
-	return PhanChung{c.NhiemKy, c.ChoHTTP, c.DaXoa, c.TaiKhoan, c.Ca, c.MaDangKy}
+	return PhanChung{c.NhiemKy, c.ChoHTTP, c.DaXoa, c.TaiKhoan, c.Ca, c.MaDangKy, c.TrangChu}
 }
 
 func (m *MayChu) duongDuPhong(x *http.ServeMux) {
@@ -382,7 +383,7 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 	}
 	cu, _ := json.Marshal(m.ch.phanChung())
 	if moi, _ := json.Marshal(t.PhanChung); !bytes.Equal(cu, moi) {
-		m.ch.NhiemKy, m.ch.ChoHTTP, m.ch.DaXoa, m.ch.TaiKhoan, m.ch.Ca, m.ch.MaDangKy = t.NhiemKy, t.ChoHTTP, t.DaXoa, t.TaiKhoan, t.TheCa, t.MaDangKy
+		m.ch.NhiemKy, m.ch.ChoHTTP, m.ch.DaXoa, m.ch.TaiKhoan, m.ch.Ca, m.ch.MaDangKy, m.ch.TrangChu = t.NhiemKy, t.ChoHTTP, t.DaXoa, t.TaiKhoan, t.TheCa, t.MaDangKy, t.TrangChu
 		return m.luuCH()
 	}
 	return nil

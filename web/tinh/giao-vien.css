@@ -87,3 +87,6 @@ table.dinh thead th { position: sticky; top: 0; background: var(--giay); }
   .dong-ca .ten { flex-basis: 100%; }
   .dong-ca .ma-nho { margin-left: auto; }
 }
+
+.cap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 20px; }
+.cap dt { color: var(--chi-nhat); }

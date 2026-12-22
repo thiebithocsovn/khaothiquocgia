@@ -7,12 +7,13 @@
   try { vo = goc?.parent?.KHAOTHI_VO; } catch { /* trang khác nguồn */ }
   if (!vo) { location.replace('../'); return; }
   const may = goc.name;
-  const TRANG = { '/': 'thi', '/giam-thi': 'giam-thi', '/giao-vien': 'giao-vien', '/thiet-lap': 'thiet-lap', '/phieu': 'phieu' };
+  const TRANG = { '/hoc-sinh': 'thi', '/giam-thi': 'giam-thi', '/giao-vien': 'giao-vien', '/thiet-lap': 'thiet-lap', '/phieu': 'phieu' };
   const laMayChu = d => d.startsWith('/api/') || d.startsWith('/cai-dat/');
 
   globalThis.KT = {
     kho: may + '.', matKhau: 'lamthu2026',
-    duong(d) { const [, t, q] = /^([^?#]*)(.*)$/.exec(d); return TRANG[t] ? TRANG[t] + '.html' + q : d; },
+    // Trang chủ nằm ngoài khung, ở gốc của trang web.
+    duong(d) { if (d === '/') return '../../'; const [, t, q] = /^([^?#]*)(.*)$/.exec(d); return TRANG[t] ? TRANG[t] + '.html' + q : d; },
     anh(e, d) {
       vo.goi(may, 'GET', d).then(k => { if (k.ma !== 200) throw 0; e.src = URL.createObjectURL(new Blob([k.than], { type: k.dau['content-type'] })); }).catch(() => e.dispatchEvent(new Event('error')));
     },

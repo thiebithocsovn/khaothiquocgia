@@ -262,6 +262,55 @@ func TestNhieuCaCungLuc(t *testing.T) {
 	}
 }
 
+func TestTrangChuHaiLoiVao(t *testing.T) {
+	x := dungTruong(t)
+	khach := x.trinhDuyetMoi()
+	khach.c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	xem := func(duong string) (int, string, string) {
+		r, err := khach.c.Get(fmt.Sprintf("http://localhost:%d%s", x.http, duong))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		return r.StatusCode, r.Header.Get("Location"), string(b)
+	}
+	for duong, js := range map[string]string{"/": "/tinh/trang-chu.js", "/hoc-sinh": "/tinh/thi.js", "/giao-vien": "/tinh/giao-vien.js"} {
+		if ma, _, b := xem(duong); ma != 200 || !strings.Contains(b, js) {
+			t.Errorf("%s: %d, thiếu %s", duong, ma, js)
+		}
+	}
+	if ma, den, _ := xem("/?ca=123456"); ma != 303 || den != "/hoc-sinh?ca=123456" {
+		t.Errorf("đường dẫn cũ có mã ca phải sang trang học sinh: %d %q", ma, den)
+	}
+
+	k, _ := khach.ok("GET", "/api/trang-chu", nil, "")
+	if k["ten_truong"] != "" {
+		t.Fatal(k)
+	}
+	dat := map[string]any{"lenh": "trang_chu", "ten_truong": "  Trường THCS   Mẫu ", "thong_bao": "Thứ Hai thi Toán.\nMang thẻ học sinh.", "ho_tro": "Phòng máy 1, 0900 000 000"}
+	gv := x.giaoVien("an")
+	if ma, _, _ := gv.goi("POST", "/api/qt/lenh", dat, ""); ma != 403 {
+		t.Error("giáo viên thường sửa được trang chủ", ma)
+	}
+	x.ok("POST", "/api/qt/lenh", dat, "")
+	k, _ = khach.ok("GET", "/api/trang-chu", nil, "")
+	if k["ten_truong"] != "Trường THCS Mẫu" || k["thong_bao"] != dat["thong_bao"] || k["ho_tro"] != dat["ho_tro"] {
+		t.Error(k)
+	}
+	if ma, _, _ := x.goi("POST", "/api/qt/lenh", map[string]any{"lenh": "trang_chu", "ten_truong": strings.Repeat("a", 81)}, ""); ma != 400 {
+		t.Error("tên trường quá dài vẫn nhận", ma)
+	}
+}
+
+func TestDatTenTruongKhiThietLap(t *testing.T) {
+	x := bat(t, t.TempDir())
+	x.ok("POST", "/api/thiet-lap", map[string]string{"vai": VaiTatCa, "ten_truong": "THCS Mẫu", "ho_ten": "Cô Quản Trị", "dang_nhap": "quantri", "mat_khau": mk}, "")
+	if k, _ := x.ok("GET", "/api/trang-chu", nil, ""); k["ten_truong"] != "THCS Mẫu" {
+		t.Fatal(k)
+	}
+}
+
 func TestDanhSachRongLaMang(t *testing.T) {
 	x := dungTruong(t)
 	if _, raw := x.ok("GET", "/api/gv/viec", nil, ""); !bytes.Contains(raw, []byte(`"ds":[]`)) {
@@ -543,6 +592,7 @@ func TestMayDuPhongGhepChepVaTiepQuan(t *testing.T) {
 	idAn, maAn := an.moCaMau()
 	k, _ := x.ok("POST", "/api/qt/lenh", map[string]string{"lenh": "tao_ma_ghep"}, "")
 	maGhep := k["ma"].(string)
+	x.ok("POST", "/api/qt/lenh", map[string]any{"lenh": "trang_chu", "ten_truong": "THCS Mẫu"}, "")
 
 	d := bat(t, t.TempDir())
 	diaChi := fmt.Sprintf("127.0.0.1:%d", x.tls)
@@ -563,7 +613,7 @@ func TestMayDuPhongGhepChepVaTiepQuan(t *testing.T) {
 				return false
 			}
 		}
-		return len(d.m.ch.Ca) == 2 && len(d.m.ch.TaiKhoan) == 2
+		return len(d.m.ch.Ca) == 2 && len(d.m.ch.TaiKhoan) == 2 && d.m.ch.TrangChu.TenTruong == "THCS Mẫu"
 	}
 	cho(t, "bản sao khớp", khop)
 	// Có thay đổi sau lần chép đầu: phải đi bằng đường chép phần thay đổi.

@@ -135,7 +135,7 @@ const moCa = () => { const w = khung['giao-vien'].contentWindow; if (!w.location
 function viecTiep() {
   if (ngoai) return { chu: 'Đăng nhập lại ở máy giáo viên để tiếp tục.', o: 'giao-vien' };
   const tt = ca?.ca.trang_thai;
-  if (!ca) return { chu: vo.dangSoan ? 'Soạn xong thì bấm “Mở ca thi” để lấy mã cho học sinh. Muốn xem ngay thì dựng một ca mẫu.' : 'Chưa có ca thi. Dựng sẵn một ca mẫu 30 em, 10 câu Toán để chạy thử, hoặc bấm “Tạo ca thi” để tự soạn.', nut: 'Dựng ca thi mẫu', viec: dungMau };
+  if (!ca) return { chu: vo.dangSoan ? 'Soạn xong thì bấm “Mở ca thi” để lấy mã cho học sinh. Muốn xem ngay thì dựng một ca mẫu.' : 'Chưa có ca thi. Dựng sẵn một ca mẫu 30 em, 10 câu Toán để chạy thử, hoặc bấm “Tạo ca thi” ở máy giáo viên để tự soạn.', nut: 'Dựng ca thi mẫu', viec: dungMau };
   if (may.startsWith('hoc-sinh') && ['cho', 'dang_thi'].includes(tt) && trong('input[name=sbd]')) {
     const e = emCho(may);
     if (trong('input[name=sbd]').value && trong('input[name=lop]').value && trong('input[name=ma_ca]').value) return { chu: 'Đã điền đủ. Bấm “Vào phòng thi”.' };
@@ -189,7 +189,7 @@ function moThem() {
   hop({ ten: 'Thêm', nut: null, huy: 'Đóng', noiDung: [
     h('div.cot-nut', viecThem('Xem mã ca và số báo danh', xemMa), viecThem('Dựng thêm một ca thi mẫu', () => lam(null, dungMau)),
       viecThem('Tải bản sao toàn bộ dữ liệu', () => lam(null, saoLuu)), viecThem('Nạp lại từ bản sao', phucHoi),
-      viecThem('Xóa hết, làm lại từ đầu', xoaHet), viecThem('Về trang giới thiệu', () => { location.href = '../'; })),
+      viecThem('Xóa hết, làm lại từ đầu', xoaHet), viecThem('Về trang chủ', () => { location.href = '../'; })),
     h('p.mo', 'Dữ liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu duyệt web là mất, nên với đề thật hãy tải bản sao và cất giữ.'),
   ] });
 }
@@ -265,6 +265,7 @@ async function batDau() {
   sang('giao-vien');
   if (ca) moCaKhiSan();
   for (const id of ['hoc-sinh-1', 'hoc-sinh-2']) if (localStorage.getItem(`ktqg.${id}.bai`)) { sang(id); sang('giao-vien'); } // đang thi dở thì máy học sinh chạy tiếp ngay
+  if (location.hash === '#hoc-sinh') sang('hoc-sinh-1'); // đi vào từ lối “Học sinh” ở trang chủ
   setInterval(() => { if (!document.hidden && !chet) xem(); }, 3000);
   setInterval(veViec, 500);
 }

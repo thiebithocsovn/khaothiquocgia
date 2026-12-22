@@ -105,9 +105,6 @@ export function deCau(c, truoc) {
 }
 export const phuongAn = p => [h('span', { html: p.nd }), anh(p.anh, 'Hình của phương án')];
 
-// Hai lối vào: học sinh và giáo viên.
-export const chonVai = v => h('nav.chon-vai', { 'aria-label': 'Bạn là' }, [['hoc-sinh', '/', 'Học sinh'], ['giao-vien', '/giao-vien', 'Giáo viên']].map(([k, d, t]) => h('a', { href: d, 'aria-current': k === v && 'page' }, t)));
-
 export function khongMatKhi(ham, ms) { // lặp lại, không chồng nhau, dừng khi trang bị ẩn
   let chay = true;
   (async () => { while (chay) { if (!document.hidden) await ham().catch(e => console.error(e)); await new Promise(r => setTimeout(r, ms)); } })();

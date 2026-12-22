@@ -1,6 +1,7 @@
 // Khu làm việc của giáo viên: đăng nhập, danh sách ca thi, trang của từng ca, coi thi hộ.
 // Địa chỉ sau dấu # cho biết đang ở đâu, nên nút quay lại của trình duyệt dùng được bình thường.
-import { $, h, thay, api, mach, lam, hop, ngayGio, den, chonFile, chonVai, WEB } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, ngayGio, den, chonFile, WEB } from './chung.js';
+import { cong } from './cong.js';
 import { cacBuocSoan, suaThongTin } from './de-thi.js';
 import { veToChuc, veKetQuaCa } from './ca-thi.js';
 import { veTaiKhoan, veMayChu, doiMatKhau } from './quan-ly.js';
@@ -11,7 +12,8 @@ const di = d => { if (location.hash === '#/' + d) veTrang(); else location.hash 
 
 // ---------- Đăng nhập, đăng ký ----------
 
-const theVao = (...con) => { dungLai?.(); dungLai = null; thay(goc, h('main.giua', h('div.to.vao', chonVai('giao-vien'), con))); $('input')?.focus(); };
+const HUONG_DAN = () => h('section', h('h2', 'Tài khoản giáo viên'), h('ul', h('li', 'Đăng ký một lần, dùng cho mọi ca thi.'), h('li', 'Có mã đăng ký của trường thì dùng được ngay. Không có mã thì chờ quản trị duyệt.'), h('li', 'Quên mật khẩu thì nhờ quản trị của trường đặt lại.')));
+const theVao = (...con) => { dungLai?.(); dungLai = null; thay(goc, cong('giao-vien', con, HUONG_DAN())); $('input')?.focus(); };
 function bieuMau(ten, o, nut, viec, ...cuoi) {
   const loi = h('p.bao.loi', { hidden: true, role: 'alert' }), n = h('button.nut.chinh.lon', nut);
   return h('form.xep', { onsubmit: async ev => {
@@ -20,15 +22,15 @@ function bieuMau(ten, o, nut, viec, ...cuoi) {
     n.disabled = false;
   } }, h('h1', ten), o, loi, n, cuoi);
 }
-const o = (ten, n, t = {}, chu) => h('label.o', ten, h('input', { name: n, required: true, ...t }), chu && h('small', chu));
+const o = (ten, n, t = {}, chu) => h('label.o', t.required === false ? ten : h('span.bat-buoc', ten), h('input', { name: n, required: true, ...t }), chu && h('small', chu));
 
 function dangNhap() {
   theVao(bieuMau('Giáo viên đăng nhập', [
     !toi.ma_hoa && h('p.bao.canh', 'Đường truyền này chưa được mã hóa. Chỉ dùng khi thi thử.'),
     o('Tên đăng nhập', 'dn', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }), o('Mật khẩu', 'mk', { type: 'password', autocomplete: 'current-password' })],
   'Đăng nhập', async f => { await api('/api/gv/dang-nhap', { dang_nhap: f.dn.value, mat_khau: f.mk.value }); await batDau(); },
-  WEB && h('p.mo', 'Bản chạy trên web có sẵn tài khoản ', h('b', 'quantri'), ', mật khẩu ', h('b', WEB.matKhau), '. Nếu bạn đã đổi thì dùng mật khẩu mới.'),
-  h('p', 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: dangKy }, 'Đăng ký'))));
+  h('button.nut.lon', { type: 'button', onclick: dangKy }, 'Đăng ký tài khoản'),
+  WEB && h('p.mo', 'Bản chạy trên web có sẵn tài khoản ', h('b', 'quantri'), ', mật khẩu ', h('b', WEB.matKhau), '. Nếu bạn đã đổi thì dùng mật khẩu mới.')));
 }
 
 function dangKy() {
@@ -40,8 +42,8 @@ function dangKy() {
   'Đăng ký', async f => {
     const k = await api('/api/gv/dang-ky', { ho_ten: f.ten.value, don_vi: f.dv.value, dang_nhap: f.dn.value, mat_khau: f.mk.value, ma: f.ma.value });
     if (k.trang_thai === 'hoat_dong') return batDau();
-    theVao(h('div.ruot.xep', h('h1', 'Đã gửi đăng ký'), h('p', 'Quản trị của trường cần duyệt tài khoản này. Duyệt xong là bạn đăng nhập được bằng tên và mật khẩu vừa đặt.'), h('button.nut.lon', { onclick: dangNhap }, 'Về trang đăng nhập')));
-  }, h('p', 'Đã có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: dangNhap }, 'Đăng nhập'))));
+    theVao(h('div.xep', h('h1', 'Đã gửi đăng ký'), h('p', 'Quản trị của trường cần duyệt tài khoản này. Duyệt xong là bạn đăng nhập được bằng tên và mật khẩu vừa đặt.'), h('button.nut.lon', { onclick: dangNhap }, 'Về trang đăng nhập')));
+  }, h('button.nut.lon', { type: 'button', onclick: dangNhap }, 'Đã có tài khoản, đăng nhập')));
 }
 
 // ---------- Khung trang ----------

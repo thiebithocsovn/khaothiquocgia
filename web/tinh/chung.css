@@ -92,18 +92,6 @@ dialog.rong { width: min(960px, calc(100vw - 32px)); }
 .giua > .to { width: min(440px, 100%); padding: 28px 30px 30px; border-top: 4px solid var(--muc); }
 .giua > .to.vua { width: min(620px, 100%); }
 
-/* Hai lối vào ở đầu thẻ đăng nhập */
-.giua > .to.vao { width: min(460px, 100%); padding: 0; border-top: 0; }
-.chon-vai { display: grid; grid-template-columns: 1fr 1fr; }
-.chon-vai a { padding: 14px 10px 12px; text-align: center; font-weight: 600; text-decoration: none; color: var(--chi-nhat); background: #f1f4f7; border-top: 4px solid transparent; border-bottom: 1px solid var(--ke); }
-.chon-vai a:hover { color: var(--chi); }
-.chon-vai a[aria-current] { color: var(--chi); background: var(--giay); border-top-color: var(--muc); border-bottom-color: transparent; }
-.chon-vai a + a { border-left: 1px solid var(--ke); }
-.vao > form, .vao > .ruot { padding: 24px 30px 30px; }
-.nut.lon { width: 100%; min-height: 48px; font-size: 16px; }
-.hai-o { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
-@media (max-width: 420px) { .vao > form, .vao > .ruot { padding: 20px 18px 24px; } }
-
 /* Nội dung câu hỏi dùng chung cho học sinh và bản xem trước */
 .cau { font: 400 calc(18px * var(--co, 1))/1.6 var(--chu-de); }
 .cau .nd img, .dan img { display: block; max-width: 100%; max-height: 420px; margin: 10px 0; }

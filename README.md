@@ -2,13 +2,15 @@
 
 Phần mềm thi trên máy tính cho trường học. Một máy tính của trường làm máy chủ, học sinh và giáo viên vào bằng trình duyệt. Dữ liệu nằm ngay trên máy chủ đó, nên không phải thuê máy chủ hay mua cơ sở dữ liệu, và lúc thi không cần Internet.
 
-- **Học sinh** nhập số báo danh, lớp và mã ca thi 6 chữ số là vào phòng thi.
-- **Giáo viên** đăng ký tài khoản, đăng nhập rồi tự soạn đề, mở ca thi, theo dõi và chấm điểm. Nhiều giáo viên tổ chức thi cùng lúc, mỗi người chỉ thấy ca của mình.
+Trang chủ có hai lối vào, mỗi bên một giao diện riêng:
+
+- **Học sinh** (`/hoc-sinh`) nhập số báo danh, lớp và mã ca thi 6 chữ số là vào phòng thi.
+- **Giáo viên** (`/giao-vien`) đăng ký tài khoản, đăng nhập rồi tự soạn đề, mở ca thi, theo dõi và chấm điểm. Nhiều giáo viên tổ chức thi cùng lúc, mỗi người chỉ thấy ca của mình.
 - **Quản trị** duyệt tài khoản giáo viên và trông coi máy chủ.
 
 ## Chạy ngay trên trình duyệt
 
-Mở **https://thiebithocsovn.github.io/khaothiquocgia/phan-mem/** là dùng được, không cần cài. Đây là cùng một chương trình, nhưng máy chủ chạy ngay trong trình duyệt: giáo viên, giám thị và hai máy học sinh là bốn thẻ trên một trang.
+Mở **https://thiebithocsovn.github.io/khaothiquocgia/**, chọn Giáo viên hoặc Học sinh là dùng được, không cần cài. Đây là cùng một chương trình, nhưng máy chủ chạy ngay trong trình duyệt: giáo viên, giám thị và hai máy học sinh là bốn thẻ trên một trang.
 
 - Hợp để tập dùng, soạn đề và giới thiệu.
 - **Máy khác không vào chung ca thi được**, vì GitHub Pages chỉ chứa trang tĩnh, không có máy chủ. Thi thật thì dùng `KhaoThi.exe`.
@@ -19,8 +21,8 @@ Trang được dựng lại mỗi khi nhánh `main` thay đổi (`.github/workfl
 ## Cài lên máy chủ của trường
 
 1. Chép `KhaoThi.exe` vào một thư mục riêng rồi bấm đúp. Windows có thể cảnh báo vì chương trình chưa có chữ ký số: chọn **More info**, rồi **Run anyway**. Khi tường lửa hỏi, cho phép cả mạng riêng lẫn mạng công cộng.
-2. Trình duyệt tự mở trang thiết lập. Chọn **Máy chủ của trường** và tạo tài khoản quản trị đầu tiên.
-3. Mở mục **Máy chủ** để xem địa chỉ, ví dụ `https://192.168.1.10`. Học sinh và giáo viên cùng dùng địa chỉ này.
+2. Trình duyệt tự mở trang thiết lập. Chọn **Máy chủ của trường**, gõ tên trường và tạo tài khoản quản trị đầu tiên.
+3. Mở mục **Máy chủ** để xem địa chỉ, ví dụ `https://192.168.1.10`. Học sinh và giáo viên cùng dùng địa chỉ này. Cũng ở đó, bấm **Sửa trang chủ** để đổi tên trường, viết thông báo và số cần gọi khi gặp trục trặc.
 4. Chỉ thi thử thì bật **Cho thi thử bằng http** là máy khác vào được ngay. Thi thật thì tắt đi và cài từng máy một lần bằng file `cai-may-thi.bat`, để đường truyền được mã hóa.
 5. Mở mục **Tài khoản**, tạo **mã đăng ký** rồi gửi vào nhóm giáo viên. Ai đăng ký kèm mã sẽ dùng được ngay; không có mã thì chờ quản trị duyệt.
 
