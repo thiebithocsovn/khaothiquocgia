@@ -40,5 +40,5 @@ function hoiDiaChi(loi) {
     e('p', {}, 'Mỗi ca thi có một link riêng, giáo viên gửi trước giờ thi. Mở link đó là vào đúng máy chủ thi của trường em.'),
     e('form', { className: 'xep', onsubmit: ev => { ev.preventDefault(); const u = new URL(location.href); u.searchParams.set('mc', gon(o.value)); location.href = u; } },
       e('label', { className: 'o' }, 'Hoặc nhập địa chỉ máy chủ thi', o, e('small', {}, 'Hỏi thầy cô nếu em không có link.')), e('button', { className: 'nut chinh lon' }, 'Tiếp tục')),
-    e('p', { className: 'mo' }, e('a', { href: '../' }, 'Về trang chủ')));
+    e('p', { className: 'mo' }, 'Chưa quen làm bài trên máy? ', e('a', { href: '../thu/' }, 'Làm thử 5 câu')));
 }

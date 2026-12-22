@@ -1,0 +1,39 @@
+# Khi số phiên bản trong main.go tăng, biên dịch bản Windows và đăng ở mục Releases.
+# Phiên bản đã đăng thì không đăng lại, không ghi đè.
+name: Phát hành
+on:
+  push:
+    branches: [main]
+    paths: ["main.go", ".github/workflows/phat-hanh.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: phat-hanh
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ban
+        run: |
+          v=v$(sed -n 's/.*phienBan = "\([0-9.]*\)".*/\1/p' main.go)
+          test "$v" != v
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "$v" >/dev/null 2>&1; then echo "moi=khong"; else echo "moi=co"; fi >> "$GITHUB_OUTPUT"
+      - if: steps.ban.outputs.moi == 'co'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - if: steps.ban.outputs.moi == 'co'
+        name: Kiểm tra
+        run: go vet ./... && go test ./...
+      - if: steps.ban.outputs.moi == 'co'
+        name: Đóng gói và đăng
+        run: |
+          sh phat-hanh/dong-goi.sh "$RUNNER_TEMP/goi"
+          cd "$RUNNER_TEMP/goi"
+          printf 'Giải nén vào một thư mục riêng rồi bấm đúp KhaoThi.exe. Cách dùng nằm trong HUONG-DAN.txt.\n\nSHA-256 của file zip: %s\n' "$(sha256sum KhaoThi-Windows.zip | cut -d' ' -f1)" > ghi-chu.txt
+          gh release create "${{ steps.ban.outputs.v }}" KhaoThi-Windows.zip --target "$GITHUB_SHA" --title "Khảo thí ${{ steps.ban.outputs.v }}" --notes-file ghi-chu.txt

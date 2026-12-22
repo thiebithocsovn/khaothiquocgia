@@ -333,7 +333,6 @@ function matPhien(loi) {
 // ---- Khởi động
 async function khoiDong() {
   if (!crypto.subtle || !globalThis.caches) return veVao(`Trang này phải mở bằng địa chỉ https. Hãy báo giám thị.`);
-  navigator.serviceWorker?.register('sw.js').catch(() => {});
   try {
     phien = JSON.parse(localStorage.getItem(KHO_PHIEN));
   } catch { /* dữ liệu hỏng thì đăng nhập lại */ }

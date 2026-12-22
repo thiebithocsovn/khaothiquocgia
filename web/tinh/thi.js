@@ -209,7 +209,7 @@ async function manVao(baoTruoc) {
     }
   };
   document.body.classList.remove('lam'); boChe();
-  thay(goc, cong('hoc-sinh', h('form.xep', { onsubmit: viec }, h('h1', 'Học sinh vào thi'), baoTruoc && h('p.bao', baoTruoc), mang,
+  thay(goc, cong(h('form.xep', { onsubmit: viec }, h('h1', 'Học sinh vào thi'), baoTruoc && h('p.bao', baoTruoc), mang,
     h('div.hai-o', h('label.o', h('span.bat-buoc', 'Số báo danh'), oSbd), h('label.o', h('span.bat-buoc', 'Lớp'), oLop)), h('div', h('label.o', h('span.bat-buoc', 'Mã ca thi'), h('span.sau-o', sauO, oMa)), tenCa), theRieng, bao, nut),
   h('section', h('h2', 'Trước khi vào thi'), h('ul', h('li', 'Số báo danh và lớp ghi trong danh sách dự thi. Mã ca thi do giáo viên đưa.'), h('li', 'Vào xong thì ngồi chờ tại máy, đề tự mở khi đến giờ.'), h('li', 'Mất mạng giữa giờ thì cứ làm tiếp. Bài được giữ trong máy và tự gửi khi có mạng lại.')))));
   (!oSbd.value ? oSbd : !oMa.value ? oMa : oLop).focus();

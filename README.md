@@ -13,22 +13,29 @@ Phần mềm thi trên máy tính cho nhiều trường dùng chung. Một máy 
 
 Mỗi trường là một khu riêng: trường này không thấy giáo viên, đề, bài làm hay điểm của trường kia.
 
-## Học sinh vào thi bằng link GitHub
+## Hai web riêng
 
-Link chung: **https://thiebithocsovn.github.io/khaothiquocgia/**
+Học sinh và giáo viên dùng hai web khác nhau, khác địa chỉ, khác giao diện, không dẫn sang nhau.
 
-Trang này chỉ chứa giao diện. Đề và bài làm đi thẳng giữa trình duyệt của học sinh và máy chủ thi, vì vậy **lúc thi phải có máy chủ đang bật `KhaoThi.exe`**. Trang tìm máy chủ theo một trong hai cách:
+| | Trên GitHub | Trên máy chủ của trường |
+|---|---|---|
+| **Web học sinh** | https://thiebithocsovn.github.io/khaothiquocgia/ | `192.168.1.10` |
+| **Web giáo viên** | https://thiebithocsovn.github.io/khaothiquocgia/giao-vien/ | `https://192.168.1.10/giao-vien` |
+
+**Web học sinh.** Trang trên GitHub chỉ chứa giao diện. Đề và bài làm đi thẳng giữa trình duyệt của học sinh và máy chủ thi, vì vậy **lúc thi phải có máy chủ đang bật `KhaoThi.exe`**. Trang tìm máy chủ theo một trong hai cách:
 
 - **Link của từng ca thi:** ở trang ca thi, bấm **Chép link** rồi gửi cho học sinh. Link tự mang địa chỉ máy chủ và mã ca, dùng được ngay.
 - **Link chung:** ghi địa chỉ Internet cố định của máy chủ vào file `trang/may-chu.json` của kho này. Khoảng 3 phút sau, học sinh chỉ cần mở link chung và nhập mã ca.
 
 Học sinh ngồi trong trường thì link chuyển các em sang địa chỉ nội bộ của máy chủ, không cần thêm gì. Học sinh ở trường khác hoặc ở nhà thì máy chủ phải có địa chỉ Internet, xem phần dưới.
 
-**Dùng thử:** ở trang trên, bấm *Dùng thử phần mềm*. Máy chủ chạy ngay trong trình duyệt, có sẵn hai trường mẫu và tài khoản cho cả ba cấp. Bản này để tập dùng: máy khác không vào chung được, dữ liệu chỉ nằm trong trình duyệt đó.
+**Web giáo viên.** Trang trên GitHub là cửa vào: gõ địa chỉ máy chủ một lần, trang nhớ và dẫn sang đó để đăng nhập. Mật khẩu chỉ gõ ở máy chủ, không gõ trên trang GitHub. Trang này cũng có nút tải phần mềm máy chủ và bản dùng thử.
+
+**Bản dùng thử** chạy ngay trong trình duyệt, cũng tách hai trang: `phan-mem/giao-vien.html` và `phan-mem/hoc-sinh.html`. Mở ở hai thẻ của cùng một trình duyệt thì hai bên nối vào một ca thi. Có sẵn hai trường mẫu và tài khoản cho cả ba cấp. Bản này để tập dùng: máy khác không vào chung được, dữ liệu chỉ nằm trong trình duyệt đó.
 
 ## Cài máy chủ
 
-1. Chép `KhaoThi.exe` vào một thư mục riêng rồi bấm đúp. Windows có thể cảnh báo vì chương trình chưa có chữ ký số: chọn **More info**, rồi **Run anyway**. Khi tường lửa hỏi, cho phép cả mạng riêng lẫn mạng công cộng.
+1. Tải [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng rồi bấm đúp `KhaoThi.exe`. Windows có thể cảnh báo vì chương trình chưa có chữ ký số: chọn **More info**, rồi **Run anyway**. Khi tường lửa hỏi, cho phép cả mạng riêng lẫn mạng công cộng.
 2. Trình duyệt tự mở trang thiết lập. Chọn **Máy chủ chung cho nhiều trường** (hoặc **Máy chủ của một trường**) và tạo tài khoản quản trị đầu tiên.
 3. Mục **Máy chủ** ghi địa chỉ trong trường, ví dụ `192.168.1.10`. Học sinh gõ địa chỉ đó hoặc mở link là vào thi được.
 4. Giáo viên làm việc ở máy khác thì mở `https://192.168.1.10/giao-vien`. Lần đầu trình duyệt cảnh báo vì chứng chỉ do máy chủ tự cấp; chạy file `cai-may-thi.bat` một lần trên máy giáo viên là hết. Vào qua địa chỉ Internet thì không có cảnh báo này.
@@ -37,7 +44,7 @@ Giữ cửa sổ đen của chương trình luôn mở. Đóng cửa sổ là t�
 
 ## Cho các trường vào: đăng ký và cấp quyền
 
-1. **Trường:** quản trị hệ thống bấm *Các trường, Thêm trường* rồi gửi tài khoản cho người phụ trách. Hoặc trường tự bấm *Đăng ký trường* ở trang chủ và chờ duyệt ở mục *Chờ duyệt*.
+1. **Trường:** quản trị hệ thống bấm *Các trường, Thêm trường* rồi gửi tài khoản cho người phụ trách. Hoặc trường tự bấm *Đăng ký trường* ở trang đăng nhập của web giáo viên và chờ duyệt ở mục *Chờ duyệt*.
 2. **Giáo viên:** đăng ký tài khoản, chọn trường của mình, quản trị trường duyệt. Trường đông thì quản trị trường tạo **mã đăng ký** ở mục *Giáo viên*; ai đăng ký kèm mã sẽ dùng được ngay.
 3. **Ca thi:** trường mới mặc định bắt giáo viên xin duyệt. Giáo viên trộn đề xong thì bấm *Gửi duyệt*; quản trị trường xem đề, danh sách rồi *Cho phép mở* hoặc *Trả lại* kèm lý do. Đã duyệt mà sửa đề thì phải duyệt lại. Giáo viên tin cậy có thể được cấp quyền tự mở ca.
 4. **Hạn mức:** quản trị hệ thống đặt số em thi cùng lúc nhiều nhất cho từng trường.
@@ -140,6 +147,8 @@ Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 
 ## Biên dịch từ mã nguồn
 
+Bản Windows đăng ở mục [Releases](https://github.com/thiebithocsovn/khaothiquocgia/releases). Tăng `phienBan` trong `main.go` rồi đẩy lên `main` là GitHub tự kiểm tra, đóng gói và đăng bản mới. Đóng gói tại máy: `sh phat-hanh/dong-goi.sh <thư mục>`.
+
 Cần Go 1.27.5 trở lên.
 
     go test ./...
@@ -154,8 +163,8 @@ Cần Go 1.27.5 trở lên.
 | `truong` | Lõi phòng thi: SQLite, lưu bài, phiên, sao chép |
 | `trungtam` | Trung tâm: soạn, trộn, đóng gói, gộp điểm |
 | `maychu` | Máy chủ web: trường và phân quyền, ca thi, tổng hợp, đường Internet, máy dự phòng |
-| `web` | Giao diện |
-| `trang` | Trang GitHub: trang chủ, trang học sinh (`hoc-sinh`), địa chỉ máy chủ (`may-chu.json`) |
+| `web` | Giao diện. Web học sinh: `thi`, `cong`. Web giáo viên: `gv`, `cong-gv`, `giao-vien` và các phần của nó. Dùng chung chỉ có `chung` |
+| `trang` | Hai web trên GitHub: `hoc-sinh` và `giao-vien`; địa chỉ máy chủ ở `may-chu.json` |
 | `banweb`, `trang/phan-mem` | Bản dùng thử chạy trong trình duyệt |
 | `gialap` | Thí sinh giả lập |
 

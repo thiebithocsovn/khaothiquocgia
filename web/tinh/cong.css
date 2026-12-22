@@ -1,8 +1,5 @@
-/* Trang chủ và hai trang đăng nhập. Nền là hàng ô tròn của phiếu trả lời, mờ dần từ đáy trang lên.
-   Trang học sinh mang mực hồng của phiếu, trang giáo viên mang mực bút xanh. */
-.cong { --vai: var(--chi); position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 26px 20px 30px; }
-.cong-hoc-sinh { --vai: var(--muc); }
-.cong-giao-vien { --vai: var(--but); }
+/* Trang vào thi của học sinh. Nền là hàng ô tròn của phiếu trả lời, mờ dần từ đáy trang lên. */
+.cong { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 26px 20px 30px; }
 .cong::before { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: min(60vh, 520px); background:
     radial-gradient(circle, var(--chi) 0 10.5px, transparent 11.5px) 26px 52px / 208px 156px,
     radial-gradient(circle, transparent 9.5px, #cf7fa3 10px 11px, transparent 11.8px) 0 0 / 52px 52px;
@@ -14,10 +11,9 @@
 .hieu > span { display: grid; min-width: 0; line-height: 1.3; }
 .hieu b { font-size: 19px; text-wrap: balance; overflow-wrap: anywhere; }
 .hieu span span { color: var(--chi-nhat); font-size: 14px; }
-.cong > header > a { flex: none; padding: 8px 0; font-weight: 600; white-space: nowrap; }
 .cong > main { margin-block: 24px auto; }
 
-.the-cong { display: grid; background: var(--giay); border: 1px solid var(--ke); border-top: 5px solid var(--vai); }
+.the-cong { display: grid; background: var(--giay); border: 1px solid var(--ke); border-top: 5px solid var(--muc); }
 .than-cong { padding: 30px 34px 34px; min-width: 0; }
 .than-cong h1 { font-size: 24px; }
 .the-cong > aside { padding: 26px 34px 30px; border-top: 1px solid var(--ke); display: grid; gap: 22px; align-content: start; background: #fafbfc; }
@@ -27,16 +23,6 @@
 .chu-bao { white-space: pre-line; overflow-wrap: anywhere; }
 .cong > footer { width: fit-content; max-width: 100%; margin: 22px auto 0; padding: 9px 18px; background: var(--giay); border: 1px solid var(--ke); text-align: center; }
 
-/* Hai lối vào: chọn như chọn phương án trên phiếu, chạm vào thì ô được tô */
-.hai-loi { display: grid; gap: 14px; margin-top: 20px; }
-.loi-vao { --mau: var(--muc); --nhat: var(--muc-nhat); display: flex; align-items: center; gap: 18px; min-height: 104px; padding: 18px 22px; border: 1.5px solid var(--mau); background: var(--nhat); color: var(--chi); text-decoration: none; }
-.loi-vao.gv { --mau: var(--but); --nhat: var(--but-nhat); }
-.loi-vao > span { display: grid; gap: 2px; min-width: 0; }
-.loi-vao b { font-size: 21px; line-height: 1.3; color: var(--mau); }
-.o-tron { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid var(--mau); border-radius: 50%; background: #fff; color: var(--mau); font: 700 20px/1 var(--chu); }
-.loi-vao:hover .o-tron, .loi-vao:focus-visible .o-tron, .loi-vao:active .o-tron { background: var(--chi); border-color: var(--chi); color: #fff; }
-.loi-vao:hover { background: var(--giay); }
-
 .than-cong form.xep > * + * { margin-top: 16px; }
 .than-cong .bat-buoc::after { content: ' *'; color: var(--loi); }
 .nut.lon { width: 100%; min-height: 50px; font-size: 16px; }
@@ -44,10 +30,8 @@
 @media (min-width: 780px) {
   .cong { padding-top: 38px; }
   .cong > main { margin-top: 32px; }
-  .hai-loi { grid-template-columns: 1fr 1fr; gap: 18px; }
-  .loi-vao { min-height: 150px; }
-  .cong:not(.cong-chu) .the-cong:has(> aside:not([hidden])) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-  .cong:not(.cong-chu) .the-cong > aside { border-top: 0; border-left: 1px solid var(--ke); padding-top: 34px; }
+  .cong .the-cong { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .cong .the-cong > aside { border-top: 0; border-left: 1px solid var(--ke); padding-top: 34px; }
 }
 @media (max-width: 480px) {
   .cong { padding: 18px 14px 24px; }
@@ -56,7 +40,7 @@
   .the-cong > aside { padding: 20px 18px 24px; }
   .hieu > i { width: 40px; height: 40px; }
   .hieu b { font-size: 17px; }
-  .loi-vao { padding: 16px; gap: 14px; }
 }
-.dong-phu { margin-top: 18px; color: var(--chi-nhat); }
-.hai-nut { display: grid; gap: 10px; }
+.luu-y { margin: 0; padding: 8px 20px; background: var(--canh-nhat); color: #6b3700; font-size: 14px; text-align: center; }
+.luu-y + #goc .cong { min-height: calc(100dvh - 38px); }
+body.lam .luu-y { display: none; }

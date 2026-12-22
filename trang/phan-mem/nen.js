@@ -12,8 +12,8 @@
 
   globalThis.KT = {
     kho: may + '.', matKhau: 'lamthu2026',
-    // Trang chủ nằm ngoài khung, ở gốc của trang web.
-    duong(d) { if (d === '/') return '../../'; const [, t, q] = /^([^?#]*)(.*)$/.exec(d); return TRANG[t] ? TRANG[t] + '.html' + q : d; },
+    webHocSinh: ma => '../hoc-sinh.html?ca=' + ma, // web học sinh là trang riêng, mở ở thẻ khác
+    duong(d) { const [, t, q] = /^([^?#]*)(.*)$/.exec(d); return TRANG[t] ? TRANG[t] + '.html' + q : d; },
     anh(e, d) {
       vo.goi(may, 'GET', d).then(k => { if (k.ma !== 200) throw 0; e.src = URL.createObjectURL(new Blob([k.than], { type: k.dau['content-type'] })); }).catch(() => e.dispatchEvent(new Event('error')));
     },

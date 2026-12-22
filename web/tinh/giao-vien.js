@@ -1,7 +1,7 @@
 // Khu làm việc của giáo viên: đăng nhập, danh sách ca thi, trang của từng ca, coi thi hộ.
 // Địa chỉ sau dấu # cho biết đang ở đâu, nên nút quay lại của trình duyệt dùng được bình thường.
 import { $, h, thay, api, mach, lam, hop, ngayGio, den, chonFile, WEB } from './chung.js';
-import { cong } from './cong.js';
+import { congGv } from './cong-gv.js';
 import { cacBuocSoan, suaThongTin } from './de-thi.js';
 import { veToChuc, veKetQuaCa, veCaChung, veKetQuaChung } from './ca-thi.js';
 import { veTaiKhoan, veMayChu, doiMatKhau } from './quan-ly.js';
@@ -16,7 +16,7 @@ const di = d => { if (location.hash === '#/' + d) veTrang(); else location.hash 
 const HUONG_DAN = () => h('section', h('h2', 'Tài khoản giáo viên'), h('ul', h('li', 'Đăng ký một lần, dùng cho mọi ca thi.'), h('li', 'Có mã đăng ký của trường thì dùng được ngay. Không có mã thì chờ quản trị trường duyệt.'), h('li', 'Quên mật khẩu thì nhờ quản trị của trường đặt lại.')));
 const HUONG_DAN_TRUONG = () => h('section', h('h2', 'Sau khi gửi'), h('ul', h('li', 'Quản trị hệ thống gọi cho trường để xác minh rồi duyệt.'), h('li', 'Bạn đăng nhập, tạo mã đăng ký và gửi cho giáo viên của trường.'), h('li', 'Giáo viên trường nào chỉ thấy ca thi của trường đó.')));
 let ghiChu = HUONG_DAN;
-const theVao = (...con) => { dungLai?.(); dungLai = null; thay(goc, cong('giao-vien', con, ghiChu())); ghiChu = HUONG_DAN; $('input')?.focus(); };
+const theVao = (...con) => { dungLai?.(); dungLai = null; thay(goc, congGv(con, ghiChu())); ghiChu = HUONG_DAN; $('input')?.focus(); };
 function bieuMau(ten, o, nut, viec, ...cuoi) {
   const loi = h('p.bao.loi', { hidden: true, role: 'alert' }), n = h('button.nut.chinh.lon', nut);
   return h('form.xep', { onsubmit: async ev => {

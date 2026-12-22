@@ -263,7 +263,7 @@ func TestNhieuCaCungLuc(t *testing.T) {
 	}
 }
 
-func TestTrangChuHaiLoiVao(t *testing.T) {
+func TestHaiWebTachRieng(t *testing.T) {
 	x := dungTruong(t)
 	khach := x.trinhDuyetMoi()
 	khach.c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -276,13 +276,20 @@ func TestTrangChuHaiLoiVao(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		return r.StatusCode, r.Header.Get("Location"), string(b)
 	}
-	for duong, js := range map[string]string{"/": "/tinh/trang-chu.js", "/hoc-sinh": "/tinh/thi.js", "/giao-vien": "/tinh/giao-vien.js"} {
-		if ma, _, b := xem(duong); ma != 200 || !strings.Contains(b, js) {
-			t.Errorf("%s: %d, thiếu %s", duong, ma, js)
+	// Hai web tách hẳn: mỗi trang chỉ nạp mã và kiểu của bên mình.
+	for duong, c := range map[string][2]string{"/hoc-sinh": {"/tinh/thi.js", "giao-vien"}, "/giao-vien": {"/tinh/giao-vien.js", "/tinh/thi."}} {
+		if ma, _, b := xem(duong); ma != 200 || !strings.Contains(b, c[0]) || strings.Contains(b, c[1]) {
+			t.Errorf("%s: %d, phải có %s và không có %s", duong, ma, c[0], c[1])
 		}
 	}
 	if ma, den, _ := xem("/?ca=123456"); ma != 303 || den != "/hoc-sinh?ca=123456" {
-		t.Errorf("đường dẫn cũ có mã ca phải sang trang học sinh: %d %q", ma, den)
+		t.Errorf("đường dẫn cũ có mã ca phải sang web học sinh: %d %q", ma, den)
+	}
+	if ma, den, _ := xem("/"); ma != 303 || den != "/giao-vien" {
+		t.Errorf("mở ngay trên máy chủ: %d %q", ma, den)
+	}
+	if w := x.goiTu("192.168.1.50", "192.168.1.10", "GET", "/", nil, nil); w.Code != 303 || w.Header().Get("Location") != "/hoc-sinh" {
+		t.Errorf("máy khác gõ địa chỉ máy chủ: %d %q", w.Code, w.Header().Get("Location"))
 	}
 
 	k, _ := khach.ok("GET", "/api/trang-chu", nil, "")

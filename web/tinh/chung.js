@@ -42,6 +42,13 @@ export async function api(duong, than, pt) {
   return k;
 }
 
+// Tên trường, thông báo và dòng hỗ trợ do quản trị đặt. Nhớ lần đọc trước, để máy chủ chưa kịp trả lời thì trang vẫn hiện đúng tên.
+const KHO_TRUONG = 'ktqg.' + (WEB?.kho || '') + 'truong';
+export function truongDaNho() { try { return JSON.parse(localStorage.getItem(KHO_TRUONG)) || {}; } catch { return {}; } }
+export async function docTruong() {
+  try { const t = await api('/api/trang-chu'); try { localStorage.setItem(KHO_TRUONG, JSON.stringify(t)); } catch { /* đầy */ } return t; } catch { return truongDaNho(); }
+}
+
 export function mach(chu, loi) {
   let g = $('#mach');
   if (!g) document.body.append(g = h('div', { id: 'mach', role: 'status' }));

@@ -65,7 +65,7 @@ type CauHinh struct {
 	DiaChiNgoai string                `json:"dia_chi_ngoai,omitempty"` // tên miền Internet trỏ về máy này qua đường hầm
 }
 
-// TrangChu là những gì trường tự đặt cho trang chủ và hai trang đăng nhập.
+// TrangChu là tên, thông báo và dòng hỗ trợ do quản trị đặt, hiện ở web học sinh và trang đăng nhập của giáo viên.
 type TrangChu struct {
 	TenTruong string `json:"ten_truong"`
 	ThongBao  string `json:"thong_bao"`
@@ -439,18 +439,19 @@ func (m *MayChu) Handler() http.Handler {
 			w.Write(b)
 		}
 	}
-	trangChu := trang("trang-chu")
+	// Hai web riêng: /hoc-sinh và /giao-vien, không có trang chung. Địa chỉ gốc là chỗ học sinh gõ, nên dẫn vào web học sinh;
+	// chỉ khi mở ngay trên máy chủ thì vào web giáo viên.
 	x.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		den := "/hoc-sinh"
 		switch v := m.CauHinh().Vai; {
 		case v == "" && taiCho(r):
-			http.Redirect(w, r, "/thiet-lap", http.StatusSeeOther)
-		case v == VaiTrungTam:
-			http.Redirect(w, r, "/giao-vien", http.StatusSeeOther)
+			den = "/thiet-lap"
 		case r.URL.Query().Get("ca") != "": // đường dẫn kèm mã ca đã phát từ bản trước
-			http.Redirect(w, r, "/hoc-sinh?ca="+urlMa(r.URL.Query().Get("ca")), http.StatusSeeOther)
-		default:
-			trangChu(w, r)
+			den += "?ca=" + urlMa(r.URL.Query().Get("ca"))
+		case v == VaiTrungTam || taiCho(r):
+			den = "/giao-vien"
 		}
+		http.Redirect(w, r, den, http.StatusSeeOther)
 	})
 	caiMay := trang("cai-may")
 	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/phieu": "phieu"} {

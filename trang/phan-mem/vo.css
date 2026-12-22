@@ -21,3 +21,14 @@ dialog .cot-nut .nut { justify-content: flex-start; text-align: left; min-height
 .ma-hang { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid #e3e8ed; }
 .ma-hang:last-of-type { border-bottom: 0; }
 .ma-hang b { font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+
+/* Hai web hai màu: giáo viên xanh mực, học sinh hồng mực in phiếu */
+[data-web=giao-vien] #dau { background: #0d2444; }
+[data-web=giao-vien] #the button { background: #27466f; color: #d5e2f3; }
+[data-web=giao-vien] #the button:hover { background: #345887; }
+[data-web=hoc-sinh] #dau { background: #7c2049; }
+[data-web=hoc-sinh] #the button { background: #a14570; color: #fbe6ef; }
+[data-web=hoc-sinh] #the button:hover { background: #b2567f; }
+#dau #the button[aria-selected=true] { background: var(--giay); color: var(--chi); }
+[data-web=giao-vien] #mo > .to { border-top-color: var(--but); }
+#mo .to > .nut { margin-top: 14px; }

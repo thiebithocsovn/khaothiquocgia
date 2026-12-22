@@ -1,19 +1,24 @@
-// Trang vỏ: giữ máy chủ, dựng các “máy” (mỗi máy một khung trang), và chỉ việc tiếp theo.
+// Trang vỏ của bản dùng thử. Có hai trang riêng: web giáo viên (quản trị, giáo viên, giám thị) và web học sinh.
+// Hai trang mở ở hai thẻ trình duyệt nhưng dùng chung một máy chủ: thẻ nào mở trước thì giữ máy chủ, thẻ kia gọi nhờ;
+// thẻ giữ máy chủ đóng lại thì thẻ còn lại tự chạy tiếp từ dữ liệu đã lưu.
 import { $, h, thay, mach, hop, lam } from './tinh/chung.js';
 
-const MAY = [
+const GV = document.documentElement.dataset.web === 'giao-vien';
+const MAY = GV ? [
   ['quan-tri', 'Quản trị', 'giao-vien', 'máy quản trị hệ thống'],
   ['giao-vien', 'Giáo viên', 'giao-vien', 'máy giáo viên'],
   ['giam-thi', 'Giám thị', 'giam-thi', 'máy giám thị'],
+] : [
   ['hoc-sinh-1', 'Học sinh 1', 'thi', 'máy học sinh 1'],
   ['hoc-sinh-2', 'Học sinh 2', 'thi', 'máy học sinh 2'],
 ];
+const MAY_HS = ['hoc-sinh-1', 'hoc-sinh-2'];
 const BAN = new URL(import.meta.url).search;
+const maTrenDuong = (new URLSearchParams(location.search).get('ca') || '').replace(/\D/g, '').slice(0, 6);
 const khung = {}, matMang = new Set();
-let may = '', luong = null, soGoi = 0, chet = '';
-const cho = new Map();
+let may = '', chet = '';
 
-// ---------- Mở máy chủ ----------
+// ---------- Mở máy chủ, hoặc nối vào máy chủ ở thẻ kia ----------
 
 const chuMo = (chu, tien) => { $('#mo-chu').textContent = chu; const t = $('#mo-tien'); if (tien == null) t.removeAttribute('value'); else t.value = tien; };
 function hong(tieuDe, ...con) {
@@ -24,15 +29,10 @@ function hong(tieuDe, ...con) {
 }
 const nutMoLai = () => h('button.nut.chinh', { onclick: () => location.reload() }, 'Mở lại trang');
 
-async function giuKhoa() { // hai thẻ cùng ghi một chỗ dữ liệu thì hỏng dữ liệu: chỉ cho một thẻ chạy
-  if (!navigator.locks) return true;
-  for (let i = 0; i < 15; i++) {
-    const duoc = await new Promise(r => navigator.locks.request('khaothi-web', { ifAvailable: true }, k => { r(!!k); return k ? new Promise(() => {}) : undefined; }));
-    if (duoc) return true;
-    await new Promise(r => setTimeout(r, 200));
-  }
-  return false;
-}
+const kenh = new BroadcastChannel('khaothi-web'), TOI = Math.random().toString(36).slice(2) + Date.now().toString(36);
+let luong = null, soGoi = 0, giuMay = false, daChay = false, nhaKhoa = null, khoaCho = null, coTheKia = null;
+let san = null; // xong khi đã có máy chủ để gọi, ở thẻ này hoặc thẻ kia
+const cho = new Map(), nhoThe = new Map();
 
 function moMayChu() {
   return new Promise((duoc, loi) => {
@@ -42,7 +42,7 @@ function moMayChu() {
       if (y.loai === 'tra') { cho.get(y.id)?.(y.k); cho.delete(y.id); }
       else if (y.loai === 'tai') chuMo(`Đang tải phần mềm: ${(y.nhan / 1048576).toFixed(1)}${y.tong ? ' trên ' + (y.tong / 1048576).toFixed(1) : ''} MB`, y.tong ? Math.min(1, y.nhan / y.tong) : null);
       else if (y.loai === 'chay') chuMo('Đang khởi động máy chủ…');
-      else if (y.loai === 'san-sang') duoc();
+      else if (y.loai === 'san-sang') { daChay = true; duoc(); }
       else if (y.loai === 'dia-loi') mach('Trình duyệt không ghi được dữ liệu, có thể máy đã đầy: ' + y.loi, true);
       else if (y.loai === 'hong') loi(new Error(y.loi));
       else if (y.loai === 'dung' && !chet) hong('Máy chủ đã dừng', h('p', 'Bài và đề đã lưu vẫn còn. Mở lại trang để chạy tiếp.'), nutMoLai());
@@ -50,7 +50,64 @@ function moMayChu() {
     luong.postMessage({ loai: 'mo', wasm: new URL('khaothi.wasm.gz' + BAN, location.href).href });
   });
 }
-const nhoMayChu = y => new Promise(r => { const id = ++soGoi; cho.set(id, r); luong.postMessage({ ...y, id }); });
+const goiLuong = y => new Promise(r => { const id = ++soGoi; cho.set(id, r); luong.postMessage({ ...y, id }); });
+async function nhoMayChu(y) {
+  await san;
+  if (giuMay) return goiLuong(y);
+  return new Promise((duoc, loi) => {
+    const id = ++soGoi;
+    nhoThe.set(id, { y, duoc, loi });
+    kenh.postMessage({ t: 'goi', tu: TOI, id, y });
+    setTimeout(() => { if (nhoThe.delete(id)) loi(new TypeError('mất mạng')); }, 12000);
+  });
+}
+kenh.onmessage = async ({ data: m }) => {
+  if (m.t === 'dung') { giuMay = false; daChay = false; luong?.terminate(); nhaKhoa?.(); if (!chet) hong('Dữ liệu vừa được thay ở thẻ kia', nutMoLai()); }
+  else if (m.t === 'ca-moi' && !GV) lamMoiHocSinh();
+  else if (m.t === 'hoi') { if (daChay) kenh.postMessage({ t: 'co', den: m.tu }); }
+  else if (m.t === 'goi') { if (daChay) { const k = await goiLuong(m.y); kenh.postMessage({ t: 'tra', den: m.tu, id: m.id, k }); } }
+  else if (m.den === TOI && m.t === 'co') coTheKia?.();
+  else if (m.den === TOI && m.t === 'tra') { nhoThe.get(m.id)?.duoc(m.k); nhoThe.delete(m.id); }
+};
+
+// Hai thẻ cùng ghi một chỗ dữ liệu thì hỏng dữ liệu, nên chỉ thẻ giữ khóa mới chạy máy chủ.
+function xinKhoa(them = {}) {
+  return new Promise(duoc => {
+    let co = false; // trang đã dừng (chet) thì nhả khóa ngay, để không chặn thẻ kia
+    navigator.locks.request('khaothi-web', them, () => { duoc(); if (chet) return null; co = true; return new Promise(r => { nhaKhoa = r; }); }) 
+      .catch(() => { if (co) matKhoa(); });
+  });
+}
+function matKhoa() {
+  if (chet) return;
+  giuMay = daChay = false; luong?.terminate();
+  hong('Phần mềm đang chạy ở thẻ khác', h('p', 'Thẻ kia vừa nhận chạy tiếp. Dữ liệu vẫn còn nguyên.'), nutMoLai());
+}
+async function noi() {
+  if (!navigator.locks) { giuMay = true; return moMayChu(); }
+  khoaCho = xinKhoa();
+  let xong;
+  const k = await new Promise(chon => {
+    coTheKia = () => chon('the-kia'); khoaCho.then(() => chon('khoa'));
+    const hoi = () => kenh.postMessage({ t: 'hoi', tu: TOI }), lap = setInterval(hoi, 250);
+    const lau = setTimeout(() => { // trình duyệt điện thoại có thể cho thẻ kia ngủ hẳn
+      chuMo(`Đang chờ ${GV ? 'web học sinh' : 'web giáo viên'} ở thẻ kia trả lời. Mở lại thẻ đó, hoặc chạy tiếp ở đây.`);
+      $('#mo .to').append(h('button.nut', { onclick: () => xinKhoa({ steal: true }).then(() => chon('khoa')) }, 'Chạy tiếp ở thẻ này'));
+    }, 9000);
+    xong = () => { clearInterval(lap); clearTimeout(lau); };
+    hoi();
+  });
+  xong();
+  if (k === 'khoa') { giuMay = true; return moMayChu(); }
+  khoaCho.then(() => { if (!chet) { san = tiepQuan(); san.catch(() => {}); } }); // thẻ kia đóng: chạy tiếp ở đây từ dữ liệu đã lưu
+}
+async function tiepQuan() {
+  giuMay = true;
+  const dangCho = [...nhoThe.values()]; nhoThe.clear();
+  try { await moMayChu(); } catch (e) { hong('Chưa chạy tiếp được', h('p.bao.loi', e.message), nutMoLai()); throw e; }
+  // Việc chỉ đọc thì gọi lại; việc có ghi thì báo mất mạng, để không làm hai lần.
+  for (const x of dangCho) x.y.pt === 'GET' ? goiLuong(x.y).then(x.duoc) : x.loi(new TypeError('mất mạng'));
+}
 
 // ---------- Cho các khung trang gọi ----------
 
@@ -94,7 +151,8 @@ async function api(m, duong, than) {
 
 function sang(id) {
   if (!khung[id]) {
-    const f = khung[id] = h('iframe', { name: id, title: MAY.find(x => x[0] === id)[1], src: `m/${MAY.find(x => x[0] === id)[2]}.html` + (id === 'giam-thi' && ca ? '?ca=' + ca.id : '') });
+    const q = id === 'giam-thi' ? ca?.id : GV ? '' : maTrenDuong;
+    const f = khung[id] = h('iframe', { name: id, title: MAY.find(x => x[0] === id)[1], src: `m/${MAY.find(x => x[0] === id)[2]}.html` + (q ? '?ca=' + q : '') });
     f.addEventListener('load', () => veViec());
     $('#may').append(f);
   }
@@ -130,28 +188,40 @@ const emCho = id => { // mỗi máy học sinh một em khác nhau
   return chua[id === 'hoc-sinh-2' && bai[0]?.sbd === chua[0]?.sbd ? 1 : 0] || chua[0];
 };
 const doiTen = id => MAY.find(x => x[0] === id)[3];
-const moCa = () => { const w = khung['giao-vien'].contentWindow; if (!w.location.hash.startsWith('#/thi/' + ca.id)) w.location.hash = '#/thi/' + ca.id; };
+const moCa = () => { const w = khung['giao-vien']?.contentWindow; if (w && !w.location.hash.startsWith('#/thi/' + ca.id)) w.location.hash = '#/thi/' + ca.id; };
+const moWebHocSinh = () => window.open('hoc-sinh.html' + (ca ? '?ca=' + ca.ca.ma : ''), 'web-hoc-sinh');
 
 // Trả về { chu, nut, viec } cho thẻ đang mở.
 function viecTiep() {
   if (may === 'quan-tri') return { chu: 'Quản trị hệ thống: duyệt trường và giáo viên, ra đề chung, theo dõi mọi trường. Đã có sẵn hai trường mẫu.' };
+  return GV ? viecGiaoVien() : viecHocSinh();
+}
+function viecGiaoVien() {
   if (ngoai) return { chu: 'Đăng nhập lại ở máy giáo viên để tiếp tục.', o: 'giao-vien' };
   const tt = ca?.ca.trang_thai;
   if (!ca) return { chu: vo.dangSoan ? 'Soạn xong thì bấm “Mở ca thi” để lấy mã cho học sinh. Muốn xem ngay thì dựng một ca mẫu.' : 'Chưa có ca thi. Dựng sẵn một ca mẫu 30 em, 10 câu Toán để chạy thử, hoặc bấm “Tạo ca thi” ở máy giáo viên để tự soạn.', nut: 'Dựng ca thi mẫu', viec: dungMau };
-  if (may.startsWith('hoc-sinh') && ['cho', 'dang_thi'].includes(tt) && trong('input[name=sbd]')) {
-    const e = emCho(may);
-    if (trong('input[name=sbd]').value && trong('input[name=lop]').value && trong('input[name=ma_ca]').value) return { chu: 'Đã điền đủ. Bấm “Vào phòng thi”.' };
-    if (e) return { chu: `Vào thi bằng em ${e.ho_ten}, số báo danh ${e.sbd}, lớp ${e.lop}, mã ca ${ca.ca.ma}.`, nut: 'Điền giúp', viec: () => { dien('input[name=sbd]', e.sbd); dien('input[name=lop]', e.lop); dien('input[name=ma_ca]', ca.ca.ma); } };
-  }
   const nop = ca.ca.da_nop, vao = ca.ca.da_vao, lam = chiTiet?.con_dang_lam;
   const oGiaoVien = (chu, xong) => may === 'giao-vien' ? { chu: xong || chu, ...(!khung['giao-vien'].contentWindow?.location.hash.startsWith('#/thi/' + ca.id) && { nut: 'Mở ca thi này', viec: moCa }) } : { chu, o: 'giao-vien', truoc: moCa };
-  if (tt === 'cho') return !vao ? { chu: 'Cho một học sinh vào phòng thi trước.', o: 'hoc-sinh-1' } : oGiaoVien(`Đã có ${vao} em vào phòng. Bắt đầu tính giờ ở máy giáo viên.`, `Đã có ${vao} em vào phòng. Bấm “Bắt đầu tính giờ”.`);
+  if (tt === 'cho') return !vao ? { chu: 'Mở web học sinh và cho một em vào phòng thi.', nut: 'Mở web học sinh', viec: moWebHocSinh } : oGiaoVien(`Đã có ${vao} em vào phòng. Bắt đầu tính giờ ở máy giáo viên.`, `Đã có ${vao} em vào phòng. Bấm “Bắt đầu tính giờ”.`);
   if (tt === 'dang_thi') {
-    if (lam || !nop) return may.startsWith('hoc-sinh') ? { chu: 'Làm bài rồi bấm “Nộp bài”. Mở máy giám thị để xem tiến độ.', mang: true } : { chu: 'Đang thi. Làm bài ở máy học sinh.', o: 'hoc-sinh-1' };
+    if (lam || !nop) return may === 'giam-thi' ? { chu: 'Đang thi. Học sinh làm bài ở web học sinh.', nut: 'Mở web học sinh', viec: moWebHocSinh } : { chu: 'Đang thi. Xem tiến độ từng em ở máy giám thị.', o: 'giam-thi' };
     return oGiaoVien(`${nop} em đã nộp bài. Kết thúc ca thi ở máy giáo viên.`, `${nop} em đã nộp bài. Bấm “Kết thúc ca thi”.`);
   }
   if (tt === 'ket_thuc') return oGiaoVien('Chấm bài ở máy giáo viên.', 'Bấm “Chấm bài”.');
   return may === 'giao-vien' ? { chu: 'Đã chấm xong. Điểm nằm ở bước Kết quả.', nut: 'Dựng ca mẫu khác', viec: dungMau } : { chu: 'Đã chấm xong. Xem điểm ở máy giáo viên.', o: 'giao-vien', truoc: moCa };
+}
+function viecHocSinh() {
+  const tt = ca?.ca.trang_thai;
+  if (!ca) return { chu: 'Chưa có ca thi nào đang mở. Dựng sẵn một ca mẫu 10 câu Toán để làm thử.', nut: 'Dựng ca thi mẫu', viec: dungMau };
+  if (['cho', 'dang_thi'].includes(tt) && trong('input[name=sbd]')) {
+    const e = emCho(may);
+    if (trong('input[name=sbd]').value && trong('input[name=lop]').value && trong('input[name=ma_ca]').value) return { chu: 'Đã điền đủ. Bấm “Vào phòng thi”.' };
+    if (e) return { chu: `Vào thi bằng em ${e.ho_ten}, số báo danh ${e.sbd}, lớp ${e.lop}, mã ca ${ca.ca.ma}.`, nut: 'Điền giúp', viec: () => { dien('input[name=sbd]', e.sbd); dien('input[name=lop]', e.lop); dien('input[name=ma_ca]', ca.ca.ma); } };
+  }
+  if (tt === 'cho') return { chu: 'Đã vào phòng. Đề mở khi giáo viên bấm bắt đầu ở web giáo viên. Làm thử một mình thì bắt đầu luôn.', nut: 'Bắt đầu luôn', viec: () => api('giao-vien', `/api/ca/${ca.id}/lenh`, { lenh: 'mo_de' }).then(xem) };
+  if (tt === 'dang_thi' && !trong('#de') && trong('.the-em')) return { chu: 'Đã nộp bài. Giáo viên kết thúc ca thi và chấm ở web giáo viên.' };
+  if (tt === 'dang_thi') return { chu: 'Làm bài rồi bấm “Nộp bài”.', mang: true };
+  return { chu: 'Ca thi đã kết thúc. Điểm nằm ở web giáo viên.', nut: 'Dựng ca mẫu khác', viec: dungMau };
 }
 
 let chuKy = '';
@@ -178,10 +248,13 @@ async function dungMau() {
   $('#viec span').textContent = 'Đang soạn đề, trộn 4 mã đề và mở ca thi…';
   const k = await api('giao-vien', '/api/tt/mau', { so_em: 30 });
   const m = await api('giao-vien', `/api/tt/ky/${k.id}/mo-ca`, {});
-  for (const x of ['hoc-sinh-1', 'hoc-sinh-2']) { if (khung[x]) { khung[x].remove(); delete khung[x]; } localStorage.removeItem(`ktqg.${x}.bai`); }
   mach(`Đã mở ca thi mẫu, mã ${m.ma}`);
-  await xem(); moCa();
-  sang('hoc-sinh-1');
+  await xem();
+  if (GV) { kenh.postMessage({ t: 'ca-moi' }); sang('giao-vien'); moCa(); } else lamMoiHocSinh();
+}
+function lamMoiHocSinh() { // ca mới: hai máy học sinh về trang vào thi
+  for (const x of MAY_HS) { khung[x]?.remove(); delete khung[x]; localStorage.removeItem(`ktqg.${x}.bai`); }
+  sang(may); xem();
 }
 
 // ---------- Hộp “Thêm” ----------
@@ -190,8 +263,8 @@ const viecThem = (chu, viec) => h('button.nut', { type: 'button', onclick: ev =>
 function moThem() {
   hop({ ten: 'Thêm', nut: null, huy: 'Đóng', noiDung: [
     h('div.cot-nut', viecThem('Xem mã ca và số báo danh', xemMa), viecThem('Dựng thêm một ca thi mẫu', () => lam(null, dungMau)),
-      viecThem('Tải bản sao toàn bộ dữ liệu', () => lam(null, saoLuu)), viecThem('Nạp lại từ bản sao', phucHoi),
-      viecThem('Xóa hết, làm lại từ đầu', xoaHet), viecThem('Về trang chủ', () => { location.href = '../'; })),
+      GV && [viecThem('Mở web học sinh', moWebHocSinh), viecThem('Tải bản sao toàn bộ dữ liệu', () => lam(null, saoLuu)), viecThem('Nạp lại từ bản sao', phucHoi), viecThem('Xóa hết, làm lại từ đầu', xoaHet)],
+      viecThem(GV ? 'Thoát bản dùng thử' : 'Thoát, về trang vào thi', () => { location.href = GV ? '../giao-vien/' : '../hoc-sinh/'; })),
     h('p.mo', 'Dữ liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu duyệt web là mất, nên với đề thật hãy tải bản sao và cất giữ.'),
   ] });
 }
@@ -241,11 +314,12 @@ function phucHoi() {
   } });
   i.click();
 }
-async function xoaKho() {
-  chet = 'xoa'; luong.terminate();
+async function xoaKho() { // dừng máy chủ ở cả hai thẻ rồi mới xóa
+  chet = 'xoa'; kenh.postMessage({ t: 'dung' });
+  if (giuMay) luong.terminate(); else await Promise.race([khoaCho, new Promise(r => setTimeout(r, 3000))]);
   await new Promise((d, l) => { const r = indexedDB.deleteDatabase(TEN_KHO); r.onsuccess = d; r.onerror = () => l(new Error('Trình duyệt chưa xóa được dữ liệu. Đóng các thẻ khác rồi thử lại.')); });
   for (const f of Object.values(khung)) f.remove(); // trang học sinh còn sống sẽ ghi lại bài vào máy
-  for (const k of Object.keys(localStorage)) if (MAY.some(([id]) => k.startsWith(`ktqg.${id}.`))) localStorage.removeItem(k); // không đụng bài thi thật ở trang học sinh
+  for (const k of Object.keys(localStorage)) if ([...MAY.map(x => x[0]), ...MAY_HS].some(id => k.startsWith(`ktqg.${id}.`))) localStorage.removeItem(k); // không đụng bài thi thật ở trang học sinh
 }
 function xoaHet() {
   hop({ ten: 'Xóa hết dữ liệu?', nut: 'Xóa hết', noiDung: [h('p.bao.loi', 'Mọi kỳ thi, đề, bài làm và điểm trên trang này sẽ bị xóa khỏi trình duyệt, không lấy lại được.')], luu: async () => { await xoaKho(); location.reload(); } });
@@ -256,18 +330,15 @@ function xoaHet() {
 const moCaKhiSan = () => khung['giao-vien'].addEventListener('load', () => { if (ca) moCa(); }, { once: true });
 async function batDau() {
   if (!window.Worker || !window.WebAssembly || !window.indexedDB || !window.DecompressionStream) return hong('Trình duyệt này chưa chạy được', h('p', 'Mở trang bằng Chrome, Edge, Firefox hoặc Safari bản mới. Nếu bạn mở từ Zalo hay Facebook, chọn “Mở bằng trình duyệt”.'));
-  if (!await giuKhoa()) return hong('Phần mềm đang mở ở thẻ khác', h('p', 'Mỗi lúc chỉ chạy được ở một thẻ, để hai thẻ không ghi đè dữ liệu của nhau. Dùng thẻ đang mở, hoặc đóng thẻ đó rồi mở lại trang này.'), nutMoLai());
-  try { await moMayChu(); }
+  try { san = noi(); await san; }
   catch (e) { console.error(e); luong?.terminate(); return hong('Chưa mở được phần mềm', h('p.bao.loi', e.message), h('p', 'Kiểm tra mạng rồi mở lại trang. Nếu đang dùng chế độ ẩn danh, thử mở ở cửa sổ thường.'), nutMoLai()); }
   navigator.storage?.persist?.().catch(() => {});
   $('#mo').hidden = true; $('#dau').hidden = false; $('#may').hidden = false;
   thay($('#the'), MAY.map(([id, ten]) => h('button', { type: 'button', role: 'tab', 'data-m': id, onclick: () => sang(id) }, ten)));
   $('#them').onclick = moThem;
   await xem();
-  sang('giao-vien');
-  if (ca) moCaKhiSan();
-  for (const id of ['hoc-sinh-1', 'hoc-sinh-2']) if (localStorage.getItem(`ktqg.${id}.bai`)) { sang(id); sang('giao-vien'); } // đang thi dở thì máy học sinh chạy tiếp ngay
-  if (location.hash === '#hoc-sinh') sang('hoc-sinh-1'); else if (location.hash === '#quan-tri') sang('quan-tri');
+  if (GV) { sang('giao-vien'); if (ca) moCaKhiSan(); if (location.hash === '#quan-tri') sang('quan-tri'); }
+  else { sang('hoc-sinh-1'); if (localStorage.getItem('ktqg.hoc-sinh-2.bai')) { sang('hoc-sinh-2'); sang('hoc-sinh-1'); } } // đang thi dở thì cả hai máy chạy tiếp ngay
   setInterval(() => { if (!document.hidden && !chet) xem(); }, 3000);
   setInterval(veViec, 500);
 }

@@ -52,13 +52,13 @@ export async function veMayChu(khung, lap) {
   function veTrangChu() {
     if (d.vai === 'trung_tam') return null;
     const t = d.trang_chu;
-    const sua = () => hop({ ten: 'Trang chủ', nut: 'Lưu', noiDung: [
+    const sua = () => hop({ ten: 'Tên và thông báo', nut: 'Lưu', noiDung: [
       h('label.o', d.nhieu_truong ? 'Tên hệ thống' : 'Tên trường', h('input', { name: 'ten_truong', maxlength: 80, value: t.ten_truong })),
       h('label.o', 'Thông báo', h('textarea', { name: 'thong_bao', rows: 5, maxlength: 1000, value: t.thong_bao }), h('small', 'Lịch thi, những thứ cần mang theo. Học sinh và giáo viên đều thấy. Để trống thì không hiện.')),
       h('label.o', 'Hỗ trợ', h('input', { name: 'ho_tro', maxlength: 100, value: t.ho_tro }), h('small', 'Người cần gọi khi gặp trục trặc, ví dụ: thầy Nam, phòng máy 1, 0900 000 000'))],
-      luu: async f => { await api('/api/qt/lenh', { lenh: 'trang_chu', ten_truong: f.ten_truong.value, thong_bao: f.thong_bao.value, ho_tro: f.ho_tro.value }); mach('Đã lưu trang chủ'); setTimeout(tai, 50); } });
-    return h('section.to.xep', h('h2', 'Trang chủ'), h('dl.cap', h('dt', d.nhieu_truong ? 'Tên hệ thống' : 'Tên trường'), h('dd', t.ten_truong || 'Chưa đặt'), h('dt', 'Thông báo'), h('dd', { style: 'white-space:pre-line;overflow-wrap:anywhere' }, t.thong_bao || 'Không có'), h('dt', 'Hỗ trợ'), h('dd', t.ho_tro || 'Chưa đặt')),
-      h('div.hang', h('button.nut', { onclick: sua }, 'Sửa trang chủ'), !WEB && h('a.nut', { href: '/', target: '_blank' }, 'Xem trang chủ')));
+      luu: async f => { await api('/api/qt/lenh', { lenh: 'trang_chu', ten_truong: f.ten_truong.value, thong_bao: f.thong_bao.value, ho_tro: f.ho_tro.value }); mach('Đã lưu'); setTimeout(tai, 50); } });
+    return h('section.to.xep', h('h2', 'Tên và thông báo'), h('dl.cap', h('dt', d.nhieu_truong ? 'Tên hệ thống' : 'Tên trường'), h('dd', t.ten_truong || 'Chưa đặt'), h('dt', 'Thông báo'), h('dd', { style: 'white-space:pre-line;overflow-wrap:anywhere' }, t.thong_bao || 'Không có'), h('dt', 'Hỗ trợ'), h('dd', t.ho_tro || 'Chưa đặt')),
+      h('div.hang', h('button.nut', { onclick: sua }, 'Sửa tên và thông báo')));
   }
   function veDuPhong() {
     const b = d.dong_bo;

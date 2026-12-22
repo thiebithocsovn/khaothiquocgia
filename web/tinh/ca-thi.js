@@ -38,7 +38,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
     if (['ket_thuc', 'da_cham'].includes(d.trang_thai)) return null;
     const dc = [d.dia_chi[0]?.replace(/^http:\/\//, ''), d.dia_chi_ngoai].filter(Boolean), link = d.link;
     return h('section.to.xep.the-ca', h('h2', 'Mã ca thi'), h('div.ma-to', { 'aria-label': d.ma.split('').join(' ') }, d.ma.split('').map(x => h('span', { 'aria-hidden': 'true' }, x))),
-      WEB ? h('p', 'Học sinh mở thẻ “Học sinh” ở đầu trang, nhập số báo danh, lớp và mã này.')
+      WEB ? [h('p', 'Học sinh vào ở web học sinh, một trang riêng. Mở trang đó trong cùng trình duyệt này để làm thử.'), h('div', h('a.nut.gon.chinh', { href: WEB.webHocSinh(d.ma), target: 'web-hoc-sinh' }, 'Mở web học sinh'))]
         : link ? [h('p', 'Gửi link này cho học sinh. Máy các em chỉ cần trình duyệt, không cài gì.'), h('div.link-thi', link), h('div.hang', h('button.nut.gon.chinh', { onclick: () => chep(link) }, 'Chép link'), h('a.nut.gon', { href: link, target: '_blank' }, 'Mở thử'))]
         : !dc.length && h('p.bao.loi', 'Máy chủ chưa nối mạng, nên máy học sinh chưa vào được.'),
       !WEB && dc.length > 0 && h('p.nho', link ? 'Hoặc gõ thẳng địa chỉ ' : 'Học sinh mở ', dc.map((x, i) => [i > 0 && ' hoặc ', h('b.dc', x)]), ', nhập số báo danh, lớp và mã ca thi.'),

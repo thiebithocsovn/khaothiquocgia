@@ -454,7 +454,7 @@ func TestHocSinhVaoThangKhongCaiGi(t *testing.T) {
 	hs := func(pt, duong string, than any) *httptest.ResponseRecorder {
 		return x.goiTu("192.168.1.50", "192.168.1.10", pt, duong, nil, than)
 	}
-	for _, d := range []string{"/", "/hoc-sinh", "/tinh/thi.js", "/api/trang-chu", "/api/ts/ca?ma=" + ma} {
+	for _, d := range []string{"/hoc-sinh", "/tinh/thi.js", "/api/trang-chu", "/api/ts/ca?ma=" + ma} {
 		if w := hs("GET", d, nil); w.Code != 200 {
 			t.Errorf("học sinh không mở được %s: %d", d, w.Code)
 		}

@@ -1,0 +1,43 @@
+/* Màu và khung chung của web giáo viên (đăng nhập, khu làm việc, giám sát, thiết lập): mực xanh của bút chấm bài.
+   Web học sinh dùng mực hồng của phiếu trả lời, ở cong.css và thi.css; hai bên không dùng chung khung nào. */
+:root { --muc: #1d4f91; --muc-nhat: #e6eef8; --muc-ke: #b5cbe6; --ban: #eef2f7; --khung: #14335c; --khung-nhat: #a9c1e0; --nhac: #ffc861; }
+.to { border-radius: 8px; }
+.dau { background: var(--khung); color: #fff; border-bottom: 0; }
+.dau .mo { color: var(--khung-nhat); }
+.dau select { color: var(--chi); }
+.giua { background: linear-gradient(var(--khung) 0 210px, transparent 210px); }
+.giua > .to { border: 0; border-top: 0; box-shadow: 0 6px 28px rgb(20 40 75 / .16); }
+
+/* Đăng nhập và đăng ký */
+.vao-gv { min-height: 100vh; min-height: 100dvh; display: grid; grid-template: 'ten form' auto 'tin form' 1fr / minmax(290px, 5fr) 8fr; background: var(--giay); }
+.vao-gv > header, .vao-gv > aside { background: var(--khung); color: #fff; padding: 40px clamp(24px, 4vw, 56px); }
+.vao-gv > header { grid-area: ten; display: flex; align-items: center; gap: 15px; }
+.vao-gv > header i { flex: none; width: 52px; height: 52px; background: url(bieu-tuong-gv.svg) center / contain; border-radius: 10px; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .35); }
+.vao-gv > header > span { display: grid; min-width: 0; line-height: 1.3; }
+.vao-gv > header b { font-size: 22px; text-wrap: balance; overflow-wrap: anywhere; }
+.vao-gv > header span span { color: var(--khung-nhat); font-size: 16px; }
+.vao-gv > aside { grid-area: tin; display: flex; flex-direction: column; gap: 26px; padding-top: 0; }
+.vao-gv > aside h2 { margin-bottom: 7px; }
+.vao-gv > aside ul { padding-left: 19px; display: grid; gap: 8px; }
+.vao-gv > aside li, .vao-gv > aside p { color: #dfe9f6; text-wrap: pretty; }
+.vao-gv > aside > p:last-child { margin-top: auto; }
+.vao-gv > aside a { color: #fff; }
+.vao-gv > main { grid-area: form; display: grid; justify-items: center; align-content: center; padding: 44px clamp(20px, 5vw, 72px); }
+.vao-gv > main > div { width: min(430px, 100%); }
+.vao-gv h1 { font-size: 25px; }
+.vao-gv form.xep > * + * { margin-top: 16px; }
+.bat-buoc::after { content: ' *'; color: var(--loi); }
+.nut.lon { width: 100%; min-height: 50px; font-size: 16px; }
+.chu-bao { white-space: pre-line; overflow-wrap: anywhere; }
+.hai-nut { display: grid; gap: 10px; }
+.hoac { display: flex; align-items: center; gap: 14px; color: var(--chi-nhat); }
+.hoac::before, .hoac::after { content: ''; flex: 1; border-top: 1px solid var(--ke); }
+@media (max-width: 860px) {
+  .vao-gv { grid-template: 'ten' auto 'form' auto 'tin' 1fr / minmax(0, 1fr); }
+  .vao-gv > header { padding: 18px 20px; }
+  .vao-gv > header i { width: 42px; height: 42px; }
+  .vao-gv > header b { font-size: 18px; }
+  .vao-gv > header span span { font-size: 14px; }
+  .vao-gv > main { padding: 26px 20px 32px; }
+  .vao-gv > aside { padding: 24px 20px 28px; }
+}
