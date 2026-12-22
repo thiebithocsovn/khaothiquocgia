@@ -22,13 +22,14 @@ import (
 )
 
 const (
-	thuMuc  = "/du-lieu"
-	tepPhu  = thuMuc + "/ban-web.json"
-	matKhau = "lamthu2026" // hiện sẵn trên trang đăng nhập: dữ liệu chỉ có trong trình duyệt của chính người dùng
+	thuMuc   = "/du-lieu"
+	tepPhu   = thuMuc + "/ban-web.json"
+	dangNhap = "quantri"
+	matKhau  = "lamthu2026" // hiện sẵn trên trang đăng nhập: dữ liệu chỉ có trong trình duyệt của chính người dùng
 )
 
 // Mỗi “máy” trên trang có địa chỉ và cookie riêng, như những máy tính khác nhau trong trường.
-var diaChi = map[string]string{"trung-tam": "127.0.0.1", "truong": "127.0.0.1", "giam-thi": "192.168.1.20", "hoc-sinh-1": "192.168.1.101", "hoc-sinh-2": "192.168.1.102"}
+var diaChi = map[string]string{"giao-vien": "127.0.0.1", "giam-thi": "192.168.1.20", "hoc-sinh-1": "192.168.1.101", "hoc-sinh-2": "192.168.1.102"}
 
 type cau struct {
 	h      http.Handler
@@ -100,10 +101,10 @@ func (c *cau) json(tuMay, duong string, v any) *traLoi {
 
 func (c *cau) daVao(tuMay string) bool {
 	var k struct {
-		QuanTri bool `json:"quan_tri"`
+		DangNhap bool `json:"dang_nhap"`
 	}
 	json.Unmarshal(c.goi(tuMay, "GET", "/api/toi", nil, nil).b.Bytes(), &k)
-	return k.QuanTri
+	return k.DangNhap
 }
 
 func main() {
@@ -119,14 +120,14 @@ func main() {
 		json.Unmarshal(b, &c.cookie)
 	}
 	if m.CauHinh().Vai == "" {
-		if t := c.json("trung-tam", "/api/thiet-lap", map[string]string{"vai": maychu.VaiTatCa, "mat_khau": matKhau}); t.ma != 200 {
+		if t := c.json("giao-vien", "/api/thiet-lap", map[string]string{"vai": maychu.VaiTatCa, "ho_ten": "Quản trị", "dang_nhap": dangNhap, "mat_khau": matKhau}); t.ma != 200 {
 			bao.Invoke(t.b.String())
 			return
 		}
 	}
-	for _, t := range []string{"trung-tam", "truong"} {
+	for _, t := range []string{"giao-vien", "giam-thi"} {
 		if !c.daVao(t) { // đã đổi mật khẩu thì lệnh này không vào được, trang sẽ hỏi mật khẩu
-			c.json(t, "/api/qt/dang-nhap", map[string]string{"mat_khau": matKhau})
+			c.json(t, "/api/gv/dang-nhap", map[string]string{"dang_nhap": dangNhap, "mat_khau": matKhau})
 		}
 	}
 	bao.Invoke(js.Null(), js.FuncOf(func(_ js.Value, a []js.Value) any {

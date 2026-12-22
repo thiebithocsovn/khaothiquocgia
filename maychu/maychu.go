@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -17,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/thiebithocsovn/khaothiquocgia/matma"
@@ -42,15 +42,28 @@ type MayKhac struct {
 
 type CauHinh struct {
 	Vai        string   `json:"vai"`
-	MatKhau    string   `json:"mat_khau"`
-	BiMat      []byte   `json:"bi_mat"` // ký cookie và sinh mã phòng
+	MatKhau    string   `json:"mat_khau,omitempty"` // bản cũ chỉ có một mật khẩu quản trị; chuyển thành tài khoản khi mở
+	BiMat      []byte   `json:"bi_mat"`             // ký cookie và sinh mã phòng
 	NhiemKy    int64    `json:"nhiem_ky"`
-	CaDangMo   string   `json:"ca_dang_mo"`
 	ChoHTTP    bool     `json:"cho_http"`
 	MayChinh   *MayKhac `json:"may_chinh,omitempty"`    // trên máy dự phòng
 	MayDuPhong *MayKhac `json:"may_du_phong,omitempty"` // trên máy chính
 	BiThayThe  bool     `json:"bi_thay_the,omitempty"`
 	DaXoa      []string `json:"da_xoa,omitempty"`
+
+	// Hai phần dưới luôn được thay cả cụm, không sửa tại chỗ, vì nơi khác có thể đang đọc bản cũ.
+	TaiKhoan []TaiKhoan       `json:"tai_khoan,omitempty"`
+	Ca       map[string]TheCa `json:"ca,omitempty"`
+	MaDangKy string           `json:"ma_dang_ky,omitempty"` // giáo viên có mã này thì đăng ký xong dùng được ngay
+}
+
+// TheCa là phần quản lý của một ca thi: mã để học sinh vào, ai làm chủ, và các mã mở nếu đề soạn ngay trên máy này.
+type TheCa struct {
+	Ma         string `json:"ma"`
+	Chu        string `json:"chu,omitempty"`
+	CanMaRieng bool   `json:"can_ma_rieng,omitempty"`
+	MoDe       string `json:"mo_de,omitempty"`
+	DapAn      string `json:"dap_an,omitempty"`
 }
 
 type MayChu struct {
@@ -76,6 +89,9 @@ type MayChu struct {
 	dongBo      trangThaiDongBo
 	duPhongThay time.Time // lần cuối máy dự phòng liên lạc
 	duPhongRev  map[string]int64
+	bamCho      chan struct{} // giới hạn số lần băm mật khẩu cùng lúc
+	tinh        khoTinh
+	nhip        atomic.Int64
 	dung        context.CancelFunc
 	nen         sync.WaitGroup
 }
@@ -91,7 +107,8 @@ func Mo(thuMuc string) (*MayChu, error) {
 	if err := os.MkdirAll(filepath.Join(thuMuc, "ca"), 0o700); err != nil {
 		return nil, err
 	}
-	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}}
+	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}, bamCho: make(chan struct{}, 2)}
+	m.nhip.Store(nhipItNhat)
 	if b, err := os.ReadFile(m.tep("cau-hinh.json")); err == nil {
 		if err := json.Unmarshal(b, &m.ch); err != nil {
 			return nil, fmt.Errorf("file cấu hình hỏng: %w", err)
@@ -102,6 +119,9 @@ func Mo(thuMuc string) (*MayChu, error) {
 	if len(m.ch.BiMat) == 0 {
 		m.ch.BiMat = matma.NgauNhien(32)
 		m.ch.NhiemKy = 1
+	}
+	if m.ch.MatKhau != "" && len(m.ch.TaiKhoan) == 0 {
+		m.ch.TaiKhoan, m.ch.MatKhau = []TaiKhoan{{ID: "qt", Ten: "Quản trị", DangNhap: "quantri", MatKhau: m.ch.MatKhau, Vai: QuanTri, TrangThai: HoatDong, TaoLuc: time.Now().UnixMilli()}}, ""
 	}
 	if err := m.moCA(); err != nil {
 		return nil, err
@@ -221,17 +241,17 @@ func (m *MayChu) khoiDongVai() error {
 			continue
 		}
 		m.ca[ky] = c
+		c.DatNhip(m.nhip.Load())
+		if t := m.ch.Ca[ky]; t.Ma == "" { // ca nạp từ bản cũ: chưa có mã vào thi, các mã mở nằm bên phần soạn đề
+			if m.tt != nil {
+				if ma, err := m.tt.Ma(ky); err == nil {
+					t.MoDe, t.DapAn = ma.MoDe, ma.DapAn
+				}
+			}
+			m.datTheCa(ky, t)
+		}
 	}
 	return nil
-}
-
-func (m *MayChu) caMo() *truong.Ca {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	if !m.laTruong() || m.ch.BiThayThe {
-		return nil
-	}
-	return m.ca[m.ch.CaDangMo]
 }
 
 func (m *MayChu) CauHinh() CauHinh {
@@ -359,19 +379,13 @@ func taiCho(r *http.Request) bool {
 func (m *MayChu) Handler() http.Handler {
 	x := http.NewServeMux()
 	m.duongHocSinh(x)
+	m.duongTaiKhoan(x)
 	m.duongQuanLy(x)
+	m.duongCaThi(x)
 	m.duongDuPhong(x)
 	m.duongTrungTam(x)
 
-	tinh, _ := fs.Sub(web.Tep, "tinh")
-	phucVu := http.StripPrefix("/tinh/", http.FileServerFS(tinh))
-	x.HandleFunc("GET /tinh/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache")
-		if strings.HasPrefix(r.URL.Path, "/tinh/thu-vien/") || strings.HasPrefix(r.URL.Path, "/tinh/chu/") {
-			w.Header().Set("Cache-Control", "max-age=86400")
-		}
-		phucVu.ServeHTTP(w, r)
-	})
+	x.HandleFunc("GET /tinh/", m.tinh.phucVu)
 	trang := func(ten string) http.HandlerFunc {
 		b, err := web.Tep.ReadFile("trang/" + ten + ".html")
 		if err != nil {
@@ -383,23 +397,25 @@ func (m *MayChu) Handler() http.Handler {
 			w.Write(b)
 		}
 	}
-	thi, giamThi, quanTri, tt, thietLap, phieu, caiMay := trang("thi"), trang("giam-thi"), trang("quan-tri"), trang("trung-tam"), trang("thiet-lap"), trang("phieu"), trang("cai-may")
+	thi := trang("thi")
 	x.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		switch v := m.CauHinh().Vai; {
 		case v == "" && taiCho(r):
 			http.Redirect(w, r, "/thiet-lap", http.StatusSeeOther)
 		case v == VaiTrungTam:
-			http.Redirect(w, r, "/trung-tam", http.StatusSeeOther)
+			http.Redirect(w, r, "/giao-vien", http.StatusSeeOther)
 		default:
 			thi(w, r)
 		}
 	})
-	x.HandleFunc("GET /giam-thi", giamThi)
-	x.HandleFunc("GET /quan-tri", quanTri)
-	x.HandleFunc("GET /trung-tam", tt)
-	x.HandleFunc("GET /thiet-lap", thietLap)
-	x.HandleFunc("GET /phieu", phieu)
+	caiMay := trang("cai-may")
+	for d, t := range map[string]string{"/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/phieu": "phieu"} {
+		x.HandleFunc("GET "+d, trang(t))
+	}
 	x.HandleFunc("GET /cai-may", caiMay)
+	for _, d := range []string{"/quan-tri", "/trung-tam"} { // địa chỉ của bản trước
+		x.HandleFunc("GET "+d, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/giao-vien", http.StatusSeeOther) })
+	}
 	x.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/tinh/bieu-tuong.svg", http.StatusMovedPermanently)
 	})
@@ -517,6 +533,7 @@ func (m *MayChu) vongNen(nc context.Context) {
 	defer t.Stop()
 	for i := 0; ; i++ {
 		ch := m.CauHinh()
+		m.chinhNhip()
 		if ch.Vai == VaiDuPhong && ch.MayChinh != nil {
 			m.chepTuMayChinh(nc)
 		}
@@ -537,6 +554,29 @@ func (m *MayChu) vongNen(nc context.Context) {
 			return
 		case <-t.C:
 		}
+	}
+}
+
+const (
+	nhipItNhat   = 5_000
+	nhipNhieuLam = 15_000
+)
+
+// chinhNhip giãn nhịp báo có mặt khi đông em, để tổng số lượt gọi mỗi giây không tăng mãi theo số em.
+// Câu vừa sửa vẫn được máy học sinh gửi ngay sau vài giây, không chờ nhịp này.
+func (m *MayChu) chinhNhip() {
+	n := 0
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, c := range m.ca {
+		if tt, _ := c.TrangThai(); tt == truong.Cho || tt == truong.DangThi {
+			n += c.SoPhien()
+		}
+	}
+	ms := min(nhipNhieuLam, max(nhipItNhat, int64(n)*5)) // khoảng 200 lượt mỗi giây
+	m.nhip.Store(ms)
+	for _, c := range m.ca {
+		c.DatNhip(ms)
 	}
 }
 

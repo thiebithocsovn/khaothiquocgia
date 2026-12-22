@@ -11,7 +11,7 @@ export function h(the, tt, ...con) {
   const [ten, ...lop] = the.split('.');
   const e = document.createElement(ten || 'div');
   if (lop.length) e.className = lop.join(' ');
-  if (tt && (typeof tt !== 'object' || tt instanceof Node || Array.isArray(tt))) { con.unshift(tt); tt = null; }
+  if (tt === 0 || tt && (typeof tt !== 'object' || tt instanceof Node || Array.isArray(tt))) { con.unshift(tt); tt = null; }
   for (const [k, v] of Object.entries(tt || {})) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
@@ -45,6 +45,7 @@ export function mach(chu, loi) {
   if (!g) document.body.append(g = h('div', { id: 'mach', role: 'status' }));
   const e = h(loi ? 'div.loi' : 'div', chu);
   g.append(e);
+  while (g.children.length > 2) g.firstChild.remove();
   setTimeout(() => e.remove(), loi ? 7000 : 3500);
 }
 
@@ -103,6 +104,9 @@ export function deCau(c, truoc) {
   ];
 }
 export const phuongAn = p => [h('span', { html: p.nd }), anh(p.anh, 'Hình của phương án')];
+
+// Hai lối vào: học sinh và giáo viên.
+export const chonVai = v => h('nav.chon-vai', { 'aria-label': 'Bạn là' }, [['hoc-sinh', '/', 'Học sinh'], ['giao-vien', '/giao-vien', 'Giáo viên']].map(([k, d, t]) => h('a', { href: d, 'aria-current': k === v && 'page' }, t)));
 
 export function khongMatKhi(ham, ms) { // lặp lại, không chồng nhau, dừng khi trang bị ẩn
   let chay = true;

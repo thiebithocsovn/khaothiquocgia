@@ -21,6 +21,11 @@ type bo struct {
 	f   string
 }
 
+// DangNhap vào thi ở ca có đòi mã riêng.
+func (c *Ca) DangNhap(sbd, maRieng, may, ip string) (*KetQuaDangNhap, error) {
+	return c.Vao(VaoThi{SBD: sbd, MaRieng: maRieng, May: may, IP: ip, CanMaRieng: true})
+}
+
 func (b *bo) dongHo() int64 { return b.gio }
 
 func dungCa(t *testing.T, soEm int) *bo {
@@ -29,7 +34,7 @@ func dungCa(t *testing.T, soEm int) *bo {
 	b.ma = goi.Ma{Nap: matma.TaoMa(), MoDe: matma.TaoMa(), DapAn: matma.TaoMa()}
 	var ts []ThiSinh
 	for i := 1; i <= soEm; i++ {
-		ts = append(ts, ThiSinh{SBD: fmt.Sprintf("%03d", i), HoTen: fmt.Sprintf("Em %d", i), Phong: fmt.Sprintf("P%d", (i-1)/20+1), MaDe: "101", MaRieng: "123456", Anh: []byte{1}})
+		ts = append(ts, ThiSinh{SBD: fmt.Sprintf("%03d", i), HoTen: fmt.Sprintf("Em %d", i), Phong: fmt.Sprintf("P%d", (i-1)/20+1), MaDe: "101", MaRieng: "123456", Lop: fmt.Sprintf("9 a%d", (i-1)/20+1), Anh: []byte{1}})
 	}
 	var cau []CauThi
 	da := DapAnDe{MaDe: "101"}
@@ -449,5 +454,74 @@ func TestNhieuEmCungLuc(t *testing.T) {
 		if len(b.cau(fmt.Sprintf("%03d", i))) != 4 {
 			t.Fatalf("em %d thiếu câu", i)
 		}
+	}
+}
+
+func TestVaoBangSoBaoDanhVaLop(t *testing.T) {
+	b := dungCa(t, 25)
+	vao := func(sbd, lop, may string) error {
+		_, err := b.ca.Vao(VaoThi{SBD: sbd, Lop: lop, May: may, IP: may})
+		return err
+	}
+	for _, x := range []struct{ sbd, lop string }{{"001", "9A1"}, {"2", "9a1"}, {" 021 ", "9 A2"}} {
+		if err := vao(x.sbd, x.lop, "m"+x.sbd); err != nil {
+			t.Errorf("%q lớp %q phải vào được: %v", x.sbd, x.lop, err)
+		}
+	}
+	for _, x := range []struct{ sbd, lop string }{{"003", "9A2"}, {"003", ""}, {"999", "9A1"}, {"", "9A1"}, {"0", "9A1"}} {
+		if err := vao(x.sbd, x.lop, "m9"); !errors.Is(err, ErrSaiLop) {
+			t.Errorf("%q lớp %q phải bị từ chối: %v", x.sbd, x.lop, err)
+		}
+	}
+}
+
+func TestBanCungLopKhongChiemDuocChoDangNgoi(t *testing.T) {
+	b := dungCa(t, 2)
+	vao := func(may string) error {
+		_, err := b.ca.Vao(VaoThi{SBD: "001", Lop: "9A1", May: may, IP: may})
+		return err
+	}
+	if err := vao("m1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := vao("m2"); !errors.Is(err, ErrChoDoiMay) {
+		t.Fatalf("máy khác chiếm được chỗ em đang ngồi: %v", err)
+	}
+	if err := vao("m1"); err != nil {
+		t.Fatalf("chính máy đó phải vào lại được: %v", err)
+	}
+	b.gio += matKetNoi + 1 // máy cũ đã tắt
+	if err := vao("m2"); err != nil {
+		t.Fatalf("máy cũ mất kết nối thì đổi máy trước giờ thi không cần xin: %v", err)
+	}
+}
+
+func TestTongHopTheoPhong(t *testing.T) {
+	b := dungCa(t, 25)
+	p := b.vao("001", "m1")
+	b.vao("021", "m2")
+	b.moDe()
+	b.gui(p)
+	if _, err := b.ca.Nhip(p, YeuCauNhip{Nop: "tu_nop"}); err != nil {
+		t.Fatal(err)
+	}
+	h := b.ca.TongHop()
+	if h.SoEm != 25 || h.DaVao != 2 || h.DaNop != 1 || len(h.Phong) != 2 || h.Phong[0].SoEm != 20 || h.Phong[0].Dem["da_nop"] != 1 || h.Phong[0].Dem["chua_vao"] != 19 {
+		t.Fatalf("%+v %+v", h, h.Phong[0])
+	}
+}
+
+func TestNhipGianRaThiHanMatKetNoiCungGian(t *testing.T) {
+	b := dungCa(t, 1)
+	p := b.vao("001", "m1")
+	b.moDe()
+	b.gui(p)
+	b.ca.DatNhip(15000)
+	if r := b.gui(p); r.NhipMs != 15000 {
+		t.Fatal("máy học sinh không nhận được nhịp mới", r.NhipMs)
+	}
+	b.gio += 30_000
+	if x := b.ca.DanhSach("")[0].TrangThai; x != "dang_lam" {
+		t.Fatal("nhịp 15 giây mà 30 giây đã báo mất kết nối:", x)
 	}
 }

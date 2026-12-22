@@ -1,6 +1,17 @@
 body.lam { user-select: none; }
 .giua .ten-ca { padding-bottom: 14px; border-bottom: 1px solid var(--muc-ke); }
-.ma-lon input { font-size: 24px !important; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.vao .hai-o input { min-height: 48px; font-size: 20px; font-weight: 600; text-transform: uppercase; }
+/* Mã ca thi: sáu ô vuông mực hồng như ô ghi số trên phiếu trả lời */
+.sau-o { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); width: min(282px, 100%); height: 54px; margin-top: 5px; border: 1.5px solid var(--muc); background: #fff; }
+.sau-o i { display: grid; place-items: center; font: 700 27px/1 var(--chu); }
+.sau-o i + i { border-left: 1.5px solid var(--muc); }
+.sau-o:focus-within { outline: 3px solid #7fb0ea; outline-offset: 2px; }
+.sau-o:focus-within .ke { background: var(--muc-nhat); }
+.sau-o input { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; outline: 0; background: none; color: transparent; caret-color: transparent; font-size: 27px; cursor: text; }
+.sau-o input::selection { background: rgb(127 176 234 / .35); }
+.ten-ca-thi { min-height: 1.55em; margin-top: 7px; font-size: 14px; font-weight: 600; }
+.ten-ca-thi.co { color: var(--duoc); }
+.ten-ca-thi.sai { color: var(--loi); }
 .the-em { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; padding: 14px 0; }
 .the-em dt { color: var(--chi-nhat); }
 .the-em dd { font-weight: 600; }

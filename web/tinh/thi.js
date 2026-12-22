@@ -2,9 +2,9 @@
 //
 // Bài làm luôn nằm ở hai nơi: trong máy này (localStorage) và trên máy chủ (gửi sau vài giây).
 // Mỗi lần sửa một câu mang số thứ tự tăng dần `lan`, nên máy chủ biết bản nào mới hơn.
-import { $, h, thay, hop, mach, dongHo, gioGiay, ngayGio, deCau, phuongAn, congThuc } from './chung.js';
+import { $, h, thay, hop, mach, dongHo, gioGiay, deCau, phuongAn, congThuc, chonVai } from './chung.js';
 
-const NHIP = 5000, HE_SO_PHIEN = 1e6;
+const HE_SO_PHIEN = 1e6;
 const goc = $('#goc');
 const cho = ms => new Promise(r => setTimeout(r, ms));
 const ngau = (a, b) => a + Math.random() * (b - a);
@@ -22,7 +22,7 @@ let b = nho.doc('bai');
 let nhip = null;          // trả lời gần nhất của máy chủ
 let deKin = null, de = null;
 let lech = null;          // giờ máy chủ trừ đồng hồ đếm của trình duyệt; không dùng giờ của máy tính này
-let loiLienTiep = 0, luuLuc = 0, dangGui = false, hen = null;
+let loiLienTiep = 0, luuLuc = 0, dangGui = false, hen = null, henLuc = 0;
 let suKien = [], canNop = '', man = '';
 let danhDau = new Set(nho.doc('danh_dau') || []);
 let khoaBai = false, dangMo = false, guiNgay = false;
@@ -56,7 +56,9 @@ async function goi(url, duong, than, han = 8000, tho) {
 
 // ---------- Gửi nhịp: câu mới sửa, sự kiện, lệnh nộp ----------
 
-function henNhip(ms) { clearTimeout(hen); hen = setTimeout(guiNhip, ms); }
+// Máy báo có mặt theo nhịp máy chủ cho (thưa dần khi đông em). Vừa sửa câu nào thì gửi sớm sau chừng 3 giây.
+function henNhip(ms) { clearTimeout(hen); henLuc = performance.now() + ms; hen = setTimeout(guiNhip, ms); }
+const guiSom = () => ngau(2500, 3500);
 
 async function guiNhip() {
   if (dangGui) { guiNgay = true; return; }
@@ -69,7 +71,7 @@ async function guiNhip() {
   const gui = Object.entries(b.tl).filter(([, t]) => doiMay || canNop || !t[2]).map(([c, t]) => ({ c: +c, l: t[0], g: t[1] }));
   const sk = [...suKien, ...(doiMay ? [{ loai: 'chuyen_may_chu', ct: url }] : [])];
   const nopLan = canNop;
-  let nghi = NHIP * ngau(.9, 1.1);
+  let nghi = 5000;
   try {
     const k = await goi(url, '/api/ts/nhip', { tl: gui, sk, roi: dangRoi(), nop: nopLan, khoa: !de }, doiMay ? 4000 : 8000);
     if (k.nhiem_ky < b.nhiem_ky) throw new Loi(0); // máy chính cũ vừa bật lại, không nghe theo
@@ -82,7 +84,8 @@ async function guiNhip() {
     if (!chuaLuu()) luuLuc = k.gio;
     nhip = k;
     luuMay();
-    nghi = theoTrangThai(k) ?? nghi;
+    nghi = theoTrangThai(k) ?? (k.nhip_ms || 5000) * ngau(.9, 1.1);
+    if (man === 'lam' && chuaLuu()) nghi = Math.min(nghi, guiSom()); // em sửa tiếp trong lúc đang gửi
   } catch (e) {
     loiLienTiep++;
     nghi = Math.min(5000, 1200 + 700 * loiLienTiep) * ngau(.8, 1.2);
@@ -151,51 +154,68 @@ async function moDe(khoa) {
 
 // Máy này còn giữ bài của ca trước (tắt máy khi chưa kịp dọn): cất riêng để em ca này đăng nhập.
 async function boBaiCaCu() {
-  const ca = await goi(b.url, '/api/ts/ca').catch(() => null);
-  if (!ca || ca.ky_thi === b.ca.ky_thi) return false;
-  nho.ghi('bai_cu', b); nho.ghi('bai', null); nho.ghi('danh_dau', null);
-  b = null; nhip = null; danhDau = new Set();
+  const ca = await goi(b.url, '/api/ts/ca?ma=' + b.ca.ma).catch(e => e.ma === 404 ? {} : null);
+  if (!ca || ca.ky_thi === b.ca.ky_thi && ['cho', 'dang_thi'].includes(ca.trang_thai)) return false;
+  nho.ghi('bai_cu', b);
+  boPhien();
   return true;
 }
+function boPhien() { clearTimeout(hen); nho.ghi('bai', null); nho.ghi('danh_dau', null); b = null; nhip = null; de = deKin = null; danhDau = new Set(); }
 
 // ---------- Màn hình ----------
 
 function khung(...con) { document.body.classList.remove('lam'); boChe(); return thay(goc, h('main.giua', h('div.to.xep', con))); }
 
+const TEN_TT = { ket_thuc: 'Ca thi này đã kết thúc.', da_cham: 'Ca thi này đã kết thúc.' };
+let maTrenDuong = (new URLSearchParams(location.search).get('ca') || '').replace(/\D/g, '').slice(0, 6);
+
 async function manVao(baoTruoc) {
   man = 'vao';
-  let ca = null, loi = '';
   const url = b?.url || location.origin;
-  const ve = () => {
-    const sbd = h('input', { name: 'sbd', autocomplete: 'off', autocapitalize: 'characters', required: true, value: b?.em?.sbd || '' });
-    const ma = h('input', { name: 'ma', autocomplete: 'off', inputmode: 'numeric', required: true });
-    const bao = h('p.bao.loi', { hidden: true, role: 'alert' });
-    khung(
-      ca ? h('div.ten-ca', h('h1', ca.ten), h('p', `Môn ${ca.mon}`), h('p.mo', ca.truong)) : h('h1', 'Phòng thi'),
-      baoTruoc && h('p.bao', baoTruoc),
-      !ca && h('p.bao.canh', loi),
-      ca && ['ket_thuc', 'da_cham'].includes(ca.trang_thai) && h('p.bao', 'Ca thi này đã kết thúc.'),
-      ca && !['ket_thuc', 'da_cham'].includes(ca.trang_thai) && h('form.xep', { onsubmit: ev => { ev.preventDefault(); vao(url, sbd.value, ma.value, bao, ev.target); } },
-        h('label.o.ma-lon', 'Số báo danh', sbd), h('label.o.ma-lon', 'Mã riêng', ma, h('small', '6 chữ số in trên phiếu dự thi')),
-        bao, h('button.nut.chinh', { style: 'width:100%;min-height:48px' }, 'Vào phòng thi')));
-    (sbd.value ? ma : sbd).focus();
+  let ca = null, hoiMa = '';
+  const oSbd = h('input', { name: 'sbd', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true, maxlength: 20, value: b?.em?.sbd || '' });
+  const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true, maxlength: 20, value: b?.em?.lop || '' });
+  const oMa = h('input.o-ma-ca', { name: 'ma_ca', autocomplete: 'off', inputmode: 'numeric', required: true, maxlength: 7, 'aria-describedby': 'ten-ca', value: b?.ca?.ma || maTrenDuong });
+  const sauO = Array.from({ length: 6 }, () => h('i', { 'aria-hidden': 'true' })); // chữ số vẽ vào giữa từng ô, ô nhập thật nằm trong suốt ở trên
+  const oRieng = h('input', { name: 'ma_rieng', autocomplete: 'off', inputmode: 'numeric', maxlength: 20 });
+  const theRieng = h('label.o', { hidden: true }, 'Mã riêng', oRieng, h('small', '6 chữ số in trên phiếu dự thi của em'));
+  const tenCa = h('p.ten-ca-thi', { id: 'ten-ca', role: 'status' }), bao = h('p.bao.loi', { hidden: true, role: 'alert' }), mang = h('p.bao.canh', { hidden: true });
+  const nut = h('button.nut.chinh.lon', 'Vào phòng thi');
+  const xemMa = async () => {
+    const so = oMa.value.replace(/\D/g, '').slice(0, 6);
+    if (oMa.value !== so) oMa.value = so;
+    sauO.forEach((x, i) => { x.textContent = so[i] || ''; x.classList.toggle('ke', i === Math.min(so.length, 5)); });
+    if (so === hoiMa) return;
+    hoiMa = so; ca = null; tenCa.textContent = ''; tenCa.className = 'ten-ca-thi'; theRieng.hidden = true; oRieng.required = false; nut.disabled = false;
+    if (so.length < 6) return;
+    try {
+      const k = await goi(url, '/api/ts/ca?ma=' + so);
+      if (hoiMa !== so) return;
+      ca = k; tenCa.textContent = `${k.ten}, môn ${k.mon}, ${Math.round(k.thoi_luong / 60)} phút`; tenCa.classList.add('co');
+      theRieng.hidden = !k.can_ma_rieng; oRieng.required = k.can_ma_rieng;
+      if (TEN_TT[k.trang_thai]) { tenCa.textContent += '. ' + TEN_TT[k.trang_thai]; tenCa.classList.replace('co', 'sai'); nut.disabled = true; }
+    } catch (e) { if (hoiMa === so && e.ma) { tenCa.textContent = e.message; tenCa.classList.add('sai'); } }
   };
-  const hoi = async () => {
-    try { ca = await goi(url, '/api/ts/ca'); loi = ''; }
-    catch (e) { ca = null; loi = e.ma ? e.message + ' Trang sẽ tự cập nhật.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.'; }
+  oMa.addEventListener('input', xemMa);
+  const viec = async ev => {
+    ev.preventDefault(); nut.disabled = true; bao.hidden = true;
+    const y = { sbd: oSbd.value, lop: oLop.value, ma_ca: oMa.value, ma_rieng: oRieng.value, may };
+    try { nhanPhien(url, await goi(url, '/api/ts/dang-nhap', y, 12000)); }
+    catch (e) {
+      if (e.k.ly_do === 'cho_doi_may') return choDoiMay(url, y);
+      bao.textContent = e.message; bao.hidden = false; nut.disabled = false;
+    }
   };
-  await hoi(); ve();
-  while (man === 'vao' && !ca) { await cho(4000); const truoc = loi; await hoi(); if (man === 'vao' && (ca || loi !== truoc)) ve(); }
-}
-
-async function vao(url, sbd, ma, bao, form) {
-  const nut = $('button', form); nut.disabled = true; bao.hidden = true;
-  try {
-    const k = await goi(url, '/api/ts/dang-nhap', { sbd, ma_rieng: ma, may }, 12000);
-    nhanPhien(url, k);
-  } catch (e) {
-    if (e.k.ly_do === 'cho_doi_may') { choDoiMay(url, sbd, ma); return; }
-    bao.textContent = e.message; bao.hidden = false; nut.disabled = false;
+  document.body.classList.remove('lam'); boChe();
+  thay(goc, h('main.giua', h('div.to.vao', chonVai('hoc-sinh'), h('form.xep', { onsubmit: viec }, h('h1', 'Vào phòng thi'), baoTruoc && h('p.bao', baoTruoc), mang,
+    h('div.hai-o', h('label.o', 'Số báo danh', oSbd), h('label.o', 'Lớp', oLop)), h('div', h('label.o', 'Mã ca thi', h('span.sau-o', sauO, oMa)), tenCa), theRieng, bao, nut))));
+  (!oSbd.value ? oSbd : !oMa.value ? oMa : oLop).focus();
+  xemMa();
+  // Mất mạng hoặc máy chủ chưa bật: báo cho em biết và tự thử lại.
+  while (man === 'vao') {
+    try { await goi(url, '/api/ts/ca'); mang.hidden = true; if (oMa.value.length === 6 && !ca) { hoiMa = ''; xemMa(); } }
+    catch (e) { mang.textContent = e.ma ? e.message + ' Trang sẽ tự cập nhật.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.'; mang.hidden = false; }
+    await cho(mang.hidden ? 20000 : 4000);
   }
 }
 
@@ -215,14 +235,14 @@ function nhanPhien(url, k) {
   henNhip(theoTrangThai(k.nhip) ?? 500);
 }
 
-async function choDoiMay(url, sbd, ma) {
+async function choDoiMay(url, y) {
   man = 'doi_may';
-  khung(h('h1', 'Chờ giám thị cho phép'), h('p', 'Số báo danh này đang thi ở máy khác. Em giơ tay báo giám thị để được chuyển sang máy này.'), h('p.mo', 'Trang sẽ tự vào khi giám thị đồng ý.'),
+  khung(h('h1', 'Chờ giám thị cho phép'), h('p', 'Số báo danh này đang được dùng ở máy khác. Em giơ tay báo giám thị để được chuyển sang máy này.'), h('p.mo', 'Trang sẽ tự vào khi giám thị đồng ý.'),
     h('button.nut', { onclick: () => manVao() }, 'Quay lại'));
   while (man === 'doi_may') {
     await cho(3000);
     if (man !== 'doi_may') return;
-    try { nhanPhien(url, await goi(url, '/api/ts/dang-nhap', { sbd, ma_rieng: ma, may }, 12000)); return; }
+    try { nhanPhien(url, await goi(url, '/api/ts/dang-nhap', y, 12000)); return; }
     catch (e) { if (e.ma && e.k.ly_do !== 'cho_doi_may') { manVao(e.message); return; } }
   }
 }
@@ -241,7 +261,7 @@ function manCho() {
 
 async function thoat() {
   if (!await hop({ ten: 'Thoát khỏi phòng thi?', noiDung: [h('p', 'Em sẽ phải đăng nhập lại.')], nut: 'Thoát' })) return;
-  clearTimeout(hen); b = null; nho.ghi('bai', null); nhip = null; manVao();
+  boPhien(); manVao();
 }
 
 function manDem() {
@@ -268,7 +288,8 @@ function manXong() {
   const da = Object.values(b.tl).filter(t => t[1] && t[1].replace(/-/g, '')).length;
   khung(h('h1', nhip.nop_luc ? 'Đã nộp bài' : 'Ca thi đã kết thúc'),
     h('p.bao.duoc', nhip.nop_luc ? `Máy chủ đã nhận đủ bài lúc ${gioGiay(nhip.nop_luc)}. Em đã trả lời ${da} câu.` : 'Bài của em nằm trên máy chủ.'),
-    theEm(), h('p.mo', 'Em ngồi tại chỗ và chờ giám thị hướng dẫn.'));
+    theEm(), h('p.mo', 'Em ngồi tại chỗ và chờ giám thị hướng dẫn.'),
+    !chuaLuu() && h('button.nut-chu', { onclick: () => { boPhien(); maTrenDuong = ''; manVao(); } }, 'Vào ca thi khác'));
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
@@ -288,6 +309,7 @@ function dat(c, g) {
   b.tl[c.so] = [b.dem, g, 0];
   luuMay();
   veCau(c); veTrangThaiLuu();
+  if (!dangGui && henLuc - performance.now() > 3500) henNhip(guiSom());
 }
 
 function manLam() {

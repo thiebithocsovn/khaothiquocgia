@@ -11,7 +11,7 @@
 
 .cot { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .cot > * > .to + .to { margin-top: 16px; }
-.dia-chi { font-size: 21px; font-weight: 700; word-break: break-all; font-variant-numeric: tabular-nums; }
+.dia-chi { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .o-ma { font-size: 25px !important; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .lon-so { font-size: 34px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .tieu { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -43,4 +43,47 @@
   .o-ma { font-size: 19px !important; letter-spacing: .03em; }
   .buoc li { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: 5px; padding: 9px 3px 7px; font-size: 12.5px; line-height: 1.3; white-space: normal; text-align: center; }
   .xem-de { padding: 4px 14px; }
+}
+
+/* Danh sách ca thi */
+.than > .tieu { align-items: center; margin-bottom: 18px; }
+.than > .tieu input[type=search] { min-height: 40px; width: 250px; max-width: 100%; padding: 6px 12px; border: 1px solid #aab5c1; border-radius: 6px; background: #fff; }
+.nhom + .nhom { margin-top: 24px; }
+.nhom > h2 { font-size: 15px; margin-bottom: 8px; color: var(--chi-nhat); }
+.bang-ca { padding: 0; }
+.dong-ca { display: flex; align-items: center; gap: 6px 22px; padding: 14px 20px; color: inherit; text-decoration: none; border-bottom: 1px solid #e3e8ed; }
+.dong-ca:last-child { border-bottom: 0; }
+.dong-ca:hover { background: #f6f8fa; }
+.dong-ca .ten { flex: 1; min-width: 0; display: grid; }
+.dong-ca .tt { font-size: 14px; white-space: nowrap; }
+.ma-nho { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .12em; color: var(--muc); }
+.trong { padding: 34px 30px; }
+
+/* Mã ca thi: các ô vuông mực hồng, giống ô em sẽ gõ */
+.ma-to { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 300px; border: 1.5px solid var(--muc); }
+.ma-to span { padding: 7px 0; text-align: center; font-size: 30px; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ma-to span + span { border-left: 1.5px solid var(--muc); }
+.the-ca .dc { overflow-wrap: anywhere; }
+.dem-lon { font-size: 18px; }
+.dem-lon b { font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ngan { border-top: 1px solid #e3e8ed; padding-top: 14px; }
+.chon-lop { min-height: 38px; padding: 5px 10px; border: 1px solid #aab5c1; border-radius: 6px; background: #fff; }
+table.dinh thead th { position: sticky; top: 0; background: var(--giay); }
+
+/* Chiếu lên màn hình lớp */
+.chieu { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: center; gap: 4vh; padding: 4vh 4vw; background: var(--giay); text-align: center; font-size: clamp(16px, 2.4vw, 34px); }
+.chieu > div { display: grid; gap: 1.6vh; justify-items: center; }
+.ten-chieu { font-weight: 700; }
+.dc-chieu { font-size: 1.7em; font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
+.ma-chieu { display: grid; grid-template-columns: repeat(6, 1fr); border: 3px solid var(--muc); margin: 1vh 0; }
+.ma-chieu span { padding: 1vh 2.2vw; font-size: clamp(38px, 11vw, 170px); line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ma-chieu span + span { border-left: 3px solid var(--muc); }
+@media (max-width: 640px) {
+  .dau { flex-wrap: nowrap; }
+  .dau nav { overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  .dau nav a { white-space: nowrap; }
+  .dau .day button { max-width: 34vw; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dong-ca { flex-wrap: wrap; padding: 13px 16px; }
+  .dong-ca .ten { flex-basis: 100%; }
+  .dong-ca .ma-nho { margin-left: auto; }
 }

@@ -22,7 +22,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/maychu"
 )
 
-var phienBan = "1.0.0"
+var phienBan = "2.0.0"
 
 const bienCon = "KHAOTHI_CON"
 
@@ -168,18 +168,17 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 	}
 	return m.PhucVu(nc, cong(cs, 443, 8443), cong(ct, 80, 8080), func(url string) {
 		fmt.Println("Dữ liệu:", thuMuc)
-		trang := url + "/quan-tri"
+		trang := url + "/giao-vien"
 		switch m.CauHinh().Vai {
 		case "":
 			trang = url + "/thiet-lap"
 		case maychu.VaiTrungTam:
-			trang = url + "/trung-tam"
 		default:
 			if d := m.DiaChiThi(); len(d) > 0 {
-				fmt.Println("Học sinh vào thi:", strings.Join(d, "  hoặc  "))
+				fmt.Println("Học sinh và giáo viên mở:", strings.Join(d, "  hoặc  "))
 			}
 		}
-		fmt.Println("Trang quản lý:", trang)
+		fmt.Println("Trang giáo viên trên máy này:", trang)
 		if !im {
 			may.MoTrinhDuyet(trang)
 		}

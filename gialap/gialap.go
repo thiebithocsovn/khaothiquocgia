@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
-	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -66,8 +65,6 @@ func (m *may) goi(pt, duong, tok string, than any, ra any) error {
 	loai := "application/json"
 	switch v := than.(type) {
 	case nil:
-	case *bytes.Buffer:
-		b, loai, tok = v, tok, ""
 	default:
 		j, _ := json.Marshal(v)
 		b = bytes.NewReader(j)
@@ -112,50 +109,85 @@ type traLoi struct {
 
 type em struct {
 	SBD     string `json:"sbd"`
+	Lop     string `json:"lop"`
 	MaRieng string `json:"ma_rieng"`
+	ca      *ca
+	nhip    time.Duration
 	phien   string
 	phienSo int64
 	daLuu   map[int]string
 }
 
+// ca là một ca thi đang được giả lập.
+type ca struct {
+	ky, ma string
+	em     []*em
+}
+
 // Chay là lệnh con "gia-lap".
 func Chay(args []string) error {
 	fs := flag.NewFlagSet("gia-lap", flag.ExitOnError)
-	goc := fs.String("may-chu", "http://localhost:8080", "địa chỉ máy chủ, ví dụ https://192.168.1.10")
-	mk := fs.String("mat-khau", "", "mật khẩu quản trị")
-	so := fs.Int("so", 1000, "số học sinh giả lập khi tự tạo ca thi thử")
+	goc := fs.String("may-chu", "http://localhost", "địa chỉ máy chủ, ví dụ https://192.168.1.10")
+	tk := fs.String("tai-khoan", "quantri", "tên đăng nhập của quản trị")
+	mk := fs.String("mat-khau", "", "mật khẩu của tài khoản đó")
+	so := fs.Int("so", 1000, "tổng số học sinh giả lập khi tự tạo ca thi thử")
+	soCa := fs.Int("so-ca", 1, "chia số học sinh đó vào bao nhiêu ca thi chạy cùng lúc")
 	giay := fs.Int("giay", 120, "thời gian làm bài giả lập, tính bằng giây")
 	vao := fs.Int("vao", 30, "rải đăng nhập và tải đề trong bao nhiêu giây")
 	nop := fs.Int("nop", 60, "rải nộp bài trong bao nhiêu giây")
-	ma := fs.String("ma-mo-de", "", "mã mở đề của ca đang mở; để trống thì tự tạo ca thi thử (chỉ trên máy vai trò dùng thử)")
+	sua := fs.Float64("sua", 20, "trung bình bao nhiêu giây một em chọn hoặc sửa một câu")
+	ma := fs.String("ma-ca", "", "mã của ca thi thử có sẵn; để trống thì tự tạo")
 	fs.Parse(args)
 	if *mk == "" {
-		return errors.New("cần -mat-khau, là mật khẩu quản trị của máy chủ")
+		return errors.New("cần -mat-khau, là mật khẩu của tài khoản quản trị")
 	}
 	jar, _ := cookiejar.New(nil)
 	// Chương trình đo không kiểm chứng chỉ: nó chỉ gửi bài giả, không gửi gì cần giữ kín ngoài mật khẩu của người chạy.
 	tr := &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, MaxIdleConnsPerHost: 20000, MaxIdleConns: 20000, Proxy: nil}
 	qt := &may{*goc, &http.Client{Jar: jar, Timeout: 5 * time.Minute, Transport: tr}}
 	hs := &may{*goc, &http.Client{Timeout: 60 * time.Second, Transport: tr}}
-	if err := qt.goi("POST", "/api/qt/dang-nhap", "", map[string]string{"mat_khau": *mk}, nil); err != nil {
-		return fmt.Errorf("đăng nhập quản trị: %w", err)
+	if err := qt.goi("POST", "/api/gv/dang-nhap", "", map[string]string{"dang_nhap": *tk, "mat_khau": *mk}, nil); err != nil {
+		return fmt.Errorf("đăng nhập: %w", err)
 	}
-	if *ma == "" {
-		fmt.Printf("Tạo ca thi thử %d em…\n", *so)
-		m, err := taoCa(qt, *so)
-		if err != nil {
+	var cas []*ca
+	if *ma != "" {
+		var k struct {
+			KyThi string `json:"ky_thi"`
+		}
+		if err := qt.goi("GET", "/api/ts/ca?ma="+url.QueryEscape(*ma), "", nil, &k); err != nil {
 			return err
 		}
-		*ma = m
+		cas = append(cas, &ca{ky: k.KyThi, ma: *ma})
+	} else {
+		fmt.Printf("Tạo %d ca thi thử, tổng %d em…\n", *soCa, *so)
+		for i := range *soCa {
+			c := &ca{}
+			var k struct{ ID, Ma string }
+			if err := qt.goi("POST", "/api/tt/mau", "", map[string]int{"so_em": (*so + i) / *soCa}, &k); err != nil {
+				return fmt.Errorf("tạo ca thử: %w", err)
+			}
+			c.ky = k.ID
+			if err := qt.goi("POST", "/api/tt/ky/"+c.ky+"/mo-ca", "", map[string]any{}, &k); err != nil {
+				return fmt.Errorf("mở ca thử: %w", err)
+			}
+			c.ma = k.Ma
+			cas = append(cas, c)
+		}
 	}
-	var ph struct {
-		Ten     string `json:"ten"`
-		ThiSinh []*em  `json:"thi_sinh"`
+	var ds []*em
+	for _, c := range cas {
+		var ph struct {
+			ThiSinh []*em `json:"thi_sinh"`
+		}
+		if err := qt.goi("GET", "/api/ca/"+c.ky+"/phieu", "", nil, &ph); err != nil {
+			return err
+		}
+		for _, e := range ph.ThiSinh {
+			e.ca = c
+		}
+		c.em = ph.ThiSinh
+		ds = append(ds, c.em...)
 	}
-	if err := qt.goi("GET", "/api/qt/phieu", "", nil, &ph); err != nil {
-		return err
-	}
-	ds := ph.ThiSinh
 	d := &do{ms: map[string][]float64{}, loi: map[string]int{}, mau: map[string]string{}}
 	motLuot := func(rai time.Duration, f func(e *em)) {
 		var w sync.WaitGroup
@@ -181,18 +213,23 @@ func Chay(args []string) error {
 		var k struct {
 			Phien   string `json:"phien"`
 			PhienSo int64  `json:"phien_so"`
+			Nhip    struct {
+				Ms int64 `json:"nhip_ms"`
+			} `json:"nhip"`
 		}
 		if do1("đăng nhập", func() error {
-			return hs.goi("POST", "/api/ts/dang-nhap", "", map[string]string{"sbd": e.SBD, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD}, &k)
+			return hs.goi("POST", "/api/ts/dang-nhap", "", map[string]string{"ma_ca": e.ca.ma, "sbd": e.SBD, "lop": e.Lop, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD}, &k)
 		}) != nil {
 			return
 		}
-		e.phien, e.phienSo, e.daLuu = k.Phien, k.PhienSo, map[int]string{}
+		e.phien, e.phienSo, e.daLuu, e.nhip = k.Phien, k.PhienSo, map[int]string{}, time.Duration(k.Nhip.Ms)*time.Millisecond
 		var de []byte
 		do1("tải đề", func() error { return hs.goi("GET", "/api/ts/de", e.phien, nil, &de) })
 	})
-	if err := qt.goi("POST", "/api/qt/lenh", "", map[string]string{"lenh": "mo_de", "ma": *ma}, nil); err != nil {
-		return fmt.Errorf("mở đề: %w", err)
+	for _, c := range cas {
+		if err := qt.goi("POST", "/api/ca/"+c.ky+"/lenh", "", map[string]string{"lenh": "mo_de"}, nil); err != nil {
+			return fmt.Errorf("mở đề: %w", err)
+		}
 	}
 	fmt.Println("Đã mở đề, chờ đếm ngược…")
 	time.Sleep(10500 * time.Millisecond)
@@ -212,20 +249,32 @@ func Chay(args []string) error {
 			return err
 		})
 		lan := e.phienSo * 1_000_000
+		// Như máy học sinh thật: báo có mặt theo nhịp máy chủ cho; vừa sửa câu nào thì gửi câu đó sau chừng 3 giây.
+		keTiep := time.Now().Add(time.Duration(rand.Int64N(int64(e.nhip) + 1)))
+		suaLuc := time.Now().Add(time.Duration(rand.ExpFloat64() * *sua * float64(time.Second)))
 		for time.Now().Before(het) {
-			time.Sleep(time.Duration(4500+rand.IntN(1000)) * time.Millisecond)
 			var tl []traLoi
-			if rand.IntN(3) > 0 { // cứ ba nhịp thì hai nhịp có câu mới sửa
+			if suaLuc.Before(keTiep) {
+				if gui := suaLuc.Add(time.Duration(2500+rand.IntN(1000)) * time.Millisecond); gui.Before(keTiep) {
+					keTiep = gui
+				}
 				lan++
 				tl = append(tl, traLoi{1 + rand.IntN(10), lan, string(rune('A' + rand.IntN(4)))})
+				suaLuc = keTiep.Add(time.Duration(rand.ExpFloat64() * *sua * float64(time.Second)))
+			}
+			time.Sleep(time.Until(keTiep))
+			var k struct {
+				Ms int64 `json:"nhip_ms"`
 			}
 			if do1("lưu bài", func() error {
-				return hs.goi("POST", "/api/ts/nhip", e.phien, map[string]any{"tl": tl}, nil)
+				return hs.goi("POST", "/api/ts/nhip", e.phien, map[string]any{"tl": tl}, &k)
 			}) == nil {
 				for _, t := range tl {
 					e.daLuu[t.C] = t.G
 				}
+				e.nhip = time.Duration(k.Ms) * time.Millisecond
 			}
+			keTiep = time.Now().Add(time.Duration(float64(e.nhip) * (.9 + .2*rand.Float64())))
 		}
 	})
 	fmt.Printf("Nộp bài, rải trong %d giây…\n", *nop)
@@ -237,29 +286,30 @@ func Chay(args []string) error {
 		}
 	})
 
-	var kq struct {
-		Bai []struct {
-			SBD       string `json:"sbd"`
-			SoLuu     int    `json:"so_luu"`
-			TrangThai string `json:"trang_thai"`
-		} `json:"bai"`
-	}
-	if err := qt.goi("GET", "/api/qt/ket-qua", "", nil, &kq); err != nil {
-		return err
-	}
-	tren := map[string]int{}
-	chuaNop := 0
-	for _, b := range kq.Bai {
-		tren[b.SBD] = b.SoLuu
-		if b.TrangThai != "da_nop" {
-			chuaNop++
+	gui, thieu, chuaNop := 0, 0, 0
+	for _, c := range cas {
+		var kq struct {
+			Bai []struct {
+				SBD       string `json:"sbd"`
+				SoLuu     int    `json:"so_luu"`
+				TrangThai string `json:"trang_thai"`
+			} `json:"bai"`
 		}
-	}
-	gui, thieu := 0, 0
-	for _, e := range ds {
-		gui += len(e.daLuu)
-		if tren[e.SBD] < len(e.daLuu) {
-			thieu += len(e.daLuu) - tren[e.SBD]
+		if err := qt.goi("GET", "/api/ca/"+c.ky+"/ket-qua", "", nil, &kq); err != nil {
+			return err
+		}
+		tren := map[string]int{}
+		for _, b := range kq.Bai {
+			tren[b.SBD] = b.SoLuu
+			if b.TrangThai != "da_nop" {
+				chuaNop++
+			}
+		}
+		for _, e := range c.em {
+			gui += len(e.daLuu)
+			if tren[e.SBD] < len(e.daLuu) {
+				thieu += len(e.daLuu) - tren[e.SBD]
+			}
 		}
 	}
 	loi := d.in(os.Stdout)
@@ -269,37 +319,4 @@ func Chay(args []string) error {
 	}
 	fmt.Println("ĐẠT: không có lượt lỗi, không mất câu nào.")
 	return nil
-}
-
-func taoCa(qt *may, so int) (string, error) {
-	var k struct{ ID string }
-	if err := qt.goi("POST", "/api/tt/mau", "", map[string]int{"so_em": so}, &k); err != nil {
-		return "", fmt.Errorf("tạo ca thử (cần chạy ngay trên máy có vai trò dùng thử): %w", err)
-	}
-	var ma struct {
-		MoDe string `json:"mo_de"`
-		Nap  map[string]string
-	}
-	if err := qt.goi("GET", "/api/tt/ky/"+k.ID+"/ma", "", nil, &ma); err != nil {
-		return "", err
-	}
-	for tr, nap := range ma.Nap {
-		var g []byte
-		if err := qt.goi("GET", "/api/tt/ky/"+k.ID+"/goi/"+url.PathEscape(tr), "", nil, &g); err != nil {
-			return "", err
-		}
-		var b bytes.Buffer
-		w := multipart.NewWriter(&b)
-		w.WriteField("ma", nap)
-		p, _ := w.CreateFormFile("file", "g.goide")
-		p.Write(g)
-		w.Close()
-		if err := qt.goi("POST", "/api/qt/nap-goi", w.FormDataContentType(), &b, nil); err != nil {
-			return "", err
-		}
-	}
-	if err := qt.goi("POST", "/api/qt/lenh", "", map[string]string{"lenh": "chon_ca", "ca": k.ID}, nil); err != nil {
-		return "", err
-	}
-	return ma.MoDe, nil
 }

@@ -1,20 +1,20 @@
 import { $, h, thay, api, den } from './chung.js';
 const VAI = [
-  ['tat_ca', 'Dùng thử, hoặc chỉ có một trường', 'Máy này vừa soạn đề vừa tổ chức thi. Chọn mục này để xem thử toàn bộ chương trình.'],
-  ['trung_tam', 'Trung tâm', 'Soạn đề, trộn mã đề, gửi gói đề cho các trường và gộp điểm. Không tổ chức thi trên máy này.'],
-  ['chinh', 'Máy chính của trường', 'Nhận gói đề từ trung tâm và làm máy chủ cho phòng thi.'],
-  ['du_phong', 'Máy dự phòng của trường', 'Luôn giữ bản sao của máy chính, sẵn sàng thay khi máy chính hỏng.'],
+  ['tat_ca', 'Máy chủ của trường', 'Giáo viên soạn đề và tổ chức thi ngay trên máy này. Chọn mục này nếu trường tự ra đề, hoặc để dùng thử.'],
+  ['chinh', 'Máy chủ của trường, nhận đề từ trung tâm', 'Đề do trung tâm khảo thí soạn và gửi về dạng gói đã khóa.'],
+  ['trung_tam', 'Trung tâm khảo thí', 'Soạn đề, trộn mã đề, gửi gói đề cho các trường và gộp điểm. Không tổ chức thi trên máy này.'],
+  ['du_phong', 'Máy dự phòng của trường', 'Luôn giữ bản sao của máy chủ, sẵn sàng thay khi máy chủ hỏng.'],
 ];
 let vai = 'tat_ca';
 const loi = h('p.bao.loi', { hidden: true, role: 'alert' });
 const rieng = h('div.xep');
 function veRieng() {
   thay(rieng, vai === 'du_phong'
-    ? [h('p', 'Trên máy chính, mở mục Máy dự phòng và bấm “Tạo mã ghép”, rồi nhập vào đây.'), h('label.o', 'Địa chỉ máy chính', h('input', { name: 'dia_chi', required: true, autocomplete: 'off', placeholder: '192.168.1.10' })), h('label.o', 'Mã ghép', h('input', { name: 'ma_ghep', required: true, inputmode: 'numeric', autocomplete: 'off' }), h('small', '12 chữ số, dùng được trong 10 phút'))]
-    : [h('label.o', 'Mật khẩu quản trị', h('input', { name: 'mat_khau', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }), h('small', 'Ít nhất 8 ký tự. Ghi lại và cất kỹ: quên thì không lấy lại được.')), h('label.o', 'Gõ lại mật khẩu', h('input', { name: 'lai', type: 'password', required: true, autocomplete: 'new-password' }))]);
+    ? [h('p', 'Trên máy chính, mở trang Máy chủ và bấm “Tạo mã ghép”, rồi nhập vào đây.'), h('label.o', 'Địa chỉ máy chính', h('input', { name: 'dia_chi', required: true, autocomplete: 'off', placeholder: '192.168.1.10' })), h('label.o', 'Mã ghép', h('input', { name: 'ma_ghep', required: true, inputmode: 'numeric', autocomplete: 'off' }), h('small', '12 chữ số, dùng được trong 10 phút'))]
+    : [h('h2', 'Tài khoản quản trị đầu tiên'), h('label.o', 'Họ và tên', h('input', { name: 'ho_ten', required: true, maxlength: 60, autocomplete: 'name' })), h('label.o', 'Tên đăng nhập', h('input', { name: 'dang_nhap', required: true, maxlength: 60, autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }), h('small', 'Email, số điện thoại, hoặc chữ không dấu viết liền')), h('label.o', 'Mật khẩu', h('input', { name: 'mat_khau', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }), h('small', 'Ít nhất 8 ký tự. Ghi lại và cất kỹ: quên thì không lấy lại được.')), h('label.o', 'Gõ lại mật khẩu', h('input', { name: 'lai', type: 'password', required: true, autocomplete: 'new-password' }))]);
 }
 const t = await api('/api/toi').catch(() => ({}));
-if (t.vai) location.replace(den(t.vai === 'trung_tam' ? '/trung-tam' : '/quan-tri'));
+if (t.vai) location.replace(den('/giao-vien'));
 thay($('#goc'), h('main.giua', h('div.to.vua', h('form.xep', { onsubmit: async ev => {
   ev.preventDefault(); const f = ev.target, n = $('button.chinh', f); loi.hidden = true;
   const v = Object.fromEntries(new FormData(f));

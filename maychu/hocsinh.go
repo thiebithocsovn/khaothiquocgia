@@ -32,48 +32,59 @@ func (m *MayChu) duongHocSinh(x *http.ServeMux) {
 	x.Handle("/api/ts/nhip", mo(m.tsNhip))
 }
 
-// caChoThi trả về ca đang mở, hoặc lỗi 503 nói rõ vì sao máy này không nhận bài.
-func (m *MayChu) caChoThi() (*truong.Ca, error) {
-	ch := m.CauHinh()
-	l := loiHTTP{ma: 503, them: map[string]any{"nhiem_ky": ch.NhiemKy}}
-	switch {
-	case ch.Vai == VaiDuPhong:
-		l.loi, l.them["ly_do"] = "Đây là máy dự phòng, chưa nhận bài.", "du_phong"
-	case ch.BiThayThe:
-		l.loi, l.them["ly_do"] = "Máy dự phòng đã tiếp quản máy này.", "bi_thay_the"
-	default:
-		if c := m.caMo(); c != nil {
-			return c, nil
-		}
-		l.loi, l.them["ly_do"] = "Chưa có ca thi nào đang mở.", "chua_co_ca"
-	}
-	return nil, l
-}
-
+// tsCa trả về thông tin ca theo mã; không có mã thì chỉ báo máy chủ đang sẵn sàng.
 func (m *MayChu) tsCa(w http.ResponseWriter, r *http.Request) (any, error) {
-	c, err := m.caChoThi()
+	if err := m.nhanBai(); err != nil {
+		return nil, err
+	}
+	k := map[string]any{"gio": m.gio(), "nhiem_ky": m.CauHinh().NhiemKy}
+	ma := r.URL.Query().Get("ma")
+	if ma == "" {
+		return k, nil
+	}
+	ky, c, the, err := m.caCuaEm(r, ma)
 	if err != nil {
 		return nil, err
 	}
 	t := c.ThongTin()
 	tt, bd := c.TrangThai()
-	return map[string]any{"ky_thi": t.KyThi, "ten": t.Ten, "mon": t.Mon, "truong": t.TenTruong, "gio_du_kien": t.GioDuKien, "thoi_luong": t.ThoiLuong, "trang_thai": tt, "bat_dau": bd, "gio": m.gio(), "nhiem_ky": m.CauHinh().NhiemKy}, nil
+	k["ky_thi"], k["ten"], k["mon"], k["truong"], k["gio_du_kien"], k["thoi_luong"], k["trang_thai"], k["bat_dau"], k["can_ma_rieng"] = ky, t.Ten, t.Mon, t.TenTruong, t.GioDuKien, t.ThoiLuong, tt, bd, the.CanMaRieng
+	return k, nil
+}
+
+// caCuaEm tìm ca theo mã em gõ, có chặn dò mã.
+func (m *MayChu) caCuaEm(r *http.Request, ma string) (string, *truong.Ca, TheCa, error) {
+	k := "mc" + ipKhach(r)
+	if !m.chanDo.duoc(k, 60) {
+		return "", nil, TheCa{}, loiHTTP{ma: 429, loi: "Gõ sai mã nhiều lần. Chờ một phút rồi thử lại."}
+	}
+	ky, c, the, co := m.caTheoMa(ma)
+	if !co {
+		m.chanDo.sai(k)
+		return "", nil, the, loiHTTP{ma: 404, loi: "Không có ca thi nào mang mã này. Em xem lại mã giáo viên đưa.", them: map[string]any{"ly_do": "sai_ma_ca"}}
+	}
+	return ky, c, the, nil
 }
 
 func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error) {
-	c, err := m.caChoThi()
-	if err != nil {
+	if err := m.nhanBai(); err != nil {
 		return nil, err
 	}
 	var y struct {
 		SBD     string `json:"sbd"`
+		Lop     string `json:"lop"`
+		MaCa    string `json:"ma_ca"`
 		MaRieng string `json:"ma_rieng"`
 		May     string `json:"may"`
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
-	k, err := c.DangNhap(y.SBD, y.MaRieng, y.May, ipKhach(r))
+	ky, c, the, err := m.caCuaEm(r, y.MaCa)
+	if err != nil {
+		return nil, err
+	}
+	k, err := c.Vao(truong.VaoThi{SBD: y.SBD, Lop: y.Lop, MaRieng: y.MaRieng, May: y.May, IP: ipKhach(r), CanMaRieng: the.CanMaRieng})
 	if err != nil {
 		l := loiHTTP{ma: 400, loi: err.Error(), them: map[string]any{}}
 		switch {
@@ -87,6 +98,8 @@ func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error)
 		return nil, l
 	}
 	ch := m.CauHinh()
+	k.Phien = ky + "." + k.Phien // phiên mang theo ca, nên máy chủ tìm được ngay ca của em
+	k.Ca["ma"] = the.Ma
 	k.TraNhip.NhiemKy = ch.NhiemKy
 	k.MayChu = []string{}
 	if d := ch.MayDuPhong; d != nil {
@@ -107,12 +120,27 @@ func phien(r *http.Request) string {
 
 var errPhienCu = loiHTTP{ma: 401, loi: "Bài thi này vừa được mở ở máy khác.", them: map[string]any{"ly_do": "phien_cu"}}
 
+// caTheoPhien trả về ca và phần phiên bên trong ca.
+func (m *MayChu) caTheoPhien(r *http.Request) (*truong.Ca, string, error) {
+	if err := m.nhanBai(); err != nil {
+		return nil, "", err
+	}
+	ky, p, _ := strings.Cut(phien(r), ".")
+	m.mu.RLock()
+	c := m.ca[ky]
+	m.mu.RUnlock()
+	if c == nil {
+		return nil, "", errPhienCu
+	}
+	return c, p, nil
+}
+
 func (m *MayChu) tsDe(w http.ResponseWriter, r *http.Request) (any, error) {
-	c, err := m.caChoThi()
+	c, p, err := m.caTheoPhien(r)
 	if err != nil {
 		return nil, err
 	}
-	_, b, err := c.DeMaHoa(phien(r))
+	_, b, err := c.DeMaHoa(p)
 	if err != nil {
 		return nil, errPhienCu
 	}
@@ -132,7 +160,7 @@ func (m *MayChu) tsDe(w http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (m *MayChu) tsNhip(w http.ResponseWriter, r *http.Request) (any, error) {
-	c, err := m.caChoThi()
+	c, p, err := m.caTheoPhien(r)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +168,7 @@ func (m *MayChu) tsNhip(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
-	t, err := c.Nhip(phien(r), y)
+	t, err := c.Nhip(p, y)
 	if errors.Is(err, truong.ErrPhienCu) {
 		return nil, errPhienCu
 	}

@@ -16,7 +16,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -40,12 +39,22 @@ type trangThaiDongBo struct {
 }
 
 type traDongBo struct {
+	Ca map[string]int64 `json:"ca"`
+	PhanChung
+}
+
+// PhanChung là phần cấu hình máy dự phòng phải giống máy chính, để tiếp quản xong mọi người dùng tiếp được ngay.
+type PhanChung struct {
 	NhiemKy  int64            `json:"nhiem_ky"`
-	CaDangMo string           `json:"ca_dang_mo"`
 	ChoHTTP  bool             `json:"cho_http"`
-	MatKhau  string           `json:"mat_khau"`
-	Ca       map[string]int64 `json:"ca"`
 	DaXoa    []string         `json:"da_xoa"`
+	TaiKhoan []TaiKhoan       `json:"tai_khoan"`
+	TheCa    map[string]TheCa `json:"the_ca"`
+	MaDangKy string           `json:"ma_dang_ky"`
+}
+
+func (c *CauHinh) phanChung() PhanChung {
+	return PhanChung{c.NhiemKy, c.ChoHTTP, c.DaXoa, c.TaiKhoan, c.Ca, c.MaDangKy}
 }
 
 func (m *MayChu) duongDuPhong(x *http.ServeMux) {
@@ -84,14 +93,14 @@ func (m *MayChu) duongDuPhong(x *http.ServeMux) {
 		if json.Unmarshal([]byte(q.Get("rev")), &rev) == nil {
 			m.duPhongRev = rev
 		}
-		t := traDongBo{NhiemKy: m.ch.NhiemKy, CaDangMo: m.ch.CaDangMo, ChoHTTP: m.ch.ChoHTTP, MatKhau: m.ch.MatKhau, Ca: map[string]int64{}, DaXoa: m.ch.DaXoa}
+		t := traDongBo{Ca: map[string]int64{}, PhanChung: m.ch.phanChung()}
 		for ky, c := range m.ca {
 			t.Ca[ky] = c.Rev()
 		}
 		return t, nil
 	}))
 	x.Handle("GET /api/db/thay-doi", may(func(w http.ResponseWriter, r *http.Request) (any, error) {
-		c, err := m.caTheo(r)
+		c, _, err := m.caTen(r.URL.Query().Get("ca"))
 		if err != nil {
 			return nil, err
 		}
@@ -100,7 +109,7 @@ func (m *MayChu) duongDuPhong(x *http.ServeMux) {
 		return c.ThayDoi(tu)
 	}))
 	x.Handle("GET /api/db/file", may(func(w http.ResponseWriter, r *http.Request) (any, error) {
-		c, err := m.caTheo(r)
+		c, _, err := m.caTen(r.URL.Query().Get("ca"))
 		if err != nil {
 			return nil, err
 		}
@@ -133,11 +142,10 @@ type thuGhep struct {
 }
 
 type ruotGhep struct {
-	Token   string `json:"token"`
-	CA      []byte `json:"ca"`
-	MatKhau string `json:"mat_khau"`
-	BiMat   []byte `json:"bi_mat"`
-	NhiemKy int64  `json:"nhiem_ky"`
+	Token string    `json:"token"`
+	CA    []byte    `json:"ca"`
+	BiMat []byte    `json:"bi_mat"`
+	Chung PhanChung `json:"chung"`
 }
 
 // khoaGhep trộn mã ghép với vân tay chứng chỉ mà mỗi bên nhìn thấy. Nếu có kẻ đứng giữa
@@ -174,19 +182,14 @@ func (m *MayChu) nhanGhep(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := m.luuCH(); err != nil {
 		return nil, err
 	}
-	j, _ := json.Marshal(ruotGhep{t, m.caGoc.PEM(), m.ch.MatKhau, m.ch.BiMat, m.ch.NhiemKy})
+	j, _ := json.Marshal(ruotGhep{t, m.caGoc.PEM(), m.ch.BiMat, m.ch.phanChung()})
 	return map[string]any{"kin": matma.NiemPhong(k, j, "ghep:"+y.Nonce)}, nil
 }
 
 func (m *MayChu) ghepVaoMayChinh(diaChi, ma string) error {
 	diaChi = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(diaChi), "https://"), "http://"), "/")
-	var so strings.Builder
-	for _, c := range ma {
-		if c >= '0' && c <= '9' {
-			so.WriteRune(c)
-		}
-	}
-	if diaChi == "" || so.Len() != 12 {
+	so := chiSo(ma)
+	if diaChi == "" || len(so) != 12 {
 		return loi(400, "Cần địa chỉ máy chính và mã ghép 12 chữ số.")
 	}
 	ds := []string{diaChi}
@@ -219,7 +222,7 @@ func (m *MayChu) ghepVaoMayChinh(diaChi, ma string) error {
 		} else {
 			r.Body.Close()
 		}
-		khoa := khoaGhep(so.String(), vanTay)
+		khoa := khoaGhep(so, vanTay)
 		thay := bytes.Clone(vanTay)
 		b, _ := json.Marshal(thuGhep{nonce, chungMinh(khoa, nonce)})
 		r, err := k.Post("https://"+d+"/api/db/ghep", "application/json", bytes.NewReader(b))
@@ -257,7 +260,7 @@ func (m *MayChu) ghepVaoMayChinh(diaChi, ma string) error {
 		if err := errors.Join(luuFile(m.tep("chung-chi.pem"), ca.PEM()), m.capLaiChungChi()); err != nil {
 			return err
 		}
-		m.ch.Vai, m.ch.MatKhau, m.ch.BiMat, m.ch.NhiemKy = VaiDuPhong, g.MatKhau, g.BiMat, g.NhiemKy
+		m.ch.Vai, m.ch.BiMat, m.ch.NhiemKy, m.ch.TaiKhoan, m.ch.Ca = VaiDuPhong, g.BiMat, g.Chung.NhiemKy, g.Chung.TaiKhoan, g.Chung.TheCa
 		m.ch.MayChinh = &MayKhac{URL: "https://" + d, Token: g.Token}
 		return errors.Join(m.khoiDongVai(), m.luuCH())
 	}
@@ -377,8 +380,9 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 	for ky, b := range m.banSao {
 		m.dongBo.Ca[ky] = b.Rev()
 	}
-	if m.ch.NhiemKy != t.NhiemKy || m.ch.CaDangMo != t.CaDangMo || m.ch.ChoHTTP != t.ChoHTTP || m.ch.MatKhau != t.MatKhau || !slices.Equal(m.ch.DaXoa, t.DaXoa) {
-		m.ch.NhiemKy, m.ch.CaDangMo, m.ch.ChoHTTP, m.ch.MatKhau, m.ch.DaXoa = t.NhiemKy, t.CaDangMo, t.ChoHTTP, t.MatKhau, t.DaXoa
+	cu, _ := json.Marshal(m.ch.phanChung())
+	if moi, _ := json.Marshal(t.PhanChung); !bytes.Equal(cu, moi) {
+		m.ch.NhiemKy, m.ch.ChoHTTP, m.ch.DaXoa, m.ch.TaiKhoan, m.ch.Ca, m.ch.MaDangKy = t.NhiemKy, t.ChoHTTP, t.DaXoa, t.TaiKhoan, t.TheCa, t.MaDangKy
 		return m.luuCH()
 	}
 	return nil

@@ -51,6 +51,7 @@ type TrungTam struct {
 
 type KyThi struct {
 	ID        string    `json:"id"`
+	Chu       string    `json:"chu"` // tài khoản giáo viên tạo kỳ thi
 	Ten       string    `json:"ten"`
 	Mon       string    `json:"mon"`
 	GioDuKien time.Time `json:"gio_du_kien"`
@@ -90,6 +91,14 @@ func Mo(f string) (*TrungTam, error) {
 	if _, err := db.Exec(luocDo); err != nil {
 		db.Close()
 		return nil, err
+	}
+	var coChu int
+	db.QueryRow("SELECT count(*) FROM pragma_table_info('ky_thi') WHERE name='chu'").Scan(&coChu)
+	if coChu == 0 { // dữ liệu tạo từ bản chưa có tài khoản giáo viên
+		if _, err := db.Exec("ALTER TABLE ky_thi ADD COLUMN chu TEXT NOT NULL DEFAULT ''"); err != nil {
+			db.Close()
+			return nil, err
+		}
 	}
 	return &TrungTam{db: db}, nil
 }
@@ -132,8 +141,8 @@ func (t *TrungTam) TaoKy(k KyThi) (string, error) {
 	id := fmt.Sprintf("%s%x", k.GioDuKien.Format("060102"), matma.NgauNhien(4))
 	cong, rieng := goi.TaoKhoaTrungTam()
 	return id, t.giaoDich(func(tx *sql.Tx) error {
-		_, err := tx.Exec("INSERT INTO ky_thi (id, ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, tao_luc, khoa_cong, khoa_rieng) VALUES (?,?,?,?,?,?,?,?,?,?)",
-			id, k.Ten, k.Mon, k.GioDuKien.Unix(), k.ThoiLuong, k.SoMaDe, k.MaDeDau, time.Now().Unix(), cong, rieng)
+		_, err := tx.Exec("INSERT INTO ky_thi (id, ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, tao_luc, khoa_cong, khoa_rieng, chu) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+			id, k.Ten, k.Mon, k.GioDuKien.Unix(), k.ThoiLuong, k.SoMaDe, k.MaDeDau, time.Now().Unix(), cong, rieng, k.Chu)
 		return err
 	})
 }
@@ -154,35 +163,76 @@ func (t *TrungTam) XoaKy(id string) error {
 	return t.giaoDich(func(tx *sql.Tx) error { _, err := tx.Exec("DELETE FROM ky_thi WHERE id=?", id); return err })
 }
 
-func (t *TrungTam) CacKy() ([]KyThi, error) {
-	r, err := t.db.Query("SELECT id FROM ky_thi ORDER BY gio_du_kien DESC, tao_luc DESC")
+// MucKy là một dòng trong danh sách kỳ thi, đọc nhanh, không mở nội dung đề.
+type MucKy struct {
+	ID        string    `json:"id"`
+	Chu       string    `json:"chu"`
+	Ten       string    `json:"ten"`
+	Mon       string    `json:"mon"`
+	GioDuKien time.Time `json:"gio_du_kien"`
+	ThoiLuong int64     `json:"thoi_luong"`
+	DaTron    bool      `json:"da_tron"`
+	SoCau     int       `json:"so_cau"`
+	SoEm      int       `json:"so_em"`
+	SoTruong  int       `json:"so_truong"`
+	DaNhap    int       `json:"da_nhap"` // số trường đã có kết quả
+}
+
+// CacKy liệt kê kỳ thi của một tài khoản; chu trống là mọi kỳ thi.
+func (t *TrungTam) CacKy(chu string) ([]MucKy, error) {
+	r, err := t.db.Query(`SELECT id, chu, ten, mon, gio_du_kien, thoi_luong, da_tron, coalesce(json_array_length(CAST(cau_hoi AS TEXT)), 0),
+		(SELECT count(*) FROM thi_sinh s WHERE s.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id AND nhap_luc>0)
+		FROM ky_thi k WHERE ?1='' OR chu=?1 ORDER BY tao_luc DESC, id DESC`, chu)
 	if err != nil {
 		return nil, err
 	}
-	var id []string
+	defer r.Close()
+	ds := []MucKy{}
 	for r.Next() {
-		var s string
-		r.Scan(&s)
-		id = append(id, s)
-	}
-	r.Close()
-	ds := []KyThi{}
-	for _, s := range id {
-		k, err := t.Ky(s)
-		if err != nil {
+		var k MucKy
+		var gio int64
+		if err := r.Scan(&k.ID, &k.Chu, &k.Ten, &k.Mon, &gio, &k.ThoiLuong, &k.DaTron, &k.SoCau, &k.SoEm, &k.SoTruong, &k.DaNhap); err != nil {
 			return nil, err
 		}
-		ds = append(ds, *k)
+		k.GioDuKien = time.Unix(gio, 0)
+		ds = append(ds, k)
 	}
-	return ds, nil
+	return ds, r.Err()
+}
+
+// Chu trả về tài khoản tạo kỳ thi.
+func (t *TrungTam) Chu(id string) (string, error) {
+	var c string
+	err := t.db.QueryRow("SELECT chu FROM ky_thi WHERE id=?", id).Scan(&c)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", errors.New("không có kỳ thi này")
+	}
+	return c, err
+}
+
+// NhanBan tạo kỳ thi mới dùng lại bộ câu hỏi, để thi lại với danh sách khác.
+func (t *TrungTam) NhanBan(id, chu string) (string, error) {
+	k, err := t.Ky(id)
+	if err != nil {
+		return "", err
+	}
+	k.Chu, k.Ten = chu, k.Ten+" (bản sao)"
+	moi, err := t.TaoKy(*k)
+	if err != nil {
+		return "", err
+	}
+	return moi, t.giaoDich(func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE ky_thi SET cau_hoi=(SELECT cau_hoi FROM ky_thi WHERE id=?) WHERE id=?", id, moi)
+		return err
+	})
 }
 
 func (t *TrungTam) Ky(id string) (*KyThi, error) {
 	k := &KyThi{ID: id, LoiCauHoi: []string{}, Truong: []Truong{}}
 	var gio int64
 	var ch []byte
-	err := t.db.QueryRow("SELECT ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, da_tron, cau_hoi FROM ky_thi WHERE id=?", id).
-		Scan(&k.Ten, &k.Mon, &gio, &k.ThoiLuong, &k.SoMaDe, &k.MaDeDau, &k.DaTron, &ch)
+	err := t.db.QueryRow("SELECT ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, da_tron, cau_hoi, chu FROM ky_thi WHERE id=?", id).
+		Scan(&k.Ten, &k.Mon, &gio, &k.ThoiLuong, &k.SoMaDe, &k.MaDeDau, &k.DaTron, &ch, &k.Chu)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, errors.New("không có kỳ thi này")
 	}
@@ -703,8 +753,8 @@ func (t *TrungTam) XuatDapAn(id string) ([]byte, error) {
 }
 
 // TaoMau dựng sẵn một kỳ thi thử với câu hỏi và danh sách mẫu, đã trộn xong.
-func (t *TrungTam) TaoMau(soEm int) (string, error) {
-	id, err := t.TaoKy(KyThi{Ten: "Kỳ thi thử", Mon: "Toán", GioDuKien: time.Now().Add(15 * time.Minute).Truncate(5 * time.Minute), ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101})
+func (t *TrungTam) TaoMau(soEm int, chu string) (string, error) {
+	id, err := t.TaoKy(KyThi{Chu: chu, Ten: "Ca thi thử", Mon: "Toán", GioDuKien: time.Now().Add(15 * time.Minute).Truncate(5 * time.Minute), ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101})
 	if err != nil {
 		return "", err
 	}

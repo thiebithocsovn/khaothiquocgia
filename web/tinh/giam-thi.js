@@ -1,40 +1,29 @@
-import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, khongMatKhi } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, khongMatKhi, den } from './chung.js';
 
 const goc = $('#goc');
 const TEN = { chua_vao: 'Chưa vào', san_sang: 'Sẵn sàng', dang_lam: 'Đang làm', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình', da_nop: 'Đã nộp', vang: 'Vắng' };
 const CACH_NOP = { tu_nop: 'Tự nộp', het_gio: 'Hết giờ', giam_thi: 'Giám thị thu', tu_khoa: 'Khóa khi kết thúc ca' };
-let d = null, lech = 0, phong = new URLSearchParams(location.search).get('phong') || '', dungLai = null, coAnh = {};
+const q = new URLSearchParams(location.search), CA = q.get('ca') || '', G = d => `/api/gt/${CA}/${d}`;
+let d = null, lech = 0, phong = q.get('phong') || '', dungLai = null, coAnh = {}, chonRoi = q.has('phong');
 
-async function vao() {
-  dungLai?.();
-  let ca;
-  try { ca = await api('/api/gt/ca'); }
-  catch (e) { thay(goc, h('main.giua', h('div.to.xep', h('h1', 'Giám thị'), h('p.bao.canh', e.message), h('button.nut', { onclick: vao }, 'Thử lại')))); return; }
-  const loi = h('p.bao.loi', { hidden: true, role: 'alert' });
-  thay(goc, h('main.giua', h('div.to', h('form.xep', { onsubmit: async ev => {
-    ev.preventDefault(); const f = ev.target, n = $('button', f); n.disabled = true; loi.hidden = true;
-    try { await api('/api/gt/dang-nhap', { phong: f.phong.value, ma: f.ma.value, ten: f.ten.value }); chay(); }
-    catch (e) { loi.textContent = e.message; loi.hidden = false; n.disabled = false; }
-  } }, h('h1', 'Giám thị phòng thi'), h('p.mo', ca.ten),
-    h('label.o', 'Phòng', h('select', { name: 'phong' }, ca.phong.map(p => h('option', p)))),
-    h('label.o', 'Mã phòng', h('input', { name: 'ma', inputmode: 'numeric', autocomplete: 'off', required: true }), h('small', '6 chữ số do quản trị của trường cấp')),
-    h('label.o', 'Tên giám thị', h('input', { name: 'ten', required: true, maxlength: 60 }), h('small', 'Ghi vào nhật ký cùng mỗi thao tác')),
-    loi, h('button.nut.chinh', { style: 'width:100%' }, 'Vào phòng')))));
-}
+const vao = () => location.replace(den('/giao-vien'));
 
 async function tai() {
   try {
-    d = await api('/api/gt/phong?phong=' + encodeURIComponent(phong));
+    d = await api(G('phong?phong=') + encodeURIComponent(phong));
+    // Ca đông thì mở sẵn phòng đầu tiên thay vì vẽ hàng nghìn em một lúc.
+    if (!chonRoi && d.moi_phong && d.cac_phong.length > 1 && d.em.length > 150) { phong = d.cac_phong[0]; d = { ...d, phong, em: d.em.filter(e => e.phong === phong) }; }
+    chonRoi = true;
     lech = d.gio - Date.now(); ve();
   } catch (e) {
     if (e.ma === 401) return vao();
-    const c = $('#noi'); if (c) { c.hidden = false; c.textContent = e.message + ' Số liệu dưới đây có thể đã cũ.'; } else thay(goc, h('main.giua', h('div.to', h('p.bao.canh', e.message))));
+    const c = $('#noi'); if (c) { c.hidden = false; c.textContent = e.message + ' Số liệu dưới đây có thể đã cũ.'; } else thay(goc, h('main.giua', h('div.to.xep', h('p.bao.canh', e.message), h('a.nut', { href: '/giao-vien' }, 'Về trang giáo viên'))));
   }
 }
 
 function chay() { d = null; dungLai?.(); dungLai = khongMatKhi(tai, 3000); }
 
-const lenh = (o, xong) => api('/api/gt/lenh', { phong, ...o }).then(() => { mach(xong); return tai(); });
+const lenh = (o, xong) => api(G('lenh'), { phong, ...o }).then(() => { mach(xong); return tai(); });
 
 function dem() { const m = {}; for (const e of d.em) m[e.trang_thai] = (m[e.trang_thai] || 0) + 1; return m; }
 
@@ -46,8 +35,8 @@ function ve() {
   $('#ten').textContent = d.phong ? `Phòng ${d.phong}` : 'Tất cả các phòng';
   $('#phu').textContent = `${d.ten}, môn ${d.mon}`;
   if (!$('#nav').childElementCount) thay($('#nav'),
-    d.quan_tri && h('select', { 'aria-label': 'Chọn phòng', onchange: ev => { phong = ev.target.value; $('#luoi').replaceChildren(); tai(); } }, h('option', { value: '' }, 'Tất cả các phòng'), d.cac_phong.map(p => h('option', { value: p, selected: p === phong }, 'Phòng ' + p))),
-    ' ', d.quan_tri ? h('a.nut.gon', { href: '/quan-tri' }, 'Về trang quản lý') : h('button.nut.gon', { onclick: () => api('/api/dang-xuat', {}).then(vao) }, 'Đăng xuất'));
+    d.moi_phong && d.cac_phong.length > 1 && h('select', { 'aria-label': 'Chọn phòng', onchange: ev => { phong = ev.target.value; $('#luoi').replaceChildren(); tai(); } }, h('option', { value: '' }, 'Tất cả các phòng'), d.cac_phong.map(p => h('option', { value: p, selected: p === phong }, 'Phòng ' + p))),
+    ' ', h('a.nut.gon', { href: '/giao-vien' + (d.moi_phong ? '#/thi/' + CA : '') }, 'Về trang ca thi'));
   const m = dem();
   thay($('#dem'), Object.keys(TEN).filter(k => m[k]).map(k => h('span', h('b', m[k]), TEN[k].toLowerCase())));
   const dangThi = d.trang_thai === 'dang_thi';
@@ -73,7 +62,7 @@ function ve() {
 function anhEm(e) {
   const chu = h('span.anh', { 'aria-hidden': 'true' }, e.ho_ten.split(' ').pop()[0]);
   if (coAnh[e.sbd] === 0) return chu;
-  const i = h('img.anh', { src: '/api/gt/anh?sbd=' + encodeURIComponent(e.sbd), alt: 'Ảnh ' + e.ho_ten, loading: 'lazy', onerror: () => { coAnh[e.sbd] = 0; i.replaceWith(chu); } });
+  const i = h('img.anh', { src: G('anh?sbd=') + encodeURIComponent(e.sbd), alt: 'Ảnh ' + e.ho_ten, loading: 'lazy', onerror: () => { coAnh[e.sbd] = 0; i.replaceWith(chu); } });
   return i;
 }
 
@@ -100,7 +89,7 @@ function moEm(sbd) {
 function congGio(e) {
   hop({
     ten: e ? `Cộng giờ cho ${e.ho_ten}` : d.phong ? `Cộng giờ cho cả phòng ${d.phong}` : 'Cộng giờ cho tất cả các phòng', nut: 'Cộng giờ',
-    noiDung: [h('label.o', 'Số phút', h('input', { name: 'phut', type: 'number', min: 1, max: d.quan_tri ? 180 : 60, value: 5, required: true })), h('label.o', 'Lý do', h('input', { name: 'ly', maxlength: 200, required: true, placeholder: 'Ví dụ: máy treo, mất điện' }))],
+    noiDung: [h('label.o', 'Số phút', h('input', { name: 'phut', type: 'number', min: 1, max: d.moi_phong ? 180 : 60, value: 5, required: true })), h('label.o', 'Lý do', h('input', { name: 'ly', maxlength: 200, required: true, placeholder: 'Ví dụ: máy treo, mất điện' }))],
     luu: f => lenh({ lenh: 'cong_gio', phut: +f.phut.value, ly_do: f.ly.value, ...(e ? { sbd: [e.sbd] } : { ca_phong: true }) }, 'Đã cộng giờ'),
   });
 }
@@ -115,5 +104,4 @@ setInterval(() => {
   e.textContent = d.trang_thai === 'cho' ? 'Chưa mở đề' : d.trang_thai !== 'dang_thi' ? 'Đã kết thúc' : con > 0 ? 'Còn ' + dongHo(con) : 'Hết giờ chung';
 }, 500);
 
-const t = await api('/api/toi').catch(() => ({}));
-t.dang_nhap ? chay() : vao();
+chay();

@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/thiebithocsovn/khaothiquocgia/goi"
@@ -31,7 +32,7 @@ const (
 const (
 	choBatDau  = 10_000  // sau khi nhập mã mở đề, mọi máy đếm ngược cùng lúc (ms)
 	anHan      = 60_000  // thời gian gửi nốt phần cuối sau khi hết giờ (ms)
-	matKetNoi  = 16_000  // không thấy nhịp trong khoảng này là mất kết nối (ms)
+	matKetNoi  = 16_000  // không thấy nhịp trong khoảng này là mất kết nối (ms), khi nhịp là 5 giây
 	hanChoPhep = 600_000 // giám thị cho đổi máy thì có hiệu lực 10 phút (ms)
 	khoaDoMa   = 30_000  // gõ sai 5 lần thì chờ (ms)
 )
@@ -39,6 +40,7 @@ const (
 var (
 	ErrPhienCu   = errors.New("phiên này không còn hiệu lực")
 	ErrSaiMa     = errors.New("Số báo danh hoặc mã riêng chưa đúng. Em xem lại phiếu dự thi.")
+	ErrSaiLop    = errors.New("Không có số báo danh này trong lớp em vừa nhập. Em xem lại số báo danh và lớp.")
 	ErrThuNhieu  = errors.New("Em đã gõ sai nhiều lần. Chờ 30 giây rồi thử lại.")
 	ErrChoDoiMay = errors.New("Em đang thi ở máy khác. Chờ giám thị cho phép đổi máy.")
 	ErrDaNop     = errors.New("Bài của em đã được nộp.")
@@ -76,6 +78,7 @@ type TraNhip struct {
 	Muon      bool   `json:"muon,omitempty"`
 	Khoa      []byte `json:"khoa,omitempty"`
 	NhiemKy   int64  `json:"nhiem_ky"`
+	NhipMs    int64  `json:"nhip_ms"` // bao lâu báo có mặt một lần; máy chủ giãn ra khi đông em
 }
 
 type KetQuaDangNhap struct {
@@ -134,8 +137,10 @@ type Ca struct {
 	theoPhien map[string]*bai
 
 	bai   map[string]*bai
+	soGon map[string]string // số báo danh bỏ các số 0 ở đầu -> số báo danh, để em gõ "12" thay cho "000012"
 	thuTu []string
 	de    map[string][]byte
+	nhip  atomic.Int64
 }
 
 // TaoCa ghi gói đề đã mở vỏ thành một file SQLite mới.
@@ -202,10 +207,19 @@ func MoCa(f string, gio func() int64) (*Ca, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Ca{kho: k, gio: gio, bai: map[string]*bai{}, de: map[string][]byte{}, theoPhien: map[string]*bai{}}
+	c := &Ca{kho: k, gio: gio, bai: map[string]*bai{}, de: map[string][]byte{}, theoPhien: map[string]*bai{}, soGon: map[string]string{}}
+	c.nhip.Store(5000)
 	if err := c.nap(); err != nil {
 		k.dong()
 		return nil, err
+	}
+	for _, s := range c.thuTu {
+		g := strings.TrimLeft(s, "0")
+		if _, co := c.soGon[g]; co {
+			c.soGon[g] = "" // hai số báo danh cùng dạng gọn: bắt buộc gõ đủ
+		} else {
+			c.soGon[g] = s
+		}
 	}
 	return c, nil
 }
@@ -314,15 +328,47 @@ func (c *Ca) TrangThai() (string, int64) {
 	return c.trangThai, c.batDau
 }
 
-// DangNhap cấp phiên mới cho một em; phiên cũ của em đó hết hiệu lực ngay.
-func (c *Ca) DangNhap(sbd, maRieng, may, ip string) (*KetQuaDangNhap, error) {
-	luc := c.gio()
+// DatNhip đặt khoảng cách giữa hai lần báo có mặt của mỗi máy học sinh.
+func (c *Ca) DatNhip(ms int64) { c.nhip.Store(ms) }
+
+func (c *Ca) hanMatKetNoi() int64 { return max(matKetNoi, 3*c.nhip.Load()+1000) }
+
+// SoPhien đếm số em đang giữ phiên làm bài.
+func (c *Ca) SoPhien() int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return len(c.theoPhien)
+}
+
+func gonLop(s string) string { return strings.ToUpper(strings.Join(strings.Fields(s), "")) }
+
+func (c *Ca) timEm(sbd string) *bai {
+	s := strings.ToUpper(strings.TrimSpace(sbd))
+	if b := c.bai[s]; b != nil || s == "" {
+		return b
+	}
+	return c.bai[c.soGon[strings.TrimLeft(s, "0")]]
+}
+
+// VaoThi là những gì một em nhập để vào phòng thi.
+type VaoThi struct {
+	SBD, Lop, MaRieng, May, IP string
+	CanMaRieng                 bool // ca này đòi thêm mã riêng in trên phiếu
+}
+
+// Vao cấp phiên mới cho một em; phiên cũ của em đó hết hiệu lực ngay.
+func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
+	may, ip, luc := y.May, y.IP, c.gio()
+	sai := ErrSaiLop
+	if y.CanMaRieng {
+		sai = ErrSaiMa
+	}
 	c.mu.RLock()
 	tt := c.trangThai
 	c.mu.RUnlock()
-	b := c.bai[strings.ToUpper(strings.TrimSpace(sbd))]
+	b := c.timEm(y.SBD)
 	if b == nil {
-		return nil, ErrSaiMa
+		return nil, sai
 	}
 	if len(may) > 80 {
 		may = may[:80]
@@ -332,14 +378,18 @@ func (c *Ca) DangNhap(sbd, maRieng, may, ip string) (*KetQuaDangNhap, error) {
 		b.mu.Unlock()
 		return nil, ErrThuNhieu
 	}
-	if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(maRieng)), []byte(b.ts.MaRieng)) != 1 {
+	dung := gonLop(b.ts.Lop) == "" || gonLop(b.ts.Lop) == gonLop(y.Lop)
+	if y.CanMaRieng {
+		dung = subtle.ConstantTimeCompare([]byte(strings.TrimSpace(y.MaRieng)), []byte(b.ts.MaRieng)) == 1
+	}
+	if !dung {
 		s := b.sai[ip]
 		if s[0]++; s[0] >= 5 {
 			s = [2]int64{0, luc + khoaDoMa}
 		}
 		b.sai[ip] = s
 		b.mu.Unlock()
-		return nil, ErrSaiMa
+		return nil, sai
 	}
 	delete(b.sai, ip)
 	var loi error
@@ -348,7 +398,9 @@ func (c *Ca) DangNhap(sbd, maRieng, may, ip string) (*KetQuaDangNhap, error) {
 		loi = ErrDaNop
 	case tt == KetThuc || tt == DaCham:
 		loi = ErrHetCa
-	case tt == DangThi && b.phienSo > 0 && b.may != may && b.choDen < luc:
+	case tt == DangThi && b.phienSo > 0 && b.may != may && b.choDen < luc,
+		// Không có mã riêng thì bạn cùng lớp cũng gõ được số báo danh của em: khi em đang ngồi chờ ở một máy, máy khác không chiếm được chỗ.
+		tt == Cho && !y.CanMaRieng && b.phienSo > 0 && b.may != may && b.choDen < luc && luc-b.thayLuc <= c.hanMatKetNoi():
 		b.xinMay, b.xinIP, b.xinLuc = may, ip, luc
 		loi = ErrChoDoiMay
 	}
@@ -398,7 +450,7 @@ func (c *Ca) DangNhap(sbd, maRieng, may, ip string) (*KetQuaDangNhap, error) {
 func (c *Ca) traNhip(b *bai, luc int64) TraNhip {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return TraNhip{Gio: luc, TrangThai: c.trangThai, BatDau: c.batDau, HanNop: c.hanNop(b), CongGio: b.congGio, NopLuc: b.nopLuc, SoLuu: len(b.traLoi)}
+	return TraNhip{Gio: luc, TrangThai: c.trangThai, BatDau: c.batDau, HanNop: c.hanNop(b), CongGio: b.congGio, NopLuc: b.nopLuc, SoLuu: len(b.traLoi), NhipMs: c.nhip.Load()}
 }
 
 func (c *Ca) timPhien(phien string) *bai {
@@ -884,6 +936,83 @@ type DongGiamThi struct {
 	Diem       float64 `json:"diem"`
 }
 
+// tinhTrang cần giữ b.mu.
+func (c *Ca) tinhTrang(b *bai, tt string, luc int64) string {
+	switch {
+	case b.nopLuc != 0:
+		return "da_nop"
+	case b.phienSo == 0 && (tt == KetThuc || tt == DaCham):
+		return "vang"
+	case b.phienSo == 0:
+		return "chua_vao"
+	case luc-b.thayLuc > c.hanMatKetNoi():
+		return "mat_ket_noi"
+	case tt == Cho:
+		return "san_sang"
+	case b.dangRoi:
+		return "roi_man_hinh"
+	}
+	return "dang_lam"
+}
+
+// PhongThi là số liệu gộp của một phòng, đủ cho trang tổng quan mà không phải gửi cả danh sách.
+type PhongThi struct {
+	Ten  string         `json:"ten"`
+	SoEm int            `json:"so_em"`
+	Dem  map[string]int `json:"dem"`
+}
+
+type TongHop struct {
+	Phong              []*PhongThi
+	SoEm               int
+	DaVao, DaNop       int
+	BaiMuon, XinDoiMay int
+}
+
+func (c *Ca) TongHop() (t TongHop) {
+	luc := c.gio()
+	tt, _ := c.TrangThai()
+	theo := map[string]*PhongThi{}
+	for _, s := range c.thuTu {
+		b := c.bai[s]
+		p := theo[b.ts.Phong]
+		if p == nil {
+			p = &PhongThi{Ten: b.ts.Phong, Dem: map[string]int{}}
+			theo[b.ts.Phong] = p
+			t.Phong = append(t.Phong, p)
+		}
+		b.mu.Lock()
+		x := c.tinhTrang(b, tt, luc)
+		if b.phienSo > 0 {
+			t.DaVao++
+		}
+		if len(b.muon) > 0 {
+			t.BaiMuon++
+		}
+		if b.xinMay != "" && luc-b.xinLuc < 20_000 {
+			t.XinDoiMay++
+		}
+		b.mu.Unlock()
+		p.SoEm++
+		p.Dem[x]++
+		if x == "da_nop" {
+			t.DaNop++
+		}
+	}
+	t.SoEm = len(c.thuTu)
+	return
+}
+
+// SoEmThieuLop đếm các em không có lớp trong danh sách: các em này vào thi chỉ cần số báo danh.
+func (c *Ca) SoEmThieuLop() (n int) {
+	for _, b := range c.bai {
+		if gonLop(b.ts.Lop) == "" {
+			n++
+		}
+	}
+	return
+}
+
 func (c *Ca) DanhSach(phong string) []DongGiamThi {
 	luc := c.gio()
 	r := []DongGiamThi{}
@@ -904,22 +1033,7 @@ func (c *Ca) DanhSach(phong string) []DongGiamThi {
 		if b.choDen > luc {
 			d.ChoPhepDen = b.choDen
 		}
-		switch {
-		case b.nopLuc != 0:
-			d.TrangThai = "da_nop"
-		case b.phienSo == 0 && (tt == KetThuc || tt == DaCham):
-			d.TrangThai = "vang"
-		case b.phienSo == 0:
-			d.TrangThai = "chua_vao"
-		case luc-b.thayLuc > matKetNoi:
-			d.TrangThai = "mat_ket_noi"
-		case tt == Cho:
-			d.TrangThai = "san_sang"
-		case b.dangRoi:
-			d.TrangThai = "roi_man_hinh"
-		default:
-			d.TrangThai = "dang_lam"
-		}
+		d.TrangThai = c.tinhTrang(b, tt, luc)
 		b.mu.Unlock()
 		r = append(r, d)
 	}
