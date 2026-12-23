@@ -139,3 +139,22 @@ func TestMucTheoDongTu(t *testing.T) {
 		}
 	}
 }
+
+func TestKiemBanDoGuiLen(t *testing.T) {
+	b := banDoThu()
+	b.YC = append(b.YC, YeuCau{Chu: "Giáo viên thêm tay một yêu cầu", ChuDe: "Số nguyên"}, YeuCau{Ma: `"><script>`, Chu: "Nhận biết được điều khác"})
+	b.Bai = append(b.Bai, Bai{Ten: "  Bài   thêm ", Tuan: [2]int{5, 3}, YC: []string{"KHONG.1.01"}})
+	if err := b.Kiem(); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(b.YC); b.YC[n-2].Ma != "TOAN6.2.04" || b.YC[n-1].Ma != "TOAN6.3.01" || b.YC[n-1].Muc != "B" {
+		t.Errorf("%+v", b.YC[n-2:])
+	}
+	if x := b.Bai[len(b.Bai)-1]; x.Ten != "Bài thêm" || x.ID == "" || x.Tuan != [2]int{5, 5} || len(x.YC) != 0 {
+		t.Errorf("%+v", x)
+	}
+	b.YC[1].Ma = b.YC[0].Ma
+	if b.Kiem() == nil {
+		t.Error("nhận hai yêu cầu cùng mã")
+	}
+}

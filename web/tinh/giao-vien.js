@@ -7,6 +7,7 @@ import { cacBuocSoan } from './de-thi.js';
 import { choLuu, moCaThi, taoNhap } from './soan.js';
 import { veToChuc, veKetQuaCa, veCaChung, veKetQuaChung } from './ca-thi.js';
 import { veTaiKhoan, veMayChu, doiMatKhau } from './quan-ly.js';
+import { veBoNao } from './bo-nao.js';
 import { VAI, veTheoDoi, veDuyet, daiDuyet, veTruong, veTongHop, veNhatKy } from './he-thong.js';
 
 const goc = $('#goc');
@@ -97,10 +98,11 @@ function cacMuc() {
   const thi = toi.vai !== 'trung_tam';
   return [
     ['Thi', [thi && ['theo-doi', 'Theo dõi'], ['', 'Ca thi'], thi && ['tong-hop', 'Tổng hợp điểm'], thi && ['coi-thi', 'Coi thi hộ']]],
+    ['tat_ca', 'trung_tam'].includes(toi.vai) && ['Soạn đề', [['bo-nao', 'Bộ não đề thi']]],
     qt && ['Quản trị', [['duyet', 'Chờ duyệt', cho], toi.quan_tri && toi.nhieu_truong && ['truong', 'Các trường'], ['tai-khoan', 'Giáo viên'], ['nhat-ky', 'Nhật ký'], toi.quan_tri && ['may-chu', 'Máy chủ']]],
   ].filter(Boolean).map(([t, ds]) => [t, ds.filter(Boolean)]);
 }
-const icon = { 'theo-doi': 'may', '': 'lich', 'tong-hop': 'bieu', 'coi-thi': 'mat', duyet: 'khien', truong: 'truong', 'tai-khoan': 'nhom', 'nhat-ky': 'so', 'may-chu': 'chu' };
+const icon = { 'bo-nao': 'sao', 'theo-doi': 'may', '': 'lich', 'tong-hop': 'bieu', 'coi-thi': 'mat', duyet: 'khien', truong: 'truong', 'tai-khoan': 'nhom', 'nhat-ky': 'so', 'may-chu': 'chu' };
 function khung(muc, ...con) {
   dungLai?.(); dungLai = null;
   thay(goc, h('div.khu', h('header.ben',
@@ -300,6 +302,7 @@ async function veTrang() {
     if (toi.vai === 'du_phong') return toi.quan_tri ? await veMayChu(kh, la) : khung('', h('p.bao.canh', 'Đây là máy dự phòng. Giáo viên làm việc trên máy chính của trường.'));
     if (muc === 'thi' && id) await trangThi(id, b ? +b : undefined);
     else if (muc === 'coi-thi') trangCoiThi();
+    else if (muc === 'bo-nao') await veBoNao(kh, di, id, b, la);
     else if (muc === 'theo-doi') await veTheoDoi(kh, la, toi);
     else if (muc === 'tong-hop') await veTongHop(kh, toi);
     else if (muc === 'duyet' && qt) await veDuyet(kh, veTrang, toi);

@@ -618,6 +618,8 @@ func (b *BanDo) GoiYNoi() (n int) {
 	return
 }
 
+var reMaHop = regexp.MustCompile(`^[A-Z0-9]{1,12}\.\d{1,4}\.\d{1,4}$`)
+
 // Kiem soát bản đồ do trang gửi lên trước khi lưu.
 func (b *BanDo) Kiem() error {
 	b.Mon, b.Lop, b.Ten = motDong(b.Mon), motDong(b.Lop), motDong(b.Ten)
@@ -642,7 +644,8 @@ func (b *BanDo) Kiem() error {
 		if !y.Muc.HopLe() {
 			y.Muc = mucTheoDongTu(y.Chu)
 		}
-		if y.Ma == "" {
+		if !reMaHop.MatchString(y.Ma) {
+			y.Ma = ""
 			y.Ma = b.capMa(y.ChuDe)
 		}
 		if ma[y.Ma] {

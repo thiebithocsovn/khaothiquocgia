@@ -3,6 +3,7 @@ import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, gioPhut, diem, chep }
 import { phoDiem, bangDiem } from './de-thi.js';
 import { moCaThi } from './soan.js';
 import { veChamTay, dungTramIn, bangPhieu, linkPhieu } from './cham.js';
+import { vePhanTich } from './bo-nao-ket.js';
 
 const TT = [['da_nop', 'Đã nộp'], ['dang_lam', 'Đang làm'], ['san_sang', 'Đã vào phòng'], ['roi_man_hinh', 'Rời màn hình'], ['mat_ket_noi', 'Mất kết nối'], ['chua_vao', 'Chưa vào'], ['vang', 'Vắng']];
 const maDep = m => m.slice(0, 3) + ' ' + m.slice(3);
@@ -183,9 +184,13 @@ export async function veKetQuaCa(noi, { id, k, c, moLai, lap }) {
   };
   thay(noi, muon, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: k ? `/api/tt/ky/${id}/file-bang-diem.xlsx` : `/api/ca/${id}/bang-diem.xlsx` }, 'Tải bảng điểm Excel'), !k && h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'), h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, 'In mọi phiếu nộp bài'), h('button.nut', { onclick: nhatKy }, 'Nhật ký'),
     lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp')))))), tay, h('div', { style: 'margin-top:16px' }, than));
-  veLai = () => ve(lopChon);
+  const theoYC = h('div.cach');
+  if (k) thay(noi, ...noi.childNodes, theoYC);
+  let henYC;
+  const vePT = () => k && vePhanTich(theoYC, { id }).catch(e => thay(theoYC, h('p.bao.canh', 'Chưa đọc được phần phân tích. ' + e.message)));
+  veLai = () => { ve(lopChon); clearTimeout(henYC); henYC = setTimeout(() => { if (noi.isConnected && !$('dialog[open]')) vePT(); }, 5000); }; // điểm chấm tay được gộp sau vài giây
   ve('');
-  await chamTay;
+  await Promise.all([chamTay, vePT()]);
 }
 
 // ---------- Một đề, nhiều trường ----------

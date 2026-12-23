@@ -372,3 +372,34 @@ func TestClaudeBaoLoiDeHieu(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// Giáo viên bỏ một câu thì ô đó trống lại, soạn tiếp ra câu khác chứ không lặp câu vừa bỏ.
+func TestBoCauThiOTrongLai(t *testing.T) {
+	ai := &aiGia{giai: giaiDung}
+	ai.soan = func(lan int, y YeuCauAI) (BanThao, error) {
+		b := thaoTN()
+		if strings.Contains(y.Nguoi, "Kết quả của phép tính $2^3 + 4$") {
+			b.NoiDung = "Mẹ có 8 quả cam, mua thêm 4 quả. Mẹ có tất cả bao nhiêu quả?"
+		}
+		return b, nil
+	}
+	n, b := moThu(t, ai)
+	o := oTN
+	o.YC = b.YC[0].Ma
+	id, _ := n.TaoDot(b, "gv1", []O{o}, true)
+	d := cho(t, n, id)
+	if _, err := n.Duyet(b.ID, d.O[0].Cau, "bo", "Cô Lan", nil); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = n.DocDot(id)
+	if d.TrangThai != "dung" || d.O[0].TT != "cho" || d.O[0].Cau != "" {
+		t.Fatalf("%+v", d)
+	}
+	n.LenhDot(id, "tiep")
+	if d = cho(t, n, id); d.O[0].TT != "xong" {
+		t.Fatalf("%+v", d.O)
+	}
+	if ds, _ := n.CacCau(b.ID, ChoDuyet); len(ds) != 1 || !strings.Contains(ds[0].Cau.NoiDung, "quả cam") {
+		t.Errorf("%+v", ds)
+	}
+}

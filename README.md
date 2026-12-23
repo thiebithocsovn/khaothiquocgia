@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.9.1.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.10.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -62,6 +62,19 @@ Dòng *Nộp bài* ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Video, Scratch
 3. In lại ở bước **Kết quả**. Phiếu có câu tự luận in lúc nộp ghi “chờ chấm”; chấm xong thì in lại để có điểm.
 
 Để in kết quả ngay lúc nộp, máy chủ mở đáp án trong bộ nhớ khi có bài đầu tiên cần chấm. Đáp án không bao giờ gửi xuống máy học sinh. Phiếu in kèm đáp án đúng thì em còn đang thi có thể nhìn thấy: bỏ chọn mục đó nếu cả phòng chưa nộp hết.
+
+## Bộ não đề thi: từ chương trình đến câu hỏi
+
+Mục **Bộ não đề thi** nối yêu cầu cần đạt, phân phối chương trình và câu hỏi. AI chỉ soạn câu; phần mềm tính ma trận và kiểm câu; giáo viên quyết định câu nào vào đề.
+
+1. **Chương trình.** Tạo bản đồ cho một môn, một lớp rồi nạp file Word (.docx) hoặc Excel (.xlsx). Tốt nhất là kế hoạch dạy học của tổ (Phụ lục I, Công văn 5512) có cột “Yêu cầu cần đạt”. Phân phối chương trình không có cột đó thì chọn cùng lúc hai file: phân phối chương trình và chương trình môn học. Phần mềm cho xem trước, cấp mã cho từng yêu cầu và giữ nguyên văn. Nạp lại file thì yêu cầu cũ giữ mã và mức đã sửa.
+2. **Ma trận.** Chọn bài hoặc tuần, sửa khung điểm và tỉ lệ mức độ rồi bấm **Lập ma trận**. Điểm chia theo số tiết. Đổi được yêu cầu và mức của từng câu. Tải ma trận và bản đặc tả dạng Word theo mẫu Công văn 7991.
+3. **Soạn và duyệt.** Mỗi câu qua các lớp kiểm: hình thức, tính lại đáp số, trùng lặp, và một AI thứ hai giải lại mà không thấy đáp án. Câu không đạt được sửa tối đa hai lần rồi bỏ. Giáo viên bấm **Nhận**, **Sửa** hoặc **Bỏ**; chỉ câu đã nhận mới đưa vào đề được. Bỏ câu nào thì chỗ đó trống lại để soạn câu khác.
+4. **Sau khi thi.** Bước *Kết quả* của ca thi có bảng mức đạt theo từng yêu cầu cần đạt, theo lớp, và các câu nên xem lại. Đề cũ cũng gắn được yêu cầu cần đạt để có bảng này.
+
+**Hai cách soạn câu.** Quản trị nhập khóa Claude API ở nút **Cài đặt AI** thì phần mềm tự soạn, tắt máy giữa chừng thì lần sau soạn tiếp. Không có khóa thì chép lời nhắc sang một trợ lý AI bất kỳ rồi dán câu trả lời về; câu dán về vẫn qua các lớp kiểm bằng máy.
+
+**Dữ liệu gửi cho AI** chỉ gồm môn, lớp, tên bài, yêu cầu cần đạt và câu hỏi. Tên, số báo danh, bài làm và điểm của học sinh không rời máy chủ. AI không chấm điểm và không xếp hạng. Khóa AI nằm trong `bo-nao.db` trên máy chủ, không gửi xuống trình duyệt và không chép sang máy dự phòng.
 
 ## Localhost và GitHub dùng chung dữ liệu
 
@@ -236,6 +249,7 @@ Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải th
 | `ca/*.db` | Mỗi ca thi một file: bài làm, nhật ký, điểm |
 | `ca/*.db.tep/` | Tệp thực hành học sinh đã nộp trong ca đó. Sao lưu phải chép cả thư mục này |
 | `trung-tam.db` | Đề, **đáp án chưa mã hóa**, danh sách, kết quả |
+| `bo-nao.db` | Bản đồ chương trình, kho câu hỏi đã duyệt, **khóa AI**. Máy dự phòng không chép file này |
 | `nhat-ky-quan-tri.jsonl` | Ai đã duyệt, cấp quyền, mở ca, chấm bài, lúc nào |
 | `cau-hinh.json`, `chung-chi.pem` | Trường, tài khoản, mật khẩu đã băm, mã mở của các ca, khóa của máy chủ. Không gửi cho ai |
 
@@ -259,6 +273,12 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
+
+**Bản 3.10.0**, phần Bộ não đề thi, bằng kiểm thử tự động và Chrome trên máy Linux, với dịch vụ AI **giả lập**:
+
+- Trọn vòng: nạp file mẫu, lập ma trận 10 điểm, soạn 21 câu, duyệt, tạo ca, 24 em thi, thống kê theo yêu cầu cần đạt. Soát mọi lời gọi AI: không có tên, số báo danh hay lớp của học sinh.
+- Câu sai đáp án, hai đáp án cùng đúng, trùng câu cũ: bị trả lại hoặc loại. Khóa sai, hết hạn mức: dừng cả đợt, chạy tiếp được. Tắt máy giữa chừng rồi bật lại: soạn tiếp.
+- **Chưa thử với AI thật**, nên chưa biết tỉ lệ câu dùng được và chi phí mỗi câu. Chưa thử với file phân phối chương trình thật của trường nào.
 
 **Bản 3.9.0**, bằng Chrome trên máy Linux, không đi qua mạng vật lý:
 
@@ -284,6 +304,7 @@ Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 - Không giám sát bằng camera. Thi ở nhà thì không có gì ngăn được em xem tài liệu.
 - Trình duyệt không khóa được máy tính. Rời màn hình thi thì học sinh bị cảnh báo và giám thị được báo, nhưng vẫn cần giám thị trong phòng. iPhone không cho trang web mở toàn màn hình, nên ở đó chỉ nhận ra việc chuyển tab, chuyển ứng dụng.
 - Đề Word phải ở dạng .docx. Công thức MathType và hình vẽ của Word phải chụp lại thành hình.
+- Bộ não đề thi chưa đọc PDF, chưa soạn câu có hình, câu ghép nối và thực hành. Phần tính lại chỉ kiểm được câu có đáp số tính ra số; câu lý thuyết dựa vào AI giải lại và giáo viên. Các lớp kiểm không thay được giáo viên đọc câu.
 - Câu tự luận dài nhất khoảng 6.500 chữ cái. Câu thực hành nhận 5 tệp, mỗi tệp tới 1 GB, không nhận tệp chạy được. Máy chủ tắt giữa lúc gửi thì tệp đang dở phải gửi lại từ đầu.
 
 ## Biên dịch từ mã nguồn
@@ -303,6 +324,7 @@ Cần Go 1.27.5 trở lên.
 | `excel`, `word` | Đọc và ghi đề ở Excel, Word |
 | `truong` | Lõi phòng thi: SQLite, lưu bài, phiên, sao chép |
 | `trungtam` | Trung tâm: soạn, trộn, đóng gói, gộp điểm |
+| `bonao` | Bộ não đề thi: bản đồ chương trình, ma trận, lời nhắc và dây chuyền AI, bộ kiểm định, phân tích sau thi |
 | `maychu` | Máy chủ web: trường và phân quyền, ca thi, tổng hợp, đường Internet, máy dự phòng |
 | `web` | Giao diện. Khung đăng nhập chung ở `cong`. Học sinh làm bài ở `thi`, giáo viên làm việc ở `giao-vien` |
 | `trang` | Trang chủ và hai lối vào `hoc-sinh` và `giao-vien`. Địa chỉ máy chủ ở `may-chu.json` |

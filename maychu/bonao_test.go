@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -22,11 +23,14 @@ import (
 // aiGia đóng vai dịch vụ AI: soạn câu đúng khuôn cho cả bốn dạng, và giải đúng câu do chính nó soạn.
 func aiGia(t testing.TB, nhan func(than string)) *httptest.Server {
 	var dem atomic.Int64
+	var khoa sync.Mutex
 	tinh := []string{"trồng cây", "xếp sách", "chia kẹo", "đếm xe", "mua vở", "gấp hạc", "nuôi cá", "vẽ tranh", "đọc truyện", "chạy bộ", "bơi lội", "thả diều", "nấu ăn", "đan len", "chơi cờ", "hái cam", "ghép hình", "tưới rau", "đá bóng", "học đàn", "làm đèn", "nhảy dây", "thổi sáo", "nặn đất"}
 	sv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		if nhan != nil {
+			khoa.Lock()
 			nhan(string(b))
+			khoa.Unlock()
 		}
 		var y struct {
 			System   []struct{ Text string }

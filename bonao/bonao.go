@@ -310,7 +310,7 @@ func (n *BoNao) suaCauKho(id string, f func(c *CauKho) error) (c *CauKho, err er
 
 // Duyet là việc của giáo viên: nhan, bo, sua (kèm bản đã sửa, coi như nhận), cho (đưa về chờ duyệt).
 func (n *BoNao) Duyet(banDo, id, viec, nguoi string, sua *CauHoi) (*CauKho, error) {
-	return n.suaCauKho(id, func(c *CauKho) error {
+	c, err := n.suaCauKho(id, func(c *CauKho) error {
 		if c.BanDo != banDo {
 			return errors.New("câu này thuộc bản đồ khác")
 		}
@@ -344,6 +344,51 @@ func (n *BoNao) Duyet(banDo, id, viec, nguoi string, sua *CauHoi) (*CauKho, erro
 		}
 		return nil
 	})
+	if err == nil && viec == "bo" {
+		err = n.traO(banDo, id)
+	}
+	return c, err
+}
+
+// traO để trống lại ô của câu vừa bị bỏ, để soạn câu khác thay vào.
+func (n *BoNao) traO(banDo, cau string) error {
+	d, err := n.DotMoiNhat(banDo)
+	if err != nil || d == nil || !slices.ContainsFunc(d.O, func(o TrangO) bool { return o.Cau == cau }) {
+		return err
+	}
+	_, err = n.suaDot(d.ID, func(d *Dot) {
+		for i := range d.O {
+			if o := &d.O[i]; o.Cau == cau {
+				*o = TrangO{O: o.O, TT: "cho"}
+			}
+		}
+		if d.TrangThai == dotXong {
+			d.TrangThai = dotDung
+		}
+	})
+	return err
+}
+
+// daTungCo gom chữ của các câu trong kho, kể cả câu giáo viên đã bỏ, để không soạn lại câu như vậy.
+func (n *BoNao) daTungCo(banDo string) (co []cauDaCo, mau []CauKho, err error) {
+	bo, err := n.CacCau(banDo, DaBo)
+	if err != nil {
+		return nil, nil, err
+	}
+	con, err := n.CacCau(banDo, "")
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, c := range append(bo, con...) {
+		if c.TrangThai == DaBo && c.NguoiDuyet == "" { // máy loại vì đáp án sai: bản sửa được phép giống
+			continue
+		}
+		co = append(co, cauDaCo{c.YC, chuCauHoi(c.Cau)})
+		if c.TrangThai == DaDuyet {
+			mau = append(mau, c)
+		}
+	}
+	return
 }
 
 // ---- Cài đặt AI và hạn mức ----
@@ -643,17 +688,10 @@ func (n *BoNao) chayDot(nc context.Context, id string) {
 		hong(err)
 		return
 	}
-	kho, err := n.CacCau(b.ID, "")
-	if err != nil {
+	cv := &congViec{n: n, b: b, nguoi: d.Nguoi}
+	if cv.co, cv.mau, err = n.daTungCo(b.ID); err != nil {
 		hong(err)
 		return
-	}
-	cv := &congViec{n: n, b: b, nguoi: d.Nguoi}
-	for _, c := range kho {
-		cv.co = append(cv.co, cauDaCo{c.YC, chuCauHoi(c.Cau)})
-		if c.TrangThai == DaDuyet {
-			cv.mau = append(cv.mau, c)
-		}
 	}
 	nc2, huy := context.WithCancel(nc)
 	defer huy()
@@ -867,16 +905,9 @@ func (n *BoNao) LoiNhac(id, buoc string) (string, error) {
 		}
 		return s.String(), nil
 	}
-	kho, err := n.CacCau(b.ID, "")
-	if err != nil {
-		return "", err
-	}
 	v := &congViec{b: b}
-	for _, c := range kho {
-		v.co = append(v.co, cauDaCo{c.YC, chuCauHoi(c.Cau)})
-		if c.TrangThai == DaDuyet {
-			v.mau = append(v.mau, c)
-		}
+	if v.co, v.mau, err = n.daTungCo(b.ID); err != nil {
+		return "", err
 	}
 	s.WriteString(heSoan + "\n\nSoạn đủ các ô dưới đây, mỗi ô một câu, các câu khác nhau về tình huống. Trả lời bằng đúng một mảng JSON, không thêm chữ nào khác.\n" + mauTra + "\n")
 	for _, o := range d.O {
@@ -940,13 +971,13 @@ func (n *BoNao) NhanDan(id, buoc, chu string) (*Dot, error) {
 		if err != nil {
 			return nil, err
 		}
-		kho, err := n.CacCau(d.BanDo, "")
+		co, _, err := n.daTungCo(d.BanDo)
 		if err != nil {
 			return nil, err
 		}
 		var khac []string
-		for _, c := range kho {
-			khac = append(khac, chuCauHoi(c.Cau))
+		for _, c := range co {
+			khac = append(khac, c.chu)
 		}
 		nhan := 0
 		for _, x := range ds {
