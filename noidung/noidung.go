@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,9 +18,13 @@ const (
 	TracNghiem Loai = "TN"  // chọn một phương án
 	DungSai    Loai = "DS"  // mỗi ý chọn Đúng hoặc Sai
 	TraLoiNgan Loai = "TLN" // gõ đáp số hoặc cụm từ ngắn
+	GhepNoi    Loai = "GN"  // nối mỗi ý bên trái với một ý bên phải
+	TuLuan     Loai = "TL"  // viết bài, giáo viên chấm
+	ThucHanh   Loai = "TH"  // làm trên máy rồi nộp tệp, giáo viên chấm
 )
 
-var thuTuPhan = []Loai{TracNghiem, DungSai, TraLoiNgan}
+// ThuTuPhan là thứ tự các phần trong mỗi mã đề.
+var ThuTuPhan = []Loai{TracNghiem, DungSai, TraLoiNgan, GhepNoi, TuLuan, ThucHanh}
 
 // LuaChon là một phương án (TN) hoặc một ý (DS). NoiDung là HTML đã làm sạch.
 type LuaChon struct {
@@ -29,6 +34,8 @@ type LuaChon struct {
 
 // CauHoi là câu gốc trong ngân hàng của trung tâm.
 type CauHoi struct {
+	ID       string    `json:"id,omitempty"`  // không đổi khi xếp lại câu
+	Lan      int       `json:"lan,omitempty"` // số lần sửa, để hai cửa sổ không ghi đè nhau
 	So       int       `json:"so"`
 	Loai     Loai      `json:"loai"`
 	Nhom     string    `json:"nhom,omitempty"`
@@ -36,7 +43,8 @@ type CauHoi struct {
 	NoiDung  string    `json:"nd"`
 	Anh      string    `json:"anh,omitempty"`
 	PhuongAn []LuaChon `json:"pa,omitempty"`
-	DapAn    string    `json:"dap_an"`
+	Phai     []LuaChon `json:"phai,omitempty"` // GN: cột bên phải, có thể nhiều hơn cột trái
+	DapAn    string    `json:"dap_an"`         // GN: "BAC" là ý 1 nối B, ý 2 nối A, ý 3 nối C. TL, TH: hướng dẫn chấm
 	Diem     float64   `json:"diem"`
 	KhongDao bool      `json:"khong_dao,omitempty"`
 }
@@ -49,6 +57,7 @@ type CauThi struct {
 	NoiDung  string    `json:"nd"`
 	Anh      string    `json:"anh,omitempty"`
 	PhuongAn []LuaChon `json:"pa,omitempty"`
+	Phai     []LuaChon `json:"phai,omitempty"`
 	Diem     float64   `json:"diem"`
 }
 
@@ -84,16 +93,18 @@ type ThiSinh struct {
 
 // KetQuaBai là bài của một em trong file kết quả gửi về trung tâm.
 type KetQuaBai struct {
-	SBD        string         `json:"sbd"`
-	MaDe       string         `json:"ma_de"`
-	Vang       bool           `json:"vang,omitempty"`
-	NopLuc     int64          `json:"nop_luc,omitempty"`
-	NopKieu    string         `json:"nop_kieu,omitempty"`
-	CongGio    int64          `json:"cong_gio,omitempty"` // giây
-	RoiManHinh int            `json:"roi_man_hinh,omitempty"`
-	BaiMuon    bool           `json:"bai_muon,omitempty"`
-	TraLoi     map[int]string `json:"tra_loi"`
-	Diem       float64        `json:"diem"`
+	SBD        string          `json:"sbd"`
+	MaDe       string          `json:"ma_de"`
+	Vang       bool            `json:"vang,omitempty"`
+	NopLuc     int64           `json:"nop_luc,omitempty"`
+	NopKieu    string          `json:"nop_kieu,omitempty"`
+	CongGio    int64           `json:"cong_gio,omitempty"` // giây
+	RoiManHinh int             `json:"roi_man_hinh,omitempty"`
+	BaiMuon    bool            `json:"bai_muon,omitempty"`
+	TraLoi     map[int]string  `json:"tra_loi"`
+	Diem       float64         `json:"diem"`
+	DiemTay    map[int]float64 `json:"diem_tay,omitempty"` // câu trong mã đề của em -> điểm giáo viên chấm
+	ChoCham    int             `json:"cho_cham,omitempty"`
 }
 
 type DongNhatKy struct {
@@ -134,6 +145,16 @@ func ChamCau(c DapAnCau, traLoi string) float64 {
 		}
 		if n == 4 {
 			return c.Diem * bacThang[dung]
+		}
+		if n > 0 {
+			return c.Diem * float64(dung) / float64(n)
+		}
+	case GhepNoi:
+		dung, n := 0, len(c.Dung)
+		for i := 0; i < n && i < len(traLoi); i++ {
+			if traLoi[i] == c.Dung[i] {
+				dung++
+			}
 		}
 		if n > 0 {
 			return c.Diem * float64(dung) / float64(n)
@@ -222,8 +243,21 @@ func KiemTra(ds []CauHoi) (loi []string) {
 			if strings.TrimSpace(c.DapAn) == "" {
 				bao(c.So, "chưa có đáp án")
 			}
+		case GhepNoi:
+			p := len(c.Phai)
+			if n < 2 || p < n {
+				bao(c.So, "cần ít nhất 2 cặp để ghép nối")
+			} else if n > 10 || p > 12 {
+				bao(c.So, "nhiều nhất 10 cặp và 12 ý bên phải")
+			} else if len(c.DapAn) != n || strings.IndexFunc(c.DapAn, func(r rune) bool { return r < 'A' || int(r-'A') >= p }) >= 0 {
+				bao(c.So, "chưa nối đủ %d ý bên trái", n)
+			}
+		case TuLuan, ThucHanh:
+			if c.Diem == 0 {
+				bao(c.So, "chưa đặt điểm")
+			}
 		default:
-			bao(c.So, "loại “%s” không có (dùng TN, DS hoặc TLN)", c.Loai)
+			bao(c.So, "loại “%s” không có (dùng TN, DS, TLN, GN, TL hoặc TH)", c.Loai)
 		}
 	}
 	return
@@ -233,7 +267,7 @@ func KiemTra(ds []CauHoi) (loi []string) {
 // Câu cùng nhóm luôn đi liền nhau theo thứ tự gốc.
 func TronDe(nguon []CauHoi, maDe string, r *rand.Rand) (DeThi, DapAnDe) {
 	de, da := DeThi{MaDe: maDe}, DapAnDe{MaDe: maDe}
-	for _, phan := range thuTuPhan {
+	for _, phan := range ThuTuPhan {
 		var khoi [][]CauHoi
 		viTri := map[string]int{}
 		for _, c := range nguon {
@@ -261,7 +295,11 @@ func TronDe(nguon []CauHoi, maDe string, r *rand.Rand) (DeThi, DapAnDe) {
 			for _, c := range k {
 				so := len(de.Cau) + 1
 				pa, dung := daoPhuongAn(c, r)
-				de.Cau = append(de.Cau, CauThi{So: so, Loai: c.Loai, Dan: dan, NoiDung: c.NoiDung, Anh: c.Anh, PhuongAn: pa, Diem: c.Diem})
+				var phai []LuaChon
+				if c.Loai == GhepNoi {
+					pa, phai, dung = daoGhep(c, r)
+				}
+				de.Cau = append(de.Cau, CauThi{So: so, Loai: c.Loai, Dan: dan, NoiDung: c.NoiDung, Anh: c.Anh, PhuongAn: pa, Phai: phai, Diem: c.Diem})
 				da.Cau = append(da.Cau, DapAnCau{So: so, Goc: c.So, Loai: c.Loai, Dung: dung, Diem: c.Diem})
 			}
 		}
@@ -271,7 +309,7 @@ func TronDe(nguon []CauHoi, maDe string, r *rand.Rand) (DeThi, DapAnDe) {
 
 func daoPhuongAn(c CauHoi, r *rand.Rand) ([]LuaChon, string) {
 	n := len(c.PhuongAn)
-	if c.Loai == TraLoiNgan || n == 0 {
+	if c.Loai == TraLoiNgan || c.Loai == GhepNoi || c.Loai.ChamTay() || n == 0 {
 		return nil, c.DapAn
 	}
 	if c.KhongDao {
@@ -289,4 +327,23 @@ func daoPhuongAn(c CauHoi, r *rand.Rand) ([]LuaChon, string) {
 		}
 	}
 	return pa, string(dung)
+}
+
+// daoGhep đảo cả hai cột. Cột phải luôn đảo: giữ nguyên thì nối theo thứ tự là trúng hết.
+func daoGhep(c CauHoi, r *rand.Rand) (trai, phai []LuaChon, dung string) {
+	tt, tp := r.Perm(len(c.PhuongAn)), r.Perm(len(c.Phai))
+	if c.KhongDao {
+		slices.Sort(tt)
+	}
+	o := make([]byte, len(c.Phai)) // chữ cũ -> chữ mới
+	for moi, cu := range tp {
+		phai = append(phai, c.Phai[cu])
+		o[cu] = byte('A' + moi)
+	}
+	d := make([]byte, 0, len(tt))
+	for _, cu := range tt {
+		trai = append(trai, c.PhuongAn[cu])
+		d = append(d, o[c.DapAn[cu]-'A'])
+	}
+	return trai, phai, string(d)
 }

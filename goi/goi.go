@@ -39,6 +39,7 @@ type ThongTin struct {
 	TenTruong string    `json:"ten_truong"`
 	GioDuKien time.Time `json:"gio_du_kien"`
 	ThoiLuong int64     `json:"thoi_luong"` // giây
+	CaiDat    CaiDat    `json:"cai_dat,omitzero"`
 }
 
 type Ma struct{ Nap, MoDe, DapAn string }

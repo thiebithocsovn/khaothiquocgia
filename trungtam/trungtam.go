@@ -59,10 +59,16 @@ type KyThi struct {
 	SoMaDe    int       `json:"so_ma_de"`
 	MaDeDau   int       `json:"ma_de_dau"`
 	DaTron    bool      `json:"da_tron"`
-	SoCau     int       `json:"so_cau"`
-	TongDiem  float64   `json:"tong_diem"`
-	LoiCauHoi []string  `json:"loi_cau_hoi"`
-	Truong    []Truong  `json:"truong"`
+	CaiDat    CaiDat    `json:"cai_dat"`
+	Ban       int64     `json:"ban"` // tăng sau mỗi thay đổi, để cửa sổ khác biết mà đọc lại
+
+	SoCau     int              `json:"so_cau"`
+	SoLoai    map[Loai]int     `json:"so_loai"`
+	DiemLoai  map[Loai]float64 `json:"diem_loai"`
+	LechBuoc  []int            `json:"lech_buoc"` // các câu có điểm không theo bước 0,25
+	TongDiem  float64          `json:"tong_diem"`
+	LoiCauHoi []string         `json:"loi_cau_hoi"`
+	Truong    []Truong         `json:"truong"`
 }
 
 type Truong struct {
@@ -92,10 +98,15 @@ func Mo(f string) (*TrungTam, error) {
 		db.Close()
 		return nil, err
 	}
-	var coChu int
-	db.QueryRow("SELECT count(*) FROM pragma_table_info('ky_thi') WHERE name='chu'").Scan(&coChu)
-	if coChu == 0 { // dữ liệu tạo từ bản chưa có tài khoản giáo viên
-		if _, err := db.Exec("ALTER TABLE ky_thi ADD COLUMN chu TEXT NOT NULL DEFAULT ''"); err != nil {
+	for _, c := range []struct{ ten, kieu string }{ // dữ liệu tạo từ các bản trước chưa có những cột này
+		{"chu", "TEXT NOT NULL DEFAULT ''"}, {"cai_dat", "TEXT NOT NULL DEFAULT ''"}, {"ban", "INTEGER NOT NULL DEFAULT 0"},
+	} {
+		var co int
+		db.QueryRow("SELECT count(*) FROM pragma_table_info('ky_thi') WHERE name=?", c.ten).Scan(&co)
+		if co > 0 {
+			continue
+		}
+		if _, err := db.Exec("ALTER TABLE ky_thi ADD COLUMN " + c.ten + " " + c.kieu); err != nil {
 			db.Close()
 			return nil, err
 		}
@@ -119,6 +130,31 @@ func (t *TrungTam) giaoDich(f func(tx *sql.Tx) error) error {
 	return tx.Commit()
 }
 
+// doiKy là một thay đổi của một kỳ thi: làm xong thì số phiên bản tăng một.
+func (t *TrungTam) doiKy(id string, f func(tx *sql.Tx) error) error {
+	return t.giaoDich(func(tx *sql.Tx) error {
+		if err := f(tx); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE ky_thi SET ban=ban+1 WHERE id=?", id)
+		return err
+	})
+}
+
+// Ban trả về số phiên bản hiện tại của một kỳ thi.
+func (t *TrungTam) Ban(id string) (n int64, err error) {
+	err = t.db.QueryRow("SELECT ban FROM ky_thi WHERE id=?", id).Scan(&n)
+	return
+}
+
+func ghiCaiDat(c CaiDat) string {
+	if c == (CaiDat{}) {
+		return ""
+	}
+	b, _ := json.Marshal(c)
+	return string(b)
+}
+
 func (k *KyThi) kiem() error {
 	k.Ten, k.Mon = strings.TrimSpace(k.Ten), strings.TrimSpace(k.Mon)
 	switch {
@@ -130,6 +166,10 @@ func (k *KyThi) kiem() error {
 		return errors.New("số mã đề phải từ 1 đến 48")
 	case k.MaDeDau < 1 || k.MaDeDau > 9000:
 		return errors.New("mã đề đầu tiên không hợp lệ")
+	case k.CaiDat.LoaiHinh != "" && k.CaiDat.LoaiHinh != TaiTruong:
+		return errors.New("không có loại hình khảo thí này")
+	case len([]rune(k.Ten)) > 200 || len([]rune(k.Mon)) > 100 || len([]rune(k.CaiDat.Phieu.Truong)) > 120 || len([]rune(k.CaiDat.Phieu.GiamThi)) > 120:
+		return errors.New("nội dung nhập quá dài")
 	}
 	return nil
 }
@@ -141,23 +181,91 @@ func (t *TrungTam) TaoKy(k KyThi) (string, error) {
 	id := fmt.Sprintf("%s%x", k.GioDuKien.Format("060102"), matma.NgauNhien(4))
 	cong, rieng := goi.TaoKhoaTrungTam()
 	return id, t.giaoDich(func(tx *sql.Tx) error {
-		_, err := tx.Exec("INSERT INTO ky_thi (id, ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, tao_luc, khoa_cong, khoa_rieng, chu) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-			id, k.Ten, k.Mon, k.GioDuKien.Unix(), k.ThoiLuong, k.SoMaDe, k.MaDeDau, time.Now().Unix(), cong, rieng, k.Chu)
+		_, err := tx.Exec("INSERT INTO ky_thi (id, ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, tao_luc, khoa_cong, khoa_rieng, chu, cai_dat) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+			id, k.Ten, k.Mon, k.GioDuKien.Unix(), k.ThoiLuong, k.SoMaDe, k.MaDeDau, time.Now().Unix(), cong, rieng, k.Chu, ghiCaiDat(k.CaiDat))
 		return err
 	})
 }
 
-// SuaKy đổi thông tin kỳ thi. Gói đã xuất mang thông tin cũ nên phải xuất lại; đổi số mã đề thì phải trộn lại.
+// SuaKy đổi các thông tin cơ bản, giữ nguyên phần cài đặt.
 func (t *TrungTam) SuaKy(k KyThi) error {
-	if err := k.kiem(); err != nil {
-		return err
-	}
-	return t.giaoDich(func(tx *sql.Tx) error {
-		_, err := tx.Exec(`UPDATE ky_thi SET da_tron = CASE WHEN so_ma_de=?1 AND ma_de_dau=?2 THEN da_tron ELSE 0 END,
-			ten=?3, mon=?4, gio_du_kien=?5, thoi_luong=?6, so_ma_de=?1, ma_de_dau=?2 WHERE id=?7`, k.SoMaDe, k.MaDeDau, k.Ten, k.Mon, k.GioDuKien.Unix(), k.ThoiLuong, k.ID)
+	_, err := t.SuaMot(k.ID, func(x *KyThi) error {
+		x.Ten, x.Mon, x.GioDuKien, x.ThoiLuong, x.SoMaDe, x.MaDeDau = k.Ten, k.Mon, k.GioDuKien, k.ThoiLuong, k.SoMaDe, k.MaDeDau
+		return nil
+	})
+	return err
+}
+
+// MucSua cho biết một lần sửa đã đụng tới đâu.
+type MucSua int
+
+const (
+	KhongDoi MucSua = iota
+	DoiPhieu        // chỉ đổi cách in phiếu nộp bài, không ảnh hưởng đến đề
+	DoiThongTin
+)
+
+// SuaMot đọc kỳ thi, cho f sửa rồi ghi lại trong cùng một lượt khóa, nên hai cửa sổ sửa hai trường khác nhau
+// thì cả hai cùng được giữ. Gói đã xuất mang thông tin cũ nên phải xuất lại; đổi số mã đề thì phải trộn lại.
+func (t *TrungTam) SuaMot(id string, f func(k *KyThi) error) (muc MucSua, err error) {
+	err = t.giaoDich(func(tx *sql.Tx) error {
+		k, err := t.thongTin(tx, id)
+		if err != nil {
+			return err
+		}
+		cu := *k
+		if err := f(k); err != nil {
+			return err
+		}
+		if err := k.kiem(); err != nil {
+			return err
+		}
+		k.GioDuKien = time.Unix(k.GioDuKien.Unix(), 0)
+		giong := func(a, b KyThi) bool {
+			return a.Ten == b.Ten && a.Mon == b.Mon && a.GioDuKien.Equal(b.GioDuKien) && a.ThoiLuong == b.ThoiLuong && a.SoMaDe == b.SoMaDe && a.MaDeDau == b.MaDeDau && a.CaiDat == b.CaiDat
+		}
+		if giong(cu, *k) {
+			return nil
+		}
+		x := cu
+		x.CaiDat.Phieu = k.CaiDat.Phieu
+		muc = DoiThongTin
+		if giong(x, *k) {
+			muc = DoiPhieu
+		}
+		_, err = tx.Exec(`UPDATE ky_thi SET da_tron = CASE WHEN so_ma_de=?1 AND ma_de_dau=?2 THEN da_tron ELSE 0 END,
+			ten=?3, mon=?4, gio_du_kien=?5, thoi_luong=?6, so_ma_de=?1, ma_de_dau=?2, cai_dat=?8, ban=ban+1 WHERE id=?7`, k.SoMaDe, k.MaDeDau, k.Ten, k.Mon, k.GioDuKien.Unix(), k.ThoiLuong, id, ghiCaiDat(k.CaiDat))
 		return err
 	})
+	if err != nil {
+		muc = KhongDoi
+	}
+	return
 }
+
+// thongTin đọc phần thông tin của kỳ thi, chưa mở nội dung đề.
+func (t *TrungTam) thongTin(q interface {
+	QueryRow(string, ...any) *sql.Row
+}, id string) (*KyThi, error) {
+	k := &KyThi{ID: id, LoiCauHoi: []string{}, Truong: []Truong{}, SoLoai: map[Loai]int{}, DiemLoai: map[Loai]float64{}, LechBuoc: []int{}}
+	var gio int64
+	var cd string
+	err := q.QueryRow("SELECT ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, da_tron, chu, cai_dat, ban FROM ky_thi WHERE id=?", id).
+		Scan(&k.Ten, &k.Mon, &gio, &k.ThoiLuong, &k.SoMaDe, &k.MaDeDau, &k.DaTron, &k.Chu, &cd, &k.Ban)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errKhongCoKy
+	}
+	if err == nil && cd != "" {
+		err = json.Unmarshal([]byte(cd), &k.CaiDat)
+	}
+	if err != nil {
+		return nil, err
+	}
+	k.GioDuKien = time.Unix(gio, 0)
+	return k, nil
+}
+
+var errKhongCoKy = errors.New("không có kỳ thi này")
 
 func (t *TrungTam) XoaKy(id string) error {
 	return t.giaoDich(func(tx *sql.Tx) error { _, err := tx.Exec("DELETE FROM ky_thi WHERE id=?", id); return err })
@@ -226,34 +334,31 @@ func (t *TrungTam) NhanBan(id, chu string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return moi, t.giaoDich(func(tx *sql.Tx) error {
+	return moi, t.doiKy(moi, func(tx *sql.Tx) error {
 		_, err := tx.Exec("UPDATE ky_thi SET cau_hoi=(SELECT cau_hoi FROM ky_thi WHERE id=?) WHERE id=?", id, moi)
 		return err
 	})
 }
 
 func (t *TrungTam) Ky(id string) (*KyThi, error) {
-	k := &KyThi{ID: id, LoiCauHoi: []string{}, Truong: []Truong{}}
-	var gio int64
-	var ch []byte
-	err := t.db.QueryRow("SELECT ten, mon, gio_du_kien, thoi_luong, so_ma_de, ma_de_dau, da_tron, cau_hoi, chu FROM ky_thi WHERE id=?", id).
-		Scan(&k.Ten, &k.Mon, &gio, &k.ThoiLuong, &k.SoMaDe, &k.MaDeDau, &k.DaTron, &ch, &k.Chu)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errors.New("không có kỳ thi này")
-	}
+	k, err := t.thongTin(t.db, id)
 	if err != nil {
 		return nil, err
 	}
-	k.GioDuKien = time.Unix(gio, 0)
-	if ch != nil {
-		var ds []CauHoi
-		if err := json.Unmarshal(ch, &ds); err != nil {
-			return nil, err
+	ds, err := t.CauHoi(id)
+	if err != nil {
+		return nil, err
+	}
+	k.SoCau, k.TongDiem = len(ds), TongDiem(ds)
+	for _, c := range ds {
+		k.SoLoai[c.Loai]++
+		k.DiemLoai[c.Loai] += c.Diem
+		if !DungBuoc(c.Diem) {
+			k.LechBuoc = append(k.LechBuoc, c.So)
 		}
-		k.SoCau, k.TongDiem = len(ds), TongDiem(ds)
-		if l := KiemTra(ds); l != nil {
-			k.LoiCauHoi = l
-		}
+	}
+	if l := KiemTra(ds); l != nil {
+		k.LoiCauHoi = l
 	}
 	r, err := t.db.Query(`SELECT ma, ten, nhap_luc, (SELECT count(*) FROM thi_sinh s WHERE s.ky=t.ky AND s.truong=t.ma),
 		(SELECT count(DISTINCT phong) FROM thi_sinh s WHERE s.ky=t.ky AND s.truong=t.ma),
@@ -283,30 +388,6 @@ func (t *TrungTam) coKetQua(tx *sql.Tx, id string) error {
 	return nil
 }
 
-func (t *TrungTam) NhapCauHoi(id string, f io.Reader) (int, error) {
-	ds, err := excel.DocCauHoi(f)
-	if err != nil {
-		return 0, err
-	}
-	j, _ := json.Marshal(ds)
-	return len(ds), t.giaoDich(func(tx *sql.Tx) error {
-		if err := t.coKetQua(tx, id); err != nil {
-			return err
-		}
-		_, err := tx.Exec("UPDATE ky_thi SET cau_hoi=?, da_tron=0 WHERE id=?", j, id)
-		return err
-	})
-}
-
-func (t *TrungTam) CauHoi(id string) (ds []CauHoi, err error) {
-	var ch []byte
-	if err = t.db.QueryRow("SELECT cau_hoi FROM ky_thi WHERE id=?", id).Scan(&ch); err != nil || ch == nil {
-		return
-	}
-	err = json.Unmarshal(ch, &ds)
-	return
-}
-
 func (t *TrungTam) NhapThiSinh(id string, f io.Reader) (int, error) {
 	ds, err := excel.DocThiSinh(f)
 	if err != nil {
@@ -328,7 +409,7 @@ func (t *TrungTam) NhapThiSinh(id string, f io.Reader) (int, error) {
 			s.MaRieng = matma.ChuSo(6)
 		}
 	}
-	return len(ds), t.giaoDich(func(tx *sql.Tx) error {
+	return len(ds), t.doiKy(id, func(tx *sql.Tx) error {
 		if err := t.coKetQua(tx, id); err != nil {
 			return err
 		}
@@ -431,7 +512,7 @@ func (t *TrungTam) Tron(id string) error {
 	}
 	dj, _ := json.Marshal(dk)
 	aj, _ := json.Marshal(da)
-	return t.giaoDich(func(tx *sql.Tx) error {
+	return t.doiKy(id, func(tx *sql.Tx) error {
 		if err := t.coKetQua(tx, id); err != nil {
 			return err
 		}
@@ -553,7 +634,7 @@ func (t *TrungTam) Goi(id, truong string) ([]byte, error) {
 	for i := range ts {
 		ts[i].Truong = ""
 	}
-	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong},
+	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong, CaiDat: k.CaiDat},
 		de, da, ts, goi.Ma{Nap: ma.Nap[truong], MoDe: ma.MoDe, DapAn: ma.DapAn}, kt, cong)
 }
 
@@ -602,8 +683,12 @@ func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 	for _, s := range ts {
 		maDe[s.SBD] = s.MaDe
 	}
+	k, err := t.thongTin(t.db, id)
+	if err != nil {
+		return nil, err
+	}
 	r := &TomTatNhap{Truong: ten}
-	return r, t.giaoDich(func(tx *sql.Tx) error {
+	return r, t.doiKy(id, func(tx *sql.Tx) error {
 		if _, err := tx.Exec("DELETE FROM ket_qua WHERE ky=?1 AND sbd IN (SELECT sbd FROM thi_sinh WHERE ky=?1 AND truong=?2)", id, truong); err != nil {
 			return err
 		}
@@ -611,7 +696,9 @@ func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 			if maDe[b.SBD] == "" || maDe[b.SBD] != b.MaDe {
 				return fmt.Errorf("số báo danh %s trong file không khớp danh sách của trường", b.SBD)
 			}
-			diem, _ := ChamBai(theo[b.MaDe], b.TraLoi)
+			cham := ChamDu(theo[b.MaDe], b.TraLoi, b.DiemTay, k.CaiDat)
+			diem := cham.Diem
+			b.ChoCham = len(cham.ChoCham)
 			if b.Vang {
 				r.Vang++
 			} else if math.Abs(diem-b.Diem) > 0.001 {
@@ -629,20 +716,22 @@ func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 }
 
 type DongDiem struct {
-	SBD        string         `json:"sbd"`
-	HoTen      string         `json:"ho_ten"`
-	NgaySinh   string         `json:"ngay_sinh"`
-	Lop        string         `json:"lop"`
-	Truong     string         `json:"truong"`
-	Phong      string         `json:"phong"`
-	MaDe       string         `json:"ma_de"`
-	Diem       *float64       `json:"diem"` // nil: chưa có kết quả
-	DiemTruong float64        `json:"diem_truong"`
-	Vang       bool           `json:"vang"`
-	RoiManHinh int            `json:"roi"`
-	CongGio    int64          `json:"cong_gio"`
-	BaiMuon    bool           `json:"bai_muon"`
-	TraLoi     map[int]string `json:"-"`
+	SBD        string   `json:"sbd"`
+	HoTen      string   `json:"ho_ten"`
+	NgaySinh   string   `json:"ngay_sinh"`
+	Lop        string   `json:"lop"`
+	Truong     string   `json:"truong"`
+	Phong      string   `json:"phong"`
+	MaDe       string   `json:"ma_de"`
+	Diem       *float64 `json:"diem"` // nil: chưa có kết quả
+	DiemTruong float64  `json:"diem_truong"`
+	Vang       bool     `json:"vang"`
+	RoiManHinh int      `json:"roi"`
+	CongGio    int64    `json:"cong_gio"`
+	BaiMuon    bool     `json:"bai_muon"`
+	ChoCham    int      `json:"cho_cham,omitempty"` // số câu tự luận, thực hành giáo viên chưa chấm
+
+	bai KetQuaBai
 }
 
 func (t *TrungTam) BangDiem(id string) ([]DongDiem, error) {
@@ -666,7 +755,7 @@ func (t *TrungTam) BangDiem(id string) ([]DongDiem, error) {
 				return nil, err
 			}
 			x := diem.Float64
-			d.Diem, d.DiemTruong, d.Vang, d.RoiManHinh, d.CongGio, d.BaiMuon, d.TraLoi = &x, b.Diem, b.Vang, b.RoiManHinh, b.CongGio, b.BaiMuon, b.TraLoi
+			d.Diem, d.DiemTruong, d.Vang, d.RoiManHinh, d.CongGio, d.BaiMuon, d.ChoCham, d.bai = &x, b.Diem, b.Vang, b.RoiManHinh, b.CongGio, b.BaiMuon, b.ChoCham, b
 		}
 		ds = append(ds, d)
 	}
@@ -698,10 +787,15 @@ func (t *TrungTam) XuatBangDiem(id string) ([]byte, error) {
 			diem = "Vắng"
 		} else if d.Diem != nil {
 			diem = *d.Diem
+			tung := ChamDu(dapAn[d.MaDe], d.bai.TraLoi, d.bai.DiemTay, CaiDat{}).TheoCau
 			for _, c := range dapAn[d.MaDe].Cau {
+				diemCau, co := tung[c.So]
+				if !co { // còn chờ chấm tay
+					continue
+				}
 				x := theoCau[c.Goc]
 				x[1]++
-				if c.Diem > 0 && ChamCau(c, d.TraLoi[c.So]) == c.Diem {
+				if c.Diem > 0 && diemCau == c.Diem {
 					x[0]++
 				}
 				theoCau[c.Goc] = x
@@ -710,6 +804,9 @@ func (t *TrungTam) XuatBangDiem(id string) ([]byte, error) {
 		muon := ""
 		if d.BaiMuon {
 			muon = "Có"
+		}
+		if x, co := diem.(float64); co && d.ChoCham > 0 {
+			diem = fmt.Sprintf("%s (chờ chấm %d câu)", strings.ReplaceAll(strconv.FormatFloat(x, 'f', -1, 64), ".", ","), d.ChoCham)
 		}
 		bd.Hang = append(bd.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Truong, d.Phong, d.MaDe, diem, d.RoiManHinh, d.CongGio / 60, muon})
 	}
@@ -743,8 +840,17 @@ func trangDapAn(da []DapAnDe) excel.Trang {
 }
 
 func hienDapAn(c DapAnCau) string {
-	if c.Loai == DungSai {
+	switch {
+	case c.Loai == DungSai:
 		return strings.ReplaceAll(c.Dung, "D", "Đ")
+	case c.Loai == GhepNoi:
+		var ds []string
+		for i, x := range c.Dung {
+			ds = append(ds, fmt.Sprintf("%d-%c", i+1, x))
+		}
+		return strings.Join(ds, " ")
+	case c.Loai.ChamTay():
+		return "Chấm tay"
 	}
 	return c.Dung
 }
@@ -759,7 +865,8 @@ func (t *TrungTam) XuatDapAn(id string) ([]byte, error) {
 
 // TaoMau dựng sẵn một kỳ thi thử với câu hỏi và danh sách mẫu, đã trộn xong.
 func (t *TrungTam) TaoMau(soEm int, chu string, truong ...[2]string) (string, error) {
-	id, err := t.TaoKy(KyThi{Chu: chu, Ten: "Ca thi thử", Mon: "Toán", GioDuKien: time.Now().Add(15 * time.Minute).Truncate(5 * time.Minute), ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101})
+	id, err := t.TaoKy(KyThi{Chu: chu, Ten: "Ca thi thử", Mon: "Toán", GioDuKien: time.Now().Add(15 * time.Minute).Truncate(5 * time.Minute), ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101,
+		CaiDat: CaiDat{LoaiHinh: TaiTruong, Thang10: true, Phieu: PhieuNop{InDapAn: true, InCauHoi: true}}})
 	if err != nil {
 		return "", err
 	}
