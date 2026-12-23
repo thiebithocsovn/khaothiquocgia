@@ -2,12 +2,19 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Học sinh vào thi</title>
-<meta name="description" content="Học sinh vào thi trên máy tính bằng số báo danh, lớp và mã ca thi. Không phải cài gì.">
-<link rel="icon" href="phan-mem/tinh/bieu-tuong.svg">
-<script>location.replace('hoc-sinh/' + location.search + location.hash);</script>
-<meta http-equiv="refresh" content="1; url=hoc-sinh/">
+<title>Khảo thí · Hệ thống thi trực tuyến</title>
+<meta name="description" content="Giáo viên đăng nhập để tổ chức kỳ thi. Học sinh vào thi bằng số báo danh và mã kỳ thi.">
+<link rel="icon" href="phan-mem/tinh/cong.svg">
+<link rel="stylesheet" href="phan-mem/tinh/chung.css">
+<link rel="stylesheet" href="phan-mem/tinh/cong.css">
 </head>
-<body><p><a href="hoc-sinh/">Học sinh vào thi</a></p></body>
+<body>
+<div id="goc"></div>
+<p class="luu-y">Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi quốc gia nào.</p>
+<noscript>Vui lòng bật JavaScript để đăng nhập hoặc vào thi.</noscript>
+<script type="module" src="giao-vien/cua.js"></script>
+</body>
 </html>

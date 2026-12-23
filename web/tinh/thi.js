@@ -3,7 +3,7 @@
 // Bài làm luôn nằm ở hai nơi: trong máy này (localStorage) và trên máy chủ (gửi sau vài giây).
 // Mỗi lần sửa một câu mang số thứ tự tăng dần `lan`, nên máy chủ biết bản nào mới hơn.
 import { $, h, thay, hop, mach, dongHo, gioGiay, deCau, phuongAn, congThuc, MAY_CHU } from './chung.js';
-import { cong } from './cong.js';
+import { congThi, thongTinThi } from './cong.js';
 
 const HE_SO_PHIEN = 1e6;
 const goc = $('#goc');
@@ -175,33 +175,44 @@ async function manVao(baoTruoc) {
   man = 'vao';
   const url = b?.url || GOC;
   let ca = null, hoiMa = '';
-  const oSbd = h('input', { name: 'sbd', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true, maxlength: 20, value: b?.em?.sbd || '' });
-  const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true, maxlength: 20, value: b?.em?.lop || '' });
-  const oMa = h('input.o-ma-ca', { name: 'ma_ca', autocomplete: 'off', inputmode: 'numeric', required: true, maxlength: 7, 'aria-describedby': 'ten-ca', value: b?.ca?.ma || maTrenDuong });
-  const sauO = Array.from({ length: 6 }, () => h('i', { 'aria-hidden': 'true' })); // chữ số vẽ vào giữa từng ô, ô nhập thật nằm trong suốt ở trên
+  const { oSbd, oMa, tenCa, cacO } = thongTinThi(b?.em?.sbd || globalThis.KT_SBD || '', b?.ca?.ma || maTrenDuong);
+  delete globalThis.KT_SBD;
+  // Máy chủ cũ và ca đã mở từ bản trước vẫn có thể cần lớp.
+  const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 20, value: b?.em?.lop || '' });
+  const theLop = h('label.o', { hidden: true }, 'Lớp', oLop, h('small', 'Ca thi này cần xác nhận thêm lớp.'));
   const oRieng = h('input', { name: 'ma_rieng', autocomplete: 'off', inputmode: 'numeric', maxlength: 20 });
   const theRieng = h('label.o', { hidden: true }, h('span.bat-buoc', 'Mã riêng'), oRieng, h('small', '6 chữ số in trên phiếu dự thi của em'));
-  const tenCa = h('p.ten-ca-thi', { id: 'ten-ca', role: 'status' }), bao = h('p.bao.loi', { hidden: true, role: 'alert' }), mang = h('p.bao.canh', { hidden: true });
+  const bao = h('p.bao.loi', { hidden: true, role: 'alert' }), mang = h('p.bao.canh', { hidden: true });
   const nut = h('button.nut.chinh.lon', 'Vào phòng thi');
   const xemMa = async () => {
-    const so = oMa.value.replace(/\D/g, '').slice(0, 6);
-    if (oMa.value !== so) oMa.value = so;
-    sauO.forEach((x, i) => { x.textContent = so[i] || ''; x.classList.toggle('ke', i === Math.min(so.length, 5)); });
+    const so = oMa.value;
     if (so === hoiMa) return;
-    hoiMa = so; ca = null; tenCa.textContent = ''; tenCa.className = 'ten-ca-thi'; theRieng.hidden = true; oRieng.required = false; nut.disabled = false;
+    hoiMa = so; ca = null; tenCa.textContent = ''; tenCa.className = 'ten-ca-thi'; theRieng.hidden = theLop.hidden = true;
+    oRieng.required = oLop.required = false; oRieng.value = ''; nut.disabled = false;
     if (so.length < 6) return;
+    nut.disabled = true;
     try {
       const k = await goi(url, '/api/ts/ca?ma=' + so);
       if (hoiMa !== so) return;
       ca = k; tenCa.textContent = `${k.ten}, môn ${k.mon}, ${Math.round(k.thoi_luong / 60)} phút`; tenCa.classList.add('co');
+      nut.disabled = false;
+      theLop.hidden = !!(k.vao_bang_sbd || k.can_ma_rieng); oLop.required = !theLop.hidden;
       theRieng.hidden = !k.can_ma_rieng; oRieng.required = k.can_ma_rieng;
       if (TEN_TT[k.trang_thai]) { tenCa.textContent += '. ' + TEN_TT[k.trang_thai]; tenCa.classList.replace('co', 'sai'); nut.disabled = true; }
-    } catch (e) { if (hoiMa === so && e.ma) { tenCa.textContent = e.message; tenCa.classList.add('sai'); } }
+    } catch (e) {
+      if (hoiMa !== so) return;
+      nut.disabled = false;
+      if (e.ma) { tenCa.textContent = e.message; tenCa.classList.add('sai'); }
+    }
   };
   oMa.addEventListener('input', xemMa);
   const viec = async ev => {
-    ev.preventDefault(); nut.disabled = true; bao.hidden = true;
-    const y = { sbd: oSbd.value, lop: oLop.value, ma_ca: oMa.value, ma_rieng: oRieng.value, may };
+    ev.preventDefault();
+    if (nut.disabled) return;
+    nut.disabled = true; bao.hidden = true;
+    const y = { sbd: oSbd.value.trim(), ma_ca: oMa.value, may };
+    if (!theLop.hidden) y.lop = oLop.value;
+    if (!theRieng.hidden) y.ma_rieng = oRieng.value;
     try { nhanPhien(url, await goi(url, '/api/ts/dang-nhap', y, 12000)); }
     catch (e) {
       if (e.k.ly_do === 'cho_doi_may') return choDoiMay(url, y);
@@ -209,10 +220,8 @@ async function manVao(baoTruoc) {
     }
   };
   document.body.classList.remove('lam'); boChe();
-  thay(goc, cong(h('form.xep', { onsubmit: viec }, h('h1', 'Học sinh vào thi'), baoTruoc && h('p.bao', baoTruoc), mang,
-    h('div.hai-o', h('label.o', h('span.bat-buoc', 'Số báo danh'), oSbd), h('label.o', h('span.bat-buoc', 'Lớp'), oLop)), h('div', h('label.o', h('span.bat-buoc', 'Mã ca thi'), h('span.sau-o', sauO, oMa)), tenCa), theRieng, bao, nut),
-  h('section', h('h2', 'Trước khi vào thi'), h('ul', h('li', 'Số báo danh và lớp ghi trong danh sách dự thi. Mã ca thi do giáo viên đưa.'), h('li', 'Vào xong thì ngồi chờ tại máy, đề tự mở khi đến giờ.'), h('li', 'Mất mạng giữa giờ thì cứ làm tiếp. Bài được giữ trong máy và tự gửi khi có mạng lại.')))));
-  (!oSbd.value ? oSbd : !oMa.value ? oMa : oLop).focus();
+  thay(goc, congThi(h('form.xep', { onsubmit: viec }, baoTruoc && h('p.bao', baoTruoc), mang,
+    cacO, theLop, theRieng, bao, nut), !!MAY_CHU));
   xemMa();
   // Mất mạng hoặc máy chủ chưa bật: báo cho em biết và tự thử lại.
   while (man === 'vao') {

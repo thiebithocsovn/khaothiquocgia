@@ -6,21 +6,23 @@ Phần mềm thi trên máy tính cho nhiều trường dùng chung. Một máy 
 
 | Vai | Vào bằng | Làm được |
 |---|---|---|
-| **Học sinh** | Link giáo viên gửi, số báo danh, lớp, mã ca thi | Làm bài và nộp bài |
+| **Học sinh** | Số báo danh và mã kỳ thi do giáo viên cấp | Làm bài và nộp bài |
 | **Giáo viên** | Tài khoản do trường duyệt | Soạn đề, mở ca thi khi được phép, theo dõi, chấm, tổng hợp điểm ca của mình |
 | **Quản trị trường** | Tài khoản khi đăng ký trường | Duyệt giáo viên, cho phép từng ca thi được mở, xem mọi ca và tổng hợp điểm của trường mình |
 | **Quản trị hệ thống** | Tài khoản tạo khi thiết lập máy chủ | Duyệt và khóa trường, đặt hạn mức, ra đề chung cho nhiều trường, theo dõi tất cả, xem nhật ký |
 
 Mỗi trường là một khu riêng: trường này không thấy giáo viên, đề, bài làm hay điểm của trường kia.
 
-## Hai web riêng
+## Trang chủ
 
-Học sinh và giáo viên dùng hai web khác nhau, khác địa chỉ, khác giao diện, không dẫn sang nhau.
+Mở https://thiebithocsovn.github.io/khaothiquocgia/ để đăng nhập hoặc đăng ký giáo viên. Học sinh chọn **Học sinh vào thi**. Liên kết có mã kỳ thi vẫn mở thẳng trang học sinh.
 
 | | Trên GitHub | Trên máy chủ của trường |
 |---|---|---|
-| **Web học sinh** | https://thiebithocsovn.github.io/khaothiquocgia/ | `192.168.1.10` |
-| **Web giáo viên** | https://thiebithocsovn.github.io/khaothiquocgia/giao-vien/ | `https://192.168.1.10/giao-vien` |
+| **Học sinh** | https://thiebithocsovn.github.io/khaothiquocgia/hoc-sinh/ | `192.168.1.10/hoc-sinh` |
+| **Giáo viên** | https://thiebithocsovn.github.io/khaothiquocgia/giao-vien/ | `https://192.168.1.10/giao-vien` |
+
+**Học sinh** nhập số báo danh và mã kỳ thi gồm 6 chữ số (mã ca thi). Các ca đã mở từ phiên bản cũ hoặc máy chủ trước 3.2 có thể yêu cầu thêm lớp. Khi giáo viên bật mã riêng, mỗi em cần nhập thêm mã trên phiếu dự thi. Lớp vẫn có trong danh sách và bảng điểm.
 
 **Web học sinh.** Trang trên GitHub chỉ chứa giao diện. Đề và bài làm đi thẳng giữa trình duyệt của học sinh và máy chủ thi, vì vậy **lúc thi phải có máy chủ đang bật `KhaoThi.exe`**. Trang tìm máy chủ theo một trong hai cách:
 
@@ -29,7 +31,7 @@ Học sinh và giáo viên dùng hai web khác nhau, khác địa chỉ, khác g
 
 Học sinh ngồi trong trường thì link chuyển các em sang địa chỉ nội bộ của máy chủ, không cần thêm gì. Học sinh ở trường khác hoặc ở nhà thì máy chủ phải có địa chỉ Internet, xem phần dưới.
 
-**Web giáo viên.** Trang trên GitHub là cửa vào: gõ địa chỉ máy chủ một lần, trang nhớ và dẫn sang đó để đăng nhập. Mật khẩu chỉ gõ ở máy chủ, không gõ trên trang GitHub. Trang này cũng có nút tải phần mềm máy chủ và bản dùng thử.
+**Web giáo viên.** Trang trên GitHub là cửa vào: nhập địa chỉ máy chủ, chọn ghi nhớ địa chỉ nếu cần, rồi chuyển sang máy chủ để đăng nhập hoặc đăng ký. Chọn **dùng máy này** khi đã mở KhaoThi.exe trên cùng máy. Mật khẩu chỉ gõ ở máy chủ, không gõ trên trang GitHub. Trang này cũng có nút tải phần mềm máy chủ và bản dùng thử.
 
 **Bản dùng thử** chạy ngay trong trình duyệt, cũng tách hai trang: `phan-mem/giao-vien.html` và `phan-mem/hoc-sinh.html`. Mở ở hai thẻ của cùng một trình duyệt thì hai bên nối vào một ca thi. Có sẵn hai trường mẫu và tài khoản cho cả ba cấp. Bản này để tập dùng: máy khác không vào chung được, dữ liệu chỉ nằm trong trình duyệt đó.
 
@@ -80,7 +82,7 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 7. Hết giờ: **Kết thúc ca thi**, **Chấm bài**, rồi tải bảng điểm Excel.
 8. Trông nhiều ca cùng lúc thì mở **Theo dõi**. Thi xong nhiều môn thì mở **Tổng hợp điểm**, chọn các ca để gộp điểm từng em và trung bình từng lớp vào một bảng.
 
-**Học sinh ngồi nhầm hoặc mượn số báo danh:** số báo danh và lớp là thông tin bạn cùng lớp cũng biết. Vì vậy khi một em đang ngồi thi, máy khác nhập cùng số báo danh sẽ bị giữ lại chờ giám thị cho phép, và giám thị luôn thấy tên từng em đang ở máy nào. Kỳ thi quan trọng thì bật thêm **Đòi mã riêng của từng em**, in trên phiếu dự thi.
+**Học sinh ngồi nhầm hoặc mượn số báo danh:** những em khác có thể biết số báo danh và mã kỳ thi. Vì vậy khi một em đang ngồi thi, máy khác nhập cùng số báo danh sẽ bị giữ lại chờ giám thị cho phép, và giám thị luôn thấy tên từng em đang ở máy nào. Kỳ thi quan trọng thì bật thêm **Đòi mã riêng của từng em**, in trên phiếu dự thi.
 
 ## Kiến trúc
 
@@ -163,8 +165,8 @@ Cần Go 1.27.5 trở lên.
 | `truong` | Lõi phòng thi: SQLite, lưu bài, phiên, sao chép |
 | `trungtam` | Trung tâm: soạn, trộn, đóng gói, gộp điểm |
 | `maychu` | Máy chủ web: trường và phân quyền, ca thi, tổng hợp, đường Internet, máy dự phòng |
-| `web` | Giao diện. Web học sinh: `thi`, `cong`. Web giáo viên: `gv`, `cong-gv`, `giao-vien` và các phần của nó. Dùng chung chỉ có `chung` |
-| `trang` | Hai web trên GitHub: `hoc-sinh` và `giao-vien`; địa chỉ máy chủ ở `may-chu.json` |
+| `web` | Giao diện. Khung đăng nhập chung ở `cong`. Học sinh làm bài ở `thi`, giáo viên làm việc ở `giao-vien` |
+| `trang` | Trang chủ và hai lối vào `hoc-sinh` và `giao-vien`. Địa chỉ máy chủ ở `may-chu.json` |
 | `banweb`, `trang/phan-mem` | Bản dùng thử chạy trong trình duyệt |
 | `gialap` | Thí sinh giả lập |
 

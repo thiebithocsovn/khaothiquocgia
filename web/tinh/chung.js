@@ -6,7 +6,8 @@ export const $ = (s, g = document) => g.querySelector(s);
 export const WEB = globalThis.KT || null;
 export const den = d => WEB ? WEB.duong(d) : d;
 // Trang học sinh trên GitHub nằm khác nơi với máy chủ, nên phải ghi rõ địa chỉ máy chủ. Bình thường để trống.
-export const MAY_CHU = globalThis.KT_MAY_CHU || '';
+export let MAY_CHU = '';
+export function datMayChu(url) { MAY_CHU = url; }
 
 // h('button.nut', {onclick}, 'chữ', nút con): tạo phần tử. Chữ luôn được chèn dạng văn bản, không phải HTML.
 export function h(the, tt, ...con) {

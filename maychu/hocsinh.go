@@ -50,6 +50,7 @@ func (m *MayChu) tsCa(w http.ResponseWriter, r *http.Request) (any, error) {
 	t := c.ThongTin()
 	tt, bd := c.TrangThai()
 	k["ky_thi"], k["ca"], k["ten"], k["mon"], k["truong"], k["gio_du_kien"], k["thoi_luong"], k["trang_thai"], k["bat_dau"], k["can_ma_rieng"] = t.KyThi, ky, t.Ten, t.Mon, ch.tenTruongCua(the, t.TenTruong), t.GioDuKien, t.ThoiLuong, tt, bd, the.CanMaRieng
+	k["vao_bang_sbd"] = the.VaoBangSBD
 	return k, nil
 }
 
@@ -88,7 +89,7 @@ func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error)
 	if err != nil {
 		return nil, err
 	}
-	k, err := c.Vao(truong.VaoThi{SBD: y.SBD, Lop: y.Lop, MaRieng: y.MaRieng, May: y.May, IP: ipKhach(r), CanMaRieng: the.CanMaRieng})
+	k, err := c.Vao(truong.VaoThi{SBD: y.SBD, Lop: y.Lop, MaRieng: y.MaRieng, May: y.May, IP: ipKhach(r), CanMaRieng: the.CanMaRieng, VaoBangSBD: the.VaoBangSBD})
 	if err != nil {
 		l := loiHTTP{ma: 400, loi: err.Error(), them: map[string]any{}}
 		switch {

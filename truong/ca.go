@@ -40,6 +40,7 @@ const (
 var (
 	ErrPhienCu   = errors.New("phiên này không còn hiệu lực")
 	ErrSaiMa     = errors.New("Số báo danh hoặc mã riêng chưa đúng. Em xem lại phiếu dự thi.")
+	ErrSaiSBD    = errors.New("Số báo danh không có trong danh sách của kỳ thi này.")
 	ErrSaiLop    = errors.New("Không có số báo danh này trong lớp em vừa nhập. Em xem lại số báo danh và lớp.")
 	ErrThuNhieu  = errors.New("Em đã gõ sai nhiều lần. Chờ 30 giây rồi thử lại.")
 	ErrChoDoiMay = errors.New("Em đang thi ở máy khác. Chờ giám thị cho phép đổi máy.")
@@ -357,12 +358,17 @@ func (c *Ca) timEm(sbd string) *bai {
 type VaoThi struct {
 	SBD, Lop, MaRieng, May, IP string
 	CanMaRieng                 bool // ca này đòi thêm mã riêng in trên phiếu
+	VaoBangSBD                 bool // do máy chủ xác định, không nhận từ trình duyệt
 }
 
 // Vao cấp phiên mới cho một em; phiên cũ của em đó hết hiệu lực ngay.
 func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 	may, ip, luc := y.May, y.IP, c.gio()
 	sai := ErrSaiLop
+	boQuaLop := y.VaoBangSBD && gonLop(y.Lop) == ""
+	if boQuaLop {
+		sai = ErrSaiSBD
+	}
 	if y.CanMaRieng {
 		sai = ErrSaiMa
 	}
@@ -381,7 +387,7 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 		b.mu.Unlock()
 		return nil, ErrThuNhieu
 	}
-	dung := gonLop(b.ts.Lop) == "" || gonLop(b.ts.Lop) == gonLop(y.Lop)
+	dung := boQuaLop || gonLop(b.ts.Lop) == "" || gonLop(b.ts.Lop) == gonLop(y.Lop)
 	if y.CanMaRieng {
 		dung = subtle.ConstantTimeCompare([]byte(strings.TrimSpace(y.MaRieng)), []byte(b.ts.MaRieng)) == 1
 	}

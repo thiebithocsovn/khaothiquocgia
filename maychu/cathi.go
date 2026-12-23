@@ -291,7 +291,7 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 	}
 	return map[string]any{
 		"quyen": quyen, "giao_vien": gv, "phu_trach": t.PhuTrach, "phu_trach_ten": phuTrach, "tu_bat_dau": t.TuBatDau, "de_chung": t.Goc != "", "dia_chi_ngoai": ngoai, "link": m.linkHocSinh(t.Ma),
-		"id": ky, "ten_truong": ch.tenTruongCua(t, c.ThongTin().TenTruong), "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng,
+		"id": ky, "ten_truong": ch.tenTruongCua(t, c.ThongTin().TenTruong), "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng, "vao_bang_sbd": t.VaoBangSBD,
 		"tu_mo": t.MoDe != "" || t.Goc != "", "so_em": h.SoEm, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
 		"phong": ps, "bai_muon": h.BaiMuon, "xin_doi_may": h.XinDoiMay, "con_dang_lam": c.ConDangLam(),
 		"dia_chi": dc, "bi_thay_the": ch.BiThayThe,
@@ -336,6 +336,7 @@ func (m *MayChu) napCa(ky string, g *goi.Goi, the TheCa) (TheCa, error) {
 	m.ca[ky] = c
 	truoc := m.ch.Ca[ky]
 	the.CanMaRieng = the.CanMaRieng || truoc.CanMaRieng
+	the.VaoBangSBD = truoc.Ma == "" || truoc.VaoBangSBD
 	if the.PhuTrach == "" {
 		the.PhuTrach = truoc.PhuTrach
 	}

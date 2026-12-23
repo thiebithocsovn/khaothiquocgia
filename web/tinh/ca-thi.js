@@ -16,7 +16,7 @@ function veMoCa(noi, { id, k, moLai }) {
   const nhieu = k.truong.length > 1, p = k.duyet?.trang_thai;
   if (k.phai_xin && p !== 'duoc') return thay(noi, h('section.to.xep', h('h2', 'Xin mở ca thi'), chuaTron || (p === 'cho' ? h('p', 'Đã gửi. Quản trị trường cho phép xong thì nút “Mở ca thi” hiện ở đây.') : h('p', 'Trường yêu cầu quản trị xem đề và danh sách trước khi mở ca thi. Gửi duyệt rồi thì đừng sửa đề nữa, sửa là phải gửi lại.')),
     p === 'cho' ? h('div', h('button.nut', { onclick: () => moLai() }, 'Xem đã duyệt chưa')) : h('div', h('button.nut.chinh', { disabled: !k.da_tron, onclick: ev => lam(ev.target, async () => { await api(`/api/tt/ky/${id}/xin-duyet`, {}); moLai(); }, 'Đã gửi duyệt') }, p === 'tra_lai' ? 'Gửi duyệt lại' : 'Gửi duyệt'))));
-  thay(noi, h('section.to.xep', h('h2', 'Mở ca thi'), chuaTron || (nhieu ? h('p.bao.canh', 'Danh sách học sinh có nhiều trường. Xem hướng dẫn ở bước Học sinh.') : h('p', 'Mở ca thì máy chủ cấp một mã 6 chữ số. Học sinh nhập mã đó cùng số báo danh và lớp để vào phòng chờ. Đề vẫn khóa cho đến khi bạn bấm bắt đầu.')), mo('Mở ca thi')));
+  thay(noi, h('section.to.xep', h('h2', 'Mở ca thi'), chuaTron || (nhieu ? h('p.bao.canh', 'Danh sách học sinh có nhiều trường. Xem hướng dẫn ở bước Học sinh.') : h('p', 'Mở ca thì máy chủ cấp một mã 6 chữ số. Học sinh nhập mã đó cùng số báo danh để vào phòng chờ. Đề vẫn khóa cho đến khi bạn bấm bắt đầu.')), mo('Mở ca thi')));
 }
 
 export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
@@ -41,7 +41,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
       WEB ? [h('p', 'Học sinh vào ở web học sinh, một trang riêng. Mở trang đó trong cùng trình duyệt này để làm thử.'), h('div', h('a.nut.gon.chinh', { href: WEB.webHocSinh(d.ma), target: 'web-hoc-sinh' }, 'Mở web học sinh'))]
         : link ? [h('p', 'Gửi link này cho học sinh. Máy các em chỉ cần trình duyệt, không cài gì.'), h('div.link-thi', link), h('div.hang', h('button.nut.gon.chinh', { onclick: () => chep(link) }, 'Chép link'), h('a.nut.gon', { href: link, target: '_blank' }, 'Mở thử'))]
         : !dc.length && h('p.bao.loi', 'Máy chủ chưa nối mạng, nên máy học sinh chưa vào được.'),
-      !WEB && dc.length > 0 && h('p.nho', link ? 'Hoặc gõ thẳng địa chỉ ' : 'Học sinh mở ', dc.map((x, i) => [i > 0 && ' hoặc ', h('b.dc', x)]), ', nhập số báo danh, lớp và mã ca thi.'),
+      !WEB && dc.length > 0 && h('p.nho', link ? 'Hoặc gõ thẳng địa chỉ ' : 'Học sinh mở ', dc.map((x, i) => [i > 0 && ' hoặc ', h('b.dc', x)]), d.vao_bang_sbd || d.can_ma_rieng ? ', nhập số báo danh và mã kỳ thi.' : ', nhập số báo danh, lớp và mã kỳ thi.'),
       h('div.hang', h('button.nut.gon', { onclick: () => chieu() }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
   }
 
@@ -51,7 +51,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
   }
 
   function chieu() {
-    const dem = h('p.dem-chieu'), e = h('div.chieu', { role: 'dialog', 'aria-label': 'Mã ca thi' }, h('div', h('p.ten-chieu', d.thong_tin.ten), !WEB && h('p', 'Mở trình duyệt, vào địa chỉ'), !WEB && h('p.dc-chieu', (d.dia_chi[0] || d.dia_chi_ngoai || '').replace(/^https?:\/\//, '')), h('p', 'Nhập số báo danh, lớp và mã ca thi'), h('div.ma-chieu', d.ma.split('').map(x => h('span', x))), dem), h('button.nut', { onclick: () => dong() }, 'Đóng'));
+    const dem = h('p.dem-chieu'), e = h('div.chieu', { role: 'dialog', 'aria-label': 'Mã ca thi' }, h('div', h('p.ten-chieu', d.thong_tin.ten), !WEB && h('p', 'Mở trình duyệt, vào địa chỉ'), !WEB && h('p.dc-chieu', (d.dia_chi[0] || d.dia_chi_ngoai || '').replace(/^https?:\/\//, '')), h('p', d.vao_bang_sbd || d.can_ma_rieng ? 'Nhập số báo danh và mã kỳ thi' : 'Nhập số báo danh, lớp và mã kỳ thi'), h('div.ma-chieu', d.ma.split('').map(x => h('span', x))), dem), h('button.nut', { onclick: () => dong() }, 'Đóng'));
     const t = setInterval(() => { dem.textContent = d.trang_thai === 'dang_thi' ? 'Còn ' + dongHo(hanChung() - Date.now() - lech) : `${d.da_vao}/${d.so_em} em đã vào`; }, 500);
     const dong = () => { clearInterval(t); e.remove(); removeEventListener('keydown', phim); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
     const phim = ev => { if (ev.key === 'Escape') dong(); };
@@ -81,7 +81,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
     const xin = d.xin_doi_may > 0 && h('p.bao.canh', `${d.xin_doi_may} em đang chờ cho đổi máy. `, h('a', { href: `/giam-thi?ca=${id}` }, 'Mở trang giám sát'));
     const muon = d.bai_muon > 0 && h('p.bao.canh', `${d.bai_muon} em có câu đến sau khi hết hạn, đang chờ quyết định. `, h('a', { href: `/giam-thi?ca=${id}` }, 'Xem ở trang giám sát'));
     if (d.trang_thai === 'cho') return h('section.to.xep', h('h2', 'Đang chờ học sinh vào phòng'), h('p.dem-lon', h('b', d.da_vao), ` / ${d.so_em} em đã vào`), xin,
-      d.thieu_lop > 0 && !d.can_ma_rieng && h('p.bao.canh', `${d.thieu_lop} em không có lớp trong danh sách. Các em này vào thi chỉ cần số báo danh, gõ gì vào ô Lớp cũng được.`),
+      !d.vao_bang_sbd && d.thieu_lop > 0 && !d.can_ma_rieng && h('p.bao.canh', `${d.thieu_lop} em không có lớp trong danh sách. Các em này vào thi chỉ cần số báo danh, gõ gì vào ô Lớp cũng được.`),
       !d.quyen.bat_dau ? [h('p.bao', 'Đề này thi chung nhiều trường. Nơi ra đề sẽ bắt đầu cho mọi trường cùng lúc; đề tự mở trên máy học sinh.'), h('div', giamSat('.chinh'))]
       : d.tu_mo ? h('div.hang', h('button.nut.chinh', { onclick: () => hoiBatDau(async () => { await lenh('mo_de', 'Đã bắt đầu. Mọi máy đang đếm ngược 10 giây.'); chuKy = ''; setTimeout(tai, 50); }) }, 'Bắt đầu tính giờ'), giamSat()) : [h('div', giamSat()), h('div.ngan', bieuMa('Mã mở đề do trung tâm cấp', 'Mở đề và bắt đầu tính giờ', 'mo_de', 'Đã mở đề. Mọi máy đang đếm ngược 10 giây.', () => hoiBatDau()))]);
     if (d.trang_thai === 'dang_thi') return h('section.to.xep', h('div.tieu', h('h2', 'Đang thi'), h('span.lon-so', { id: 'dong-ho', role: 'timer' })), h('p', `Bắt đầu lúc ${gioGiay(d.bat_dau)}. ${d.da_vao}/${d.so_em} em dự thi, ${d.da_nop} em đã nộp, ${d.con_dang_lam} em đang làm.`), xin, muon,

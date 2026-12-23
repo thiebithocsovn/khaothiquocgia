@@ -3,31 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Web giáo viên</title>
-<meta name="description" content="Giáo viên ra đề, mở ca thi, theo dõi, chấm và tổng hợp điểm. Quản trị duyệt trường và giáo viên.">
-<link rel="icon" href="../phan-mem/tinh/bieu-tuong-gv.svg">
+<title>Khảo thí · Hệ thống thi trực tuyến</title>
+<meta name="description" content="Giáo viên đăng nhập để tổ chức kỳ thi. Học sinh vào thi bằng số báo danh và mã kỳ thi.">
+<link rel="icon" href="../phan-mem/tinh/cong.svg">
 <link rel="stylesheet" href="../phan-mem/tinh/chung.css">
-<link rel="stylesheet" href="../phan-mem/tinh/gv.css">
+<link rel="stylesheet" href="../phan-mem/tinh/cong.css">
 </head>
 <body>
-<div class="vao-gv">
-  <header><i aria-hidden="true"></i><span><b id="ten">Hệ thống thi</b><span>Web giáo viên</span></span></header>
-  <main><div class="xep" id="noi-dung"></div></main>
-  <aside>
-    <section><h2>Làm được gì ở đây</h2><ul>
-      <li>Giáo viên soạn đề, xin mở ca thi, theo dõi từng em, chấm và tổng hợp điểm.</li>
-      <li>Quản trị trường duyệt giáo viên và cho phép từng ca thi được mở.</li>
-      <li>Quản trị hệ thống duyệt trường, ra đề chung cho nhiều trường.</li>
-    </ul></section>
-    <section><h2>Tìm hiểu thêm</h2><ul>
-      <li><a href="../gioi-thieu.html">Giới thiệu phần mềm</a></li>
-      <li><a href="https://github.com/thiebithocsovn/khaothiquocgia#readme">Hướng dẫn cài máy chủ</a></li>
-    </ul></section>
-    <p>Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi quốc gia nào.</p>
-  </aside>
-</div>
-<noscript>Trang này cần bật JavaScript.</noscript>
+<div id="goc"></div>
+<p class="luu-y">Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi quốc gia nào.</p>
+<noscript>Vui lòng bật JavaScript để đăng nhập hoặc vào thi.</noscript>
 <script type="module" src="cua.js"></script>
 </body>
 </html>

@@ -81,6 +81,7 @@ type TheCa struct {
 	PhuTrach   string `json:"phu_trach,omitempty"`  // giáo viên được trường giao trông coi ca của đề chung
 	TuBatDau   bool   `json:"tu_bat_dau,omitempty"` // trung tâm cho trường tự bắt đầu
 	CanMaRieng bool   `json:"can_ma_rieng,omitempty"`
+	VaoBangSBD bool   `json:"vao_bang_sbd,omitempty"` // ca mới không cần nhập lớp, ca cũ giữ cách xác nhận ban đầu
 	MoDe       string `json:"mo_de,omitempty"`
 	DapAn      string `json:"dap_an,omitempty"`
 	Cat        *CaCat `json:"cat,omitempty"` // ca đã xong và đã cất: chỉ nằm trên đĩa, có người xem thì mở lại

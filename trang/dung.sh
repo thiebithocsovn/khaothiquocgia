@@ -15,7 +15,7 @@ for t in thi giam-thi giao-vien thiet-lap phieu; do
 done
 # Trang học sinh thật, nối với máy chủ thi của trường. Chỉ chạy mã của chính trang này, dù máy chủ gửi về gì.
 csp="default-src 'self'; script-src 'self'; connect-src 'self' https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'"
-sed -e 's#"/tinh/thi.js"#"noi.js"#' -e 's#"/tinh/#"../phan-mem/tinh/#g' -e "s#<meta charset=\"utf-8\">#&<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\"><meta name=\"referrer\" content=\"no-referrer\">#" -e 's#<div id="goc"></div>#<p class="luu-y">Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi quốc gia nào.</p>&#' web/trang/thi.html > "$dich/hoc-sinh/index.html"
+sed -e 's#"/tinh/thi.js"#"noi.js"#' -e 's#"/tinh/#"../phan-mem/tinh/#g' -e "s#<meta charset=\"utf-8\">#&<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\"><meta name=\"referrer\" content=\"no-referrer\">#" -e 's#<div id="goc"></div>#&<p class="luu-y">Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi quốc gia nào.</p>#' web/trang/thi.html > "$dich/hoc-sinh/index.html"
 # Bản dùng thử: hai trang vỏ, một cho giáo viên và một cho học sinh.
 sed -e 's/__WEB__/giao-vien/; s/__TEN__/Web giáo viên/; s/__TEN2__/web giáo viên/; s/__HINH__/bieu-tuong-gv/' trang/phan-mem/vo.html > "$pm/giao-vien.html"
 sed -e 's/__WEB__/hoc-sinh/; s/__TEN__/Web học sinh/; s/__TEN2__/web học sinh/; s/__HINH__/bieu-tuong/' trang/phan-mem/vo.html > "$pm/hoc-sinh.html"

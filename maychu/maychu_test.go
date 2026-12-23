@@ -331,12 +331,17 @@ func TestMaCaVaSoBaoDanh(t *testing.T) {
 	id, ma := x.moCaMau()
 	em := x.trinhDuyetMoi()
 	lop := x.lop(ma, "000001")
+	if k, _ := em.ok("GET", "/api/ts/ca?ma="+ma, nil, ""); k["vao_bang_sbd"] != true {
+		t.Fatal("Ca mới phải cho vào bằng số báo danh và mã kỳ thi")
+	}
 	for _, c := range []struct {
 		than map[string]string
 		ma   int
 	}{
 		{map[string]string{"ma_ca": "000000", "sbd": "000001", "lop": lop}, 404},
 		{map[string]string{"ma_ca": ma, "sbd": "000001", "lop": "12Z"}, 400},
+		{map[string]string{"ma_ca": ma, "sbd": "000003", "may": "m3"}, 200},
+		{map[string]string{"ma_ca": ma, "sbd": "999999"}, 400},
 		{map[string]string{"ma_ca": ma, "sbd": "999999", "lop": lop}, 400},
 		{map[string]string{"ma_ca": ma[:3] + " " + ma[3:], "sbd": "1", "lop": strings.ToLower(lop)}, 200},
 	} {
@@ -346,7 +351,11 @@ func TestMaCaVaSoBaoDanh(t *testing.T) {
 	}
 	// Bật mã riêng thì chỉ có lớp là không vào được nữa.
 	x.ok("POST", "/api/ca/"+id+"/lenh", map[string]any{"lenh": "can_ma_rieng", "bat": true}, "")
-	y := map[string]string{"ma_ca": ma, "sbd": "000002", "lop": x.lop(ma, "000002"), "may": "m2"}
+	y := map[string]string{"ma_ca": ma, "sbd": "000002", "may": "m2"}
+	if m, _, _ := em.goi("POST", "/api/ts/dang-nhap", y, ""); m != 400 {
+		t.Error("không được bỏ qua mã riêng")
+	}
+	y["lop"] = x.lop(ma, "000002")
 	if m, _, _ := em.goi("POST", "/api/ts/dang-nhap", y, ""); m != 400 {
 		t.Error("ca đòi mã riêng mà vào được chỉ bằng lớp", m)
 	}

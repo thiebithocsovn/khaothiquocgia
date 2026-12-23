@@ -215,8 +215,8 @@ function viecHocSinh() {
   if (!ca) return { chu: 'Chưa có ca thi nào đang mở. Dựng sẵn một ca mẫu 10 câu Toán để làm thử.', nut: 'Dựng ca thi mẫu', viec: dungMau };
   if (['cho', 'dang_thi'].includes(tt) && trong('input[name=sbd]')) {
     const e = emCho(may);
-    if (trong('input[name=sbd]').value && trong('input[name=lop]').value && trong('input[name=ma_ca]').value) return { chu: 'Đã điền đủ. Bấm “Vào phòng thi”.' };
-    if (e) return { chu: `Vào thi bằng em ${e.ho_ten}, số báo danh ${e.sbd}, lớp ${e.lop}, mã ca ${ca.ca.ma}.`, nut: 'Điền giúp', viec: () => { dien('input[name=sbd]', e.sbd); dien('input[name=lop]', e.lop); dien('input[name=ma_ca]', ca.ca.ma); } };
+    if (trong('input[name=sbd]').value && (!trong('input[name=lop]') || trong('input[name=lop]').value) && trong('input[name=ma_ca]').value) return { chu: 'Đã điền đủ. Bấm “Vào phòng thi”.' };
+    if (e) return { chu: `Vào thi bằng em ${e.ho_ten}, số báo danh ${e.sbd}, mã kỳ thi ${ca.ca.ma}.`, nut: 'Điền giúp', viec: () => { dien('input[name=sbd]', e.sbd); if (trong('input[name=lop]')) dien('input[name=lop]', e.lop); dien('input[name=ma_ca]', ca.ca.ma); } };
   }
   if (tt === 'cho') return { chu: 'Đã vào phòng. Đề mở khi giáo viên bấm bắt đầu ở web giáo viên. Làm thử một mình thì bắt đầu luôn.', nut: 'Bắt đầu luôn', viec: () => api('giao-vien', `/api/ca/${ca.id}/lenh`, { lenh: 'mo_de' }).then(xem) };
   if (tt === 'dang_thi' && !trong('#de') && trong('.the-em')) return { chu: 'Đã nộp bài. Giáo viên kết thúc ca thi và chấm ở web giáo viên.' };

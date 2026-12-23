@@ -1,46 +1,67 @@
-// Trang học sinh trên GitHub: tìm máy chủ thi rồi mở phần làm bài. Trang chỉ chứa giao diện, đề và bài làm đi thẳng
-// giữa trình duyệt này và máy chủ thi, không qua GitHub.
-//
-// Máy chủ ở đâu, theo thứ tự: địa chỉ trong link giáo viên gửi (mc=), địa chỉ ghi ở may-chu.json, địa chỉ vừa dùng hôm nay.
+// GitHub Pages chỉ phục vụ giao diện. Máy chủ đến từ link, cấu hình chung hoặc lần thi gần nhất.
+import { h, thay, datMayChu } from '../phan-mem/tinh/chung.js';
+import { cong, congThi, thongTinThi } from '../phan-mem/tinh/cong.js';
+
 const goc = document.getElementById('goc'), q = new URLSearchParams(location.search);
 const KHO = 'ktqg.may_chu', TRONG_TRUONG = /^(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}(:\d{2,5})?$/;
 const TEN_MIEN = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/, QUEN = /\.(trycloudflare\.com|ts\.net)$/;
 const gon = s => String(s || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-const e = (the, tt = {}, ...con) => { const x = Object.assign(document.createElement(the), tt); x.append(...con); return x; };
-const khung = (...con) => goc.replaceChildren(e('main', { className: 'giua' }, e('div', { className: 'to xep' }, ...con)));
-
-let ghi = '';
-try { ghi = gon((await (await fetch('../may-chu.json?t=' + Date.now(), { cache: 'no-store' })).json()).dia_chi); } catch { /* mất mạng hoặc chưa ghi */ }
-let nho = null;
+const ma = (q.get('ca') || '').replace(/\D/g, '').slice(0, 6);
+let ghi = '', nho = null;
+try { ghi = gon((await (await fetch('../may-chu.json', { cache: 'no-store' })).json()).dia_chi); } catch { /* cho phép nhập địa chỉ */ }
 try { nho = JSON.parse(localStorage.getItem(KHO)); } catch { /* chưa có */ }
 const trongLink = gon(q.get('mc'));
 const may = trongLink || ghi || (nho && Date.now() - nho.luc < 864e5 ? nho.may : '');
 
-if (TRONG_TRUONG.test(may)) sangMayTrongTruong(may);
-else if (!TEN_MIEN.test(may)) hoiDiaChi(may ? 'Link này ghi sai địa chỉ máy chủ thi. Xin thầy cô gửi lại link.' : '');
-else if (may === ghi || QUEN.test(may) || nho?.may === may) moThi(may);
-else khung(e('h1', {}, 'Nối tới máy chủ thi?'), e('p', {}, 'Link này mở bài thi từ máy chủ ', e('b', {}, may), '. Chỉ tiếp tục nếu link do thầy cô của em gửi.'), e('button', { className: 'nut chinh lon', onclick: () => moThi(may) }, 'Tiếp tục'));
+function khung(tieuDe, moTa, ...than) {
+  thay(goc, cong({ hocSinh: true, trenGitHub: true, docTen: false, tieuDe, moTa, than,
+    huongDan: [h('p', 'Chỉ dùng địa chỉ do giáo viên cung cấp. Nếu không rõ địa chỉ máy chủ, hãy xin lại liên kết của kỳ thi.')] }));
+}
 
-function moThi(m) {
+function moThi(m, sbd) {
   try { localStorage.setItem(KHO, JSON.stringify({ may: m, luc: Date.now() })); } catch { /* vẫn thi được */ }
-  globalThis.KT_MAY_CHU = 'https://' + m;
-  // Địa chỉ nhớ từ lần trước có thể đã đổi: không nối được thì trang vào thi cho nhập địa chỉ khác.
-  if (!trongLink && !ghi) globalThis.KT_DOI_MAY = () => { try { localStorage.removeItem(KHO); } catch { /* không sao */ } location.reload(); };
+  datMayChu('https://' + m);
+  globalThis.KT_SBD = sbd; // chỉ giữ trong bộ nhớ đến khi biểu mẫu đã kết nối xuất hiện
+  if (!trongLink && !ghi) globalThis.KT_DOI_MAY = () => {
+    try { localStorage.removeItem(KHO); } catch { /* không sao */ }
+    location.reload();
+  };
   import('../phan-mem/tinh/thi.js');
 }
 
-// Máy chủ chỉ có địa chỉ trong mạng của trường: trình duyệt không cho trang https gọi thẳng sang http, nên chuyển hẳn sang đó.
-function sangMayTrongTruong(m) {
-  const ca = (q.get('ca') || '').replace(/\D/g, ''), den = `http://${m}/hoc-sinh${ca ? '?ca=' + ca : ''}`;
-  khung(e('h1', {}, 'Đang vào phòng thi của trường'), e('p', {}, 'Máy của em phải đang dùng mạng của trường.'), e('a', { className: 'nut chinh lon', href: den }, 'Bấm vào đây nếu trang không tự chuyển'));
-  location.replace(den);
+function ketNoi(m, ca, sbd = '') {
+  if (TRONG_TRUONG.test(m)) {
+    // Không đưa số báo danh lên URL khi chuyển hẳn sang mạng của trường.
+    const den = 'http://' + m + '/hoc-sinh' + (ca ? '?ca=' + ca : '');
+    khung('Đang vào phòng thi của trường', 'Hãy kết nối với mạng của trường.', h('a.nut.chinh.lon', { href: den }, 'Tiếp tục'));
+    location.replace(den);
+  } else if (!TEN_MIEN.test(m)) hoiDiaChi(m ? 'Địa chỉ máy chủ chưa đúng. Em kiểm tra lại liên kết thầy cô gửi.' : '');
+  else if (m === ghi || QUEN.test(m) || nho?.may === m) moThi(m, sbd);
+  else khung('Kết nối máy chủ thi', 'Xác nhận địa chỉ do giáo viên cung cấp.',
+    h('p', 'Chỉ tiếp tục nếu thầy cô đã gửi cho em địa chỉ ', h('b', m), '.'),
+    h('button.nut.chinh.lon', { onclick: () => moThi(m, sbd) }, 'Tiếp tục'),
+    h('button.nut.lon', { onclick: () => hoiDiaChi('') }, 'Nhập địa chỉ khác'));
 }
 
 function hoiDiaChi(loi) {
-  const o = e('input', { name: 'mc', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: '192.168.1.10' });
-  khung(e('h1', {}, 'Mở bằng link thầy cô gửi'), ...(loi ? [e('p', { className: 'bao loi' }, loi)] : []),
-    e('p', {}, 'Mỗi ca thi có một link riêng, giáo viên gửi trước giờ thi. Mở link đó là vào đúng máy chủ thi của trường em.'),
-    e('form', { className: 'xep', onsubmit: ev => { ev.preventDefault(); const u = new URL(location.href); u.searchParams.set('mc', gon(o.value)); location.href = u; } },
-      e('label', { className: 'o' }, 'Hoặc nhập địa chỉ máy chủ thi', o, e('small', {}, 'Hỏi thầy cô nếu em không có link.')), e('button', { className: 'nut chinh lon' }, 'Tiếp tục')),
-    e('p', { className: 'mo' }, 'Chưa quen làm bài trên máy? ', e('a', { href: '../thu/' }, 'Làm thử 5 câu')));
+  const { oSbd, oMa, cacO } = thongTinThi('', ma);
+  const o = h('input', { name: 'mc', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'Ví dụ 192.168.1.10' });
+  const bao = h('p.bao.loi', { role: 'alert', hidden: !loi }, loi);
+  const dia = h('details.chon-may', { open: !!loi }, h('summary', 'Kết nối máy chủ của trường'),
+    h('label.o', 'Địa chỉ máy chủ', o, h('small', 'Em có thể mở trực tiếp liên kết thầy cô gửi để bỏ qua bước này.')));
+  const gui = ev => {
+    ev.preventDefault();
+    const m = gon(o.value);
+    if (!TRONG_TRUONG.test(m) && !TEN_MIEN.test(m)) {
+      bao.textContent = m ? 'Địa chỉ máy chủ chưa đúng.' : 'Chưa kết nối máy chủ. Hãy mở liên kết của thầy cô hoặc nhập địa chỉ máy chủ bên dưới.';
+      bao.hidden = false; dia.open = true; o.focus(); return;
+    }
+    const u = new URL(location.href);
+    u.searchParams.set('ca', oMa.value); u.searchParams.delete('mc');
+    history.replaceState(null, '', u);
+    ketNoi(m, oMa.value, oSbd.value.trim());
+  };
+  thay(goc, congThi(h('form.xep', { onsubmit: gui }, cacO, bao, dia, h('button.nut.chinh.lon', 'Vào phòng thi')), true, false));
 }
+
+ketNoi(may, ma);
