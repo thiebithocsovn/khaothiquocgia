@@ -140,5 +140,20 @@ func GonCau(c CauHoi) CauHoi {
 		c.DapAn = strings.ToUpper(c.DapAn)
 	}
 	gonTay(&c, gon)
+	c.Gan = GonGan(c.Gan, c)
 	return c
+}
+
+// GonGan bỏ phần gắn không dùng được. Câu đúng sai gắn từng ý thì số mục phải khớp số ý.
+func GonGan(ds []GanYC, c CauHoi) (r []GanYC) {
+	for _, g := range ds {
+		if g.YC == "" || len(g.YC) > 40 || !g.Muc.HopLe() {
+			return nil
+		}
+		r = append(r, g)
+	}
+	if len(r) > 1 && (c.Loai != DungSai || len(r) != len(c.PhuongAn)) {
+		return r[:1]
+	}
+	return
 }

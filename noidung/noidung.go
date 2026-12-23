@@ -26,6 +26,26 @@ const (
 // ThuTuPhan là thứ tự các phần trong mỗi mã đề.
 var ThuTuPhan = []Loai{TracNghiem, DungSai, TraLoiNgan, GhepNoi, TuLuan, ThucHanh}
 
+// Muc là mức độ của câu hỏi theo Công văn 7991: Biết, Hiểu, Vận dụng.
+type Muc string
+
+const (
+	Biet    Muc = "B"
+	Hieu    Muc = "H"
+	VanDung Muc = "V"
+)
+
+// CacMuc xếp từ thấp đến cao.
+var CacMuc = []Muc{Biet, Hieu, VanDung}
+
+func (m Muc) HopLe() bool { return slices.Contains(CacMuc, m) }
+
+// GanYC cho biết câu này kiểm tra yêu cầu cần đạt nào, ở mức nào.
+type GanYC struct {
+	YC  string `json:"yc"`
+	Muc Muc    `json:"muc"`
+}
+
 // LuaChon là một phương án (TN) hoặc một ý (DS). NoiDung là HTML đã làm sạch.
 type LuaChon struct {
 	NoiDung string `json:"nd"`
@@ -52,6 +72,8 @@ type CauHoi struct {
 	Nop     string    `json:"nop,omitempty"`      // TH: cách nhận bài
 	LoaiTep string    `json:"loai_tep,omitempty"` // TH: loại tệp được nộp, trống là mọi loại
 	TieuChi []TieuChi `json:"tieu_chi,omitempty"` // TL, TH: có thì điểm câu bằng tổng các tiêu chí
+	Gan     []GanYC   `json:"gan,omitempty"`      // yêu cầu cần đạt: một mục cho cả câu, hoặc mỗi ý của câu đúng sai một mục. Không gửi cho học sinh
+	Kho     string    `json:"kho,omitempty"`      // mã câu trong kho của bản đồ chương trình
 	Tach    []TieuChi `json:"tach,omitempty"`     // các ý tách từ hướng dẫn chấm của câu cũ, chỉ để khung soạn điền sẵn, không lưu
 }
 

@@ -226,6 +226,11 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 	})
 	co("POST /api/tt/ky/{id}/nhan-ban", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		id, err := t.NhanBan(r.PathValue("id"), n.ID)
+		if err == nil && m.bn != nil {
+			if bd := m.bn.KyDung(r.PathValue("id")); bd != "" { // câu hỏi mang theo phần gắn yêu cầu cần đạt
+				err = m.bn.NoiKy(id, bd)
+			}
+		}
 		return map[string]string{"id": id}, err
 	})
 	// Mở ca thi ngay trên máy này: giáo viên không phải tải gói, nạp gói hay gõ các mã mở.

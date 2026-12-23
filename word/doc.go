@@ -276,16 +276,25 @@ type khoi struct {
 }
 
 func docFile(b []byte) ([]khoi, error) {
+	t, than, err := moFile(b)
+	if err != nil {
+		return nil, err
+	}
+	return t.docKhoi(than), nil
+}
+
+// moFile mở file và trả về phần thân của văn bản.
+func moFile(b []byte) (*taiLieu, *nut, error) {
 	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
-		return nil, ErrKhongPhaiWord
+		return nil, nil, ErrKhongPhaiWord
 	}
 	t := &taiLieu{quanHe: map[string]string{}, tep: map[string]*zip.File{}, so: map[string]map[string]capSo{}, truuSo: map[string]string{}, kieuSo: map[string][2]string{}, dem: map[string]map[string]int{}}
 	for _, f := range z.File {
 		t.tep[f.Name] = f
 	}
 	if t.tep["word/document.xml"] == nil {
-		return nil, ErrKhongPhaiWord
+		return nil, nil, ErrKhongPhaiWord
 	}
 	if q, err := t.doc("word/_rels/document.xml.rels"); err == nil {
 		q.quet(func(n *nut) bool {
@@ -303,13 +312,13 @@ func docFile(b []byte) ([]khoi, error) {
 	t.docDanhSo()
 	g, err := t.doc("word/document.xml")
 	if err != nil {
-		return nil, ErrKhongPhaiWord
+		return nil, nil, ErrKhongPhaiWord
 	}
 	than := g.mot("document", "body")
 	if than == nil {
-		return nil, ErrKhongPhaiWord
+		return nil, nil, ErrKhongPhaiWord
 	}
-	return t.docKhoi(than), nil
+	return t, than, nil
 }
 
 func (t *taiLieu) docDanhSo() {

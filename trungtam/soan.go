@@ -138,6 +138,10 @@ func (t *TrungTam) LuuCau(id string, c CauHoi, ep bool) (CauHoi, error) {
 			return nil, ErrCauDaSua
 		}
 		c.Lan = ds[i].Lan + 1
+		if len(c.Gan) == 0 && c.Loai == ds[i].Loai { // khung soạn không biết phần này nên không gửi lên
+			c.Gan = GonGan(ds[i].Gan, c)
+		}
+		c.Kho = ds[i].Kho
 		ds[i] = c
 		return ds, nil
 	})

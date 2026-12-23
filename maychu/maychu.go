@@ -19,6 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/thiebithocsovn/khaothiquocgia/bonao"
 	"github.com/thiebithocsovn/khaothiquocgia/matma"
 	"github.com/thiebithocsovn/khaothiquocgia/may"
 	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
@@ -103,6 +104,7 @@ type MayChu struct {
 
 	congHTTPS, congHTTP int
 	tt                  *trungtam.TrungTam
+	bn                  *bonao.BoNao
 	taiDe               chan struct{} // giới hạn số máy tải đề cùng lúc
 
 	ghepMa      string
@@ -187,6 +189,9 @@ func (m *MayChu) Dong() {
 	for _, b := range m.banSao {
 		b.Dong()
 	}
+	if m.bn != nil {
+		m.bn.Dong()
+	}
 	if m.tt != nil {
 		m.tt.Dong()
 	}
@@ -254,6 +259,10 @@ func (m *MayChu) khoiDongVai() error {
 			return err
 		}
 		m.tt = t
+		if m.bn, err = bonao.Mo(m.tep("bo-nao.db")); err != nil {
+			return err
+		}
+		m.bn.ChayTiep()
 	}
 	if m.ch.Vai == "" || m.ch.Vai == VaiTrungTam {
 		return nil
@@ -431,6 +440,7 @@ func (m *MayChu) Handler() http.Handler {
 	m.duongCaThi(x)
 	m.duongDuPhong(x)
 	m.duongTrungTam(x)
+	m.duongBoNao(x)
 
 	x.HandleFunc("GET /tinh/", m.tinh.phucVu)
 	trang := func(ten string) http.HandlerFunc {
