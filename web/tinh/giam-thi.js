@@ -1,21 +1,38 @@
 import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, khongMatKhi, den } from './chung.js';
 
 const goc = $('#goc');
-const TEN = { chua_vao: 'Chưa vào', san_sang: 'Sẵn sàng', dang_lam: 'Đang làm', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình', da_nop: 'Đã nộp', vang: 'Vắng' };
+const TEN = { chua_vao: 'Chưa vào', san_sang: 'Đã vào phòng', dang_lam: 'Đang làm', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình', da_nop: 'Đã nộp', vang: 'Vắng' };
 const CACH_NOP = { tu_nop: 'Tự nộp', het_gio: 'Hết giờ', giam_thi: 'Giám thị thu', tu_khoa: 'Khóa khi kết thúc ca' };
 const q = new URLSearchParams(location.search), CA = q.get('ca') || '', G = d => `/api/gt/${CA}/${d}`;
-let d = null, lech = 0, phong = q.get('phong') || '', dungLai = null, coAnh = {}, chonRoi = q.has('phong');
+let d = null, lech = 0, phong = q.get('phong') || '', dungLai = null, coAnh = Object.create(null);
+
+const LOC = { tat_ca: 'Tất cả', xu_ly: 'Cần xử lý', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình',
+  cho_de: 'Chờ tải đề', da_tai_de: 'Đã tải đề', chua_vao: 'Chưa vào', dang_lam: 'Đang làm', da_nop: 'Đã nộp', vang: 'Vắng' };
+let trang = 1, tim = '', loc = Object.hasOwn(LOC, q.get('loc')) ? q.get('loc') : 'tat_ca', luot = 0, hen;
+function doiTrang(so) {
+  trang = so;
+  tai();
+}
+function timEm(ev) {
+  tim = ev.target.value;
+  clearTimeout(hen);
+  hen = setTimeout(() => doiTrang(1), 280);
+}
 
 const vao = () => location.replace(den('/giao-vien'));
 
 async function tai() {
+  const lan = ++luot;
   try {
-    d = await api(G('phong?phong=') + encodeURIComponent(phong));
-    // Ca đông thì mở sẵn phòng đầu tiên thay vì vẽ hàng nghìn em một lúc.
-    if (!chonRoi && d.moi_phong && d.cac_phong.length > 1 && d.em.length > 150) { phong = d.cac_phong[0]; d = { ...d, phong, em: d.em.filter(e => e.phong === phong) }; }
-    chonRoi = true;
+    const k = await api(G('phong?') + new URLSearchParams({ phong, trang, loc, tim }));
+    if (luot !== lan) return;
+    if (d && d.trang_thai === 'cho' && k.trang_thai !== 'cho' && ['cho_de','da_tai_de'].includes(loc)) {
+      loc = 'tat_ca'; trang = 1; return tai();
+    }
+    d = k; trang = d.trang; phong = d.phong;
     lech = d.gio - Date.now(); ve();
   } catch (e) {
+    if (luot !== lan) return;
     if (e.ma === 401) return vao();
     const c = $('#noi'); if (c) { c.hidden = false; c.textContent = e.message + ' Số liệu dưới đây có thể đã cũ.'; } else thay(goc, h('main.giua', h('div.to.xep', h('p.bao.canh', e.message), h('a.nut', { href: '/giao-vien' }, 'Về trang giáo viên'))));
   }
@@ -25,43 +42,63 @@ function chay() { d = null; dungLai?.(); dungLai = khongMatKhi(tai, 3000); }
 
 const lenh = (o, xong) => api(G('lenh'), { phong, ...o }).then(() => { mach(xong); return tai(); });
 
-function dem() { const m = {}; for (const e of d.em) m[e.trang_thai] = (m[e.trang_thai] || 0) + 1; return m; }
-
 function ve() {
   if (!$('#luoi')) thay(goc,
     h('header.dau', h('div', h('h1', { id: 'ten' }), h('div.mo', { id: 'phu' })), h('div.day', h('span', { id: 'dong-ho', role: 'timer' }), h('span', { id: 'nav' }))),
-    h('main.than', h('p.bao.canh', { id: 'noi', hidden: true }), h('div', { id: 'viec' }), h('div.hang', { style: 'justify-content:space-between' }, h('div.dem-tt', { id: 'dem' }), h('div.hang', { id: 'nut' })), h('div.luoi-em', { id: 'luoi' })));
+    h('main.than', h('p.bao.canh', { id: 'noi', hidden: true }), h('section.to.bo-loc',
+      h('div.hang.thanh-tim', h('input', { type: 'search', placeholder: 'Tìm theo tên, SBD, lớp hoặc phòng', 'aria-label': 'Tìm thí sinh', maxlength: 80, oninput: timEm }),
+        h('div.hang', { id: 'nut' })), h('div.dem-tt', { id: 'dem' })),
+    h('div', { id: 'viec' }), h('div.hang.chia-trang', h('span.mo.nho', { id: 'dem-khop', role: 'status' }),
+      h('button.nut.gon', { id: 'truoc', onclick: () => doiTrang(trang - 1) }, 'Trước'),
+      h('span', { id: 'so-trang' }), h('button.nut.gon', { id: 'sau', onclick: () => doiTrang(trang + 1) }, 'Sau')),
+    h('div.luoi-em', { id: 'luoi' })));
   $('#noi').hidden = true;
   $('#ten').textContent = d.phong ? `Phòng ${d.phong}` : 'Tất cả các phòng';
   $('#phu').textContent = `${d.ten}, môn ${d.mon}`;
   if (!$('#nav').childElementCount) thay($('#nav'),
-    d.moi_phong && d.cac_phong.length > 1 && h('select', { 'aria-label': 'Chọn phòng', onchange: ev => { phong = ev.target.value; $('#luoi').replaceChildren(); tai(); } }, h('option', { value: '' }, 'Tất cả các phòng'), d.cac_phong.map(p => h('option', { value: p, selected: p === phong }, 'Phòng ' + p))),
+    d.moi_phong && d.cac_phong.length > 1 && h('select', { 'aria-label': 'Chọn phòng', onchange: ev => { phong = ev.target.value; loc = 'tat_ca'; tim = ''; $('.thanh-tim input').value = '';
+      $('#luoi').replaceChildren(); $('#viec').replaceChildren(); $('#nut').hidden = true; doiTrang(1); } }, h('option', { value: '' }, 'Tất cả các phòng'), d.cac_phong.map(p => h('option', { value: p, selected: p === phong }, 'Phòng ' + p))),
     ' ', h('a.nut.gon', { href: '/giao-vien' + (d.moi_phong ? '#/thi/' + CA : '') }, 'Về trang ca thi'));
-  const m = dem();
-  thay($('#dem'), Object.keys(TEN).filter(k => m[k]).map(k => h('span', h('b', m[k]), TEN[k].toLowerCase())));
+  $('#nut').hidden = false;
+  const m = d.dem;
+  const filters = JSON.stringify([m, loc]);
+  if ($('#dem').dataset.filters !== filters) {
+    $('#dem').dataset.filters = filters;
+    thay($('#dem'), Object.entries(LOC).filter(([k]) => k === 'tat_ca' || k === loc || m[k]).map(([k, ten]) =>
+      h('button', { 'aria-pressed': String(k === loc), 'data-loc': k, onclick: () => {
+        loc = k; tim = ''; $('.thanh-tim input').value = ''; doiTrang(1);
+      } }, ten, h('b', (m[k] || 0).toLocaleString('vi-VN')))));
+  }
+  $('#dem-khop').textContent = d.khop ? d.khop.toLocaleString('vi-VN') + ' học sinh' : 'Không có học sinh phù hợp';
+  $('#so-trang').textContent = 'Trang ' + trang + ' / ' + d.tong_trang;
+  $('#truoc').disabled = trang <= 1;
+  $('#sau').disabled = trang >= d.tong_trang;
   const dangThi = d.trang_thai === 'dang_thi';
-  if ($('#nut').dataset.t !== d.trang_thai) { $('#nut').dataset.t = d.trang_thai; thay($('#nut'), (dangThi || d.trang_thai === 'cho') && [h('button.nut.gon', { onclick: () => congGio(null) }, 'Cộng giờ cả phòng'), h('button.nut.gon', { onclick: choCaPhong }, 'Cho cả phòng đăng nhập lại')]); }
+  const phamVi = d.phong ? 'cả phòng' : 'tất cả phòng';
+  if ($('#nut').dataset.t !== d.trang_thai + phamVi) { $('#nut').dataset.t = d.trang_thai + phamVi; thay($('#nut'), (dangThi || d.trang_thai === 'cho') && [h('button.nut.gon', { onclick: () => congGio(null) }, 'Cộng giờ ' + phamVi), h('button.nut.gon', { onclick: choCaPhong }, 'Cho ' + phamVi + ' đăng nhập lại')]); }
   const xin = d.em.filter(e => e.xin_doi_may), muon = d.em.filter(e => e.cau_muon);
   thay($('#viec'),
+    m.xu_ly > d.em.filter(e => e.xin_doi_may || e.cau_muon).length && h('p.bao.canh', 'Có yêu cầu ở ngoài danh sách đang xem. Chọn “Cần xử lý” và xem các trang còn lại.'),
     xin.map(e => h('div.bao.canh.hang', { style: 'margin-bottom:10px' }, h('span', { style: 'flex:1' }, h('b', e.ho_ten), ` (${e.sbd}) xin thi tiếp ở máy khác, địa chỉ ${e.xin_doi_may}. Đối chiếu mặt em với ảnh trước khi cho.`), h('button.nut.gon.chinh', { onclick: ev => lam(ev.target, () => lenh({ lenh: 'cho_doi_may', sbd: [e.sbd] }, 'Đã cho đổi máy')) }, 'Cho đổi máy'))),
     muon.map(e => h('div.bao.canh.hang', { style: 'margin-bottom:10px' }, h('span', { style: 'flex:1' }, h('b', e.ho_ten), ` (${e.sbd}) có ${e.cau_muon} câu đến sau khi hết hạn.`), h('button.nut.gon', { onclick: () => moEm(e.sbd) }, 'Xem và quyết định'))));
   const g = $('#luoi'), co = new Map([...g.children].map(x => [x.dataset.s, x]));
-  for (const e of d.em) {
+  for (const [viTri,e] of d.em.entries()) {
     let o = co.get(e.sbd);
     if (!o) { o = h('button.em', { type: 'button', 'data-s': e.sbd, onclick: () => moEm(e.sbd) }, anhEm(e), h('span.ten'), h('span.nho.mo'), h('span.tt')); g.append(o); }
+    if (g.children[viTri] !== o) g.insertBefore(o, g.children[viTri] || null);
     co.delete(e.sbd);
     o.dataset.t = e.trang_thai;
     const [ten, phu, tt] = [$('.ten', o), $('.nho', o), $('.tt', o)];
     ten.textContent = e.ho_ten;
     phu.textContent = `${e.sbd}${d.phong ? '' : ', phòng ' + e.phong}` + (e.roi ? `, rời ${e.roi} lần` : '') + (e.cong_gio ? `, +${e.cong_gio / 60000} phút` : '');
-    tt.textContent = TEN[e.trang_thai] + (['dang_lam', 'mat_ket_noi', 'roi_man_hinh', 'da_nop'].includes(e.trang_thai) && d.trang_thai !== 'cho' ? `, ${e.so_luu} câu` : '');
+    tt.textContent = (e.trang_thai === 'san_sang' ? (e.da_tai_de ? 'Đã tải đề' : 'Chờ tải đề') : TEN[e.trang_thai]) + (['dang_lam', 'mat_ket_noi', 'roi_man_hinh', 'da_nop'].includes(e.trang_thai) && d.trang_thai !== 'cho' ? `, ${e.so_luu} câu` : '');
   }
   co.forEach(x => x.remove());
 }
 
 function anhEm(e) {
   const chu = h('span.anh', { 'aria-hidden': 'true' }, e.ho_ten.split(' ').pop()[0]);
-  if (coAnh[e.sbd] === 0) return chu;
+  if (e.co_anh === false || coAnh[e.sbd] === 0) return chu;
   const i = h('img.anh', { src: G('anh?sbd=') + encodeURIComponent(e.sbd), alt: 'Ảnh ' + e.ho_ten, loading: 'lazy', onerror: () => { coAnh[e.sbd] = 0; i.replaceWith(chu); } });
   return i;
 }
@@ -89,13 +126,13 @@ function moEm(sbd) {
 function congGio(e) {
   hop({
     ten: e ? `Cộng giờ cho ${e.ho_ten}` : d.phong ? `Cộng giờ cho cả phòng ${d.phong}` : 'Cộng giờ cho tất cả các phòng', nut: 'Cộng giờ',
-    noiDung: [h('label.o', 'Số phút', h('input', { name: 'phut', type: 'number', min: 1, max: d.moi_phong ? 180 : 60, value: 5, required: true })), h('label.o', 'Lý do', h('input', { name: 'ly', maxlength: 200, required: true, placeholder: 'Ví dụ: máy treo, mất điện' }))],
+    noiDung: [!e && h('p.bao.canh', 'Áp dụng cho toàn bộ ' + d.dem.tat_ca + ' học sinh trong phạm vi đã chọn, kể cả ngoài trang này.'), h('label.o', 'Số phút', h('input', { name: 'phut', type: 'number', min: 1, max: d.moi_phong ? 180 : 60, value: 5, required: true })), h('label.o', 'Lý do', h('input', { name: 'ly', maxlength: 200, required: true, placeholder: 'Ví dụ: máy treo, mất điện' }))],
     luu: f => lenh({ lenh: 'cong_gio', phut: +f.phut.value, ly_do: f.ly.value, ...(e ? { sbd: [e.sbd] } : { ca_phong: true }) }, 'Đã cộng giờ'),
   });
 }
 
 function choCaPhong() {
-  hop({ ten: 'Cho cả phòng đăng nhập lại?', nut: 'Cho đăng nhập lại', noiDung: [h('p', 'Dùng sau khi mất điện. Trong 10 phút, mọi em trong phòng đăng nhập lại được ở bất kỳ máy nào mà không cần xin từng em.')], luu: () => lenh({ lenh: 'cho_doi_may', ca_phong: true }, 'Cả phòng đăng nhập lại được trong 10 phút') });
+  hop({ ten: d.phong ? 'Cho cả phòng đăng nhập lại?' : 'Cho tất cả các phòng đăng nhập lại?', nut: 'Cho đăng nhập lại', noiDung: [h('p.bao.canh', 'Áp dụng cho toàn bộ ' + d.dem.tat_ca + ' học sinh trong phạm vi đã chọn, kể cả ngoài trang này.'), h('p', 'Dùng sau khi mất điện. Trong 10 phút, mọi em trong phòng đăng nhập lại được ở bất kỳ máy nào mà không cần xin từng em.')], luu: () => lenh({ lenh: 'cho_doi_may', ca_phong: true }, 'Cả phòng đăng nhập lại được trong 10 phút') });
 }
 
 setInterval(() => {

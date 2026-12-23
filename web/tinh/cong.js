@@ -3,6 +3,17 @@
 import { h, thay, hop, truongDaNho, docTruong, WEB } from './chung.js';
 
 const net = {
+  lich: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M14 14h2 M8 17h2',
+  bieu: 'M4 20h16 M6 16v-5 M12 16V4 M18 16V8',
+  dung: 'M4 12l5 5L20 6',
+  truong: 'M2 9l10-6 10 6M4 10v10m16-10v10M2 21h20M9 21V12h6v9',
+  so: 'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3',
+  tai: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  them: 'M5 12h14M12 5v14',
+  dong: 'M4 12h16m-6-6 6 6-6 6',
+  gio: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
+  tim: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+  disk: 'M4 6a8 3 0 0 1 16 0 8 3 0 0 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
   sach: 'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
   mu: 'M2 9l10-5 10 5-10 5z M6 11v5q6 5 12 0v-5 M22 9v7',
   sao: 'M9 4c0 6-2 8-7 9 5 1 7 3 7 8 1-5 3-7 8-8-5-1-7-3-8-9z M18 2v6 M15 5h6 M19 16v4 M17 18h4',
@@ -17,6 +28,7 @@ const net = {
 };
 export function hinh(ten) {
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+  svg.setAttribute('class', 'net');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   path.setAttribute('d', net[ten]);
@@ -51,29 +63,27 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
   const gioiThieu = () => xem('Giới thiệu', [h('p', loiDan[0]), h('p', 'Nhà trường quản lý tài khoản, duyệt kỳ thi và tổng hợp điểm. Dữ liệu thi được lưu trên máy chủ của trường.')]);
   const nutVai = (noiDung, lop = '') => h('a' + lop, { href: hocSinh ? gv : hs }, noiDung);
   const doi = doiVai && !WEB;
-  const so = hocSinh ? [['01', 'Nhập số báo danh và mã kỳ thi'], ['02', 'Kiểm tra họ tên, lớp'], ['03', 'Vào thi']]
-    : [['01', 'Soạn đề thi'], ['02', 'Tổ chức thi'], ['03', 'Chấm và trả điểm']];
   const khung = h('div.cong',
     h('header', h('div.gioi-han',
-      h('div.hieu', h('i', hinh('sach')), h('span', ten, h('small', 'Hệ thống thi trực tuyến'))),
+      h('div.hieu', h('i', hinh('sach')), h('span', ten, h('small', 'Hệ thống khảo thí'))),
       h('nav', { 'aria-label': 'Điều hướng chính' },
         trenGitHub ? h('a.gioi-thieu', { href: new URL('../../gioi-thieu.html', import.meta.url).href }, 'Giới thiệu') : bam('Giới thiệu', gioiThieu, '.gioi-thieu'),
         bam('Hướng dẫn', troGiup, '.tro-giup'),
-        !hocSinh && doi && nutVai('Học sinh', '.hs'),
-        hocSinh ? doi && nutVai('Giáo viên', '.tim') : [bam('Đăng nhập', dangNhap, '.vien'), bam('Đăng ký', dangKy, '.tim')]))),
+        doi && nutVai([hinh(hocSinh ? 'nguoi' : 'mu'), hocSinh ? 'Giáo viên' : 'Học sinh', hinh('dong')], '.tim')))),
     h('main', h('div.gioi-han',
       h('div.loi-chao',
-        h('span.nhan', hinh('sao'), hocSinh ? 'Cổng học sinh' : 'Nền tảng khảo thí trực tuyến'),
-        h('h1', hocSinh ? 'Sẵn sàng cho' : 'Một nền tảng.', h('span', hocSinh ? 'kỳ thi của em.' : 'Trọn vẹn một kỳ thi.')),
-        h('p', loiDan[+hocSinh]),
-        h('ol.ba-buoc', so.map(([n, chu]) => h('li', h('b', { 'aria-hidden': 'true' }, n), chu))),
-        h('div.tien-ich', h('span', hinh('khien'), hocSinh ? 'Tự động lưu bài' : 'Phân quyền tài khoản'), h('span', hinh('may'), 'Máy tính và điện thoại'))),
+        h('span.nhan', hinh(hocSinh ? 'mu' : 'truong'), hocSinh ? 'Cổng học sinh' : 'Cổng giáo viên'),
+        h('h1', hocSinh ? 'Sẵn sàng cho' : 'Tổ chức kỳ thi', h('span', hocSinh ? 'giờ làm bài' : 'ngay tại trường')),
+        h('p', hocSinh ? 'Đối chiếu họ tên và lớp trước khi vào phòng. Khi đến giờ, đề sẽ tự mở trên máy của em.'
+          : WEB ? 'Đây là bản dùng thử trên một trình duyệt. Để cả trường thi cùng lúc, hãy dùng bản Windows trên máy giáo viên.'
+          : 'Giáo viên tạo đề, mở phòng và chấm bài trên một máy tính. Học sinh dùng trình duyệt để thi qua mạng trường.'),
+        h('div.tien-ich', hinh(hocSinh ? 'khien' : 'disk'), hocSinh ? 'Bài làm tự lưu và gửi lại khi có mạng' : WEB ? 'Dữ liệu thử nằm trong trình duyệt này' : 'Lưu trên máy chủ của trường, không mất phí cơ sở dữ liệu')),
       h('section.than-cong', { 'aria-label': tieuDe },
-        h('div.dau-the', h('i', hinh('mu')), h('div', h('h2', tieuDe), h('p', moTa))),
-        !hocSinh && h('div.chon-muc', { role: 'group', 'aria-label': 'Tài khoản giáo viên' },
+        h('div.dau-the', h('div', h('h2', tieuDe), h('p', moTa))),
+        !hocSinh && !trenGitHub && h('div.chon-muc', { role: 'group', 'aria-label': 'Tài khoản giáo viên' },
           bam('Đăng nhập', dangNhap, dangMoKy ? '' : '.chon'), bam('Đăng ký', dangKy, dangMoKy ? '.chon' : '')),
         bao, than, hoTro,
-        doi && h('div.doi-vai', nutVai([hinh(hocSinh ? 'nguoi' : 'nhom'), hocSinh ? 'Giáo viên đăng nhập' : 'Học sinh vào thi']))))));
+        doi && !hocSinh && h('div.doi-vai', nutVai([hinh(hocSinh ? 'nguoi' : 'nhom'), hocSinh ? 'Giáo viên đăng nhập' : 'Học sinh vào thi']))))));
   if (docTen) { dat(truongDaNho()); docTruong().then(t => { if (khung.isConnected) dat(t); }); }
   return khung;
 }

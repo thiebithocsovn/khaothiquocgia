@@ -2,7 +2,7 @@
 import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, diem, chep, WEB } from './chung.js';
 import { phoDiem, bangDiem } from './de-thi.js';
 
-const TT = [['da_nop', 'Đã nộp'], ['dang_lam', 'Đang làm'], ['san_sang', 'Sẵn sàng'], ['roi_man_hinh', 'Rời màn hình'], ['mat_ket_noi', 'Mất kết nối'], ['chua_vao', 'Chưa vào'], ['vang', 'Vắng']];
+const TT = [['da_nop', 'Đã nộp'], ['dang_lam', 'Đang làm'], ['san_sang', 'Đã vào phòng'], ['roi_man_hinh', 'Rời màn hình'], ['mat_ket_noi', 'Mất kết nối'], ['chua_vao', 'Chưa vào'], ['vang', 'Vắng']];
 const maDep = m => m.slice(0, 3) + ' ' + m.slice(3);
 const oMa = nhan => h('label.o', nhan, h('input.o-ma', { name: 'ma', required: true, inputmode: 'numeric', autocomplete: 'off', placeholder: '0000 0000 0000 0000 0000' }), h('small', '20 chữ số, chia 5 nhóm'));
 
@@ -24,25 +24,44 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
   let d = c, chuKy = '', lech = c.gio - Date.now();
   const lenh = (l, xong, them = {}) => api(`/api/ca/${id}/lenh`, { lenh: l, ...them }).then(r => { if (xong) mach(xong); return r; });
   const con = h('div');
-  thay(noi, con);
+  const canh = h('p.bao.canh', { role: 'status', hidden: true }, 'Chưa nhận được số liệu mới. Kiểm tra kết nối máy chủ.');
+  thay(noi, canh, con);
 
   const ve = () => {
-    const ky = JSON.stringify([d.trang_thai, d.ma, d.can_ma_rieng, d.phong, d.da_vao, d.da_nop, d.con_dang_lam, d.bai_muon, d.xin_doi_may, d.dia_chi, d.dia_chi_ngoai, d.quyen, d.phu_trach, d.tu_bat_dau]);
+    const ky = JSON.stringify([d.trang_thai, d.ma, d.can_ma_rieng, d.phong, d.da_vao, d.da_tai_de, d.da_nop, d.con_dang_lam, d.bai_muon, d.xin_doi_may, d.dia_chi, d.dia_chi_ngoai, d.quyen, d.phu_trach, d.tu_bat_dau]);
     if (ky === chuKy || $('dialog[open]') || document.activeElement?.matches('#noi-dung input:not([type=checkbox])')) return;
     chuKy = ky;
-    thay(con, h('div.cot', h('div', veViec(), vePhong()), h('div', veCong(), veGiao(), veCaiDat())));
+    const cuon = $('.ds-phong .cuon', con), x = cuon?.scrollLeft, y = cuon?.scrollTop;
+    thay(con, tienDo(), h('div.cot.dieu-khien', h('div', veViec(), vePhong()), h('div', veCong(), veGiao(), veCaiDat())));
+    const moi = $('.ds-phong .cuon', con);
+    if (cuon && moi) moi.scrollTo(x, y);
     ve1giay();
   };
 
+  function tienDo() {
+    if (!['cho','dang_thi'].includes(d.trang_thai)) return null;
+    const cho = d.trang_thai === 'cho';
+    const mat = d.phong.reduce((n,p) => n + (p.dem.mat_ket_noi || 0), 0);
+    const muc = (ten, n, loc) => h('a', { href: '/giam-thi?ca=' + id + '&loc=' + loc }, h('span', ten), h('b', n.toLocaleString('vi-VN')));
+    return h('section.tien-ca', { 'aria-label': 'Tiến độ ca thi' },
+      muc('Chưa vào', d.so_em - d.da_vao, 'chua_vao'),
+      cho ? muc('Chờ tải đề', Math.max(0,d.da_vao - d.da_tai_de - mat), 'cho_de') : muc('Đang làm', d.phong.reduce((n,p) => n+(p.dem.dang_lam||0),0), 'dang_lam'),
+      muc('Mất kết nối', mat, 'mat_ket_noi'),
+      cho ? muc('Đã tải đề', d.da_tai_de, 'da_tai_de') : muc('Đã nộp', d.da_nop, 'da_nop'));
+  }
+
   function veCong() {
     if (['ket_thuc', 'da_cham'].includes(d.trang_thai)) return null;
+    const lan = !WEB && d.dia_chi[0] && d.dia_chi[0] + '/hoc-sinh?ca=' + d.ma;
     return h('section.to.xep.the-ca', h('h2', 'Mã kỳ thi'), h('div.ma-to', { 'aria-label': d.ma.split('').join(' ') }, d.ma.split('').map(x => h('span', { 'aria-hidden': 'true' }, x))),
-      h('p', 'Học sinh nhập số báo danh và mã này. Họ tên, lớp tự hiện, đúng thì bấm “Vào thi”.'),
+      h('p', 'Học sinh nhập số báo danh và mã này, kiểm tra họ tên rồi bấm “Vào thi”.'),
       d.can_ma_rieng ? h('p', 'Ca này cần thêm mã riêng trên phiếu dự thi thì họ tên mới hiện.') : !d.vao_bang_sbd && h('p', 'Ca cũ cần xác nhận thêm lớp.'),
       WEB ? h('div', h('a.nut.gon.chinh', { href: WEB.webHocSinh(d.ma), target: 'web-hoc-sinh' }, 'Mở Cổng học sinh dùng thử'))
         : !d.dia_chi.length && !d.dia_chi_ngoai && h('p.bao.loi', 'Máy tổ chức thi chưa nối mạng. Hãy kiểm tra kết nối của phòng máy.'),
-      !WEB && d.link && h('p.nho', 'Gửi link thì mã đã điền sẵn, học sinh chỉ còn nhập số báo danh.'),
-      h('div.hang', !WEB && d.link && h('button.nut.gon.chinh', { onclick: () => chep(d.link) }, 'Chép link'), h('button.nut.gon', { onclick: chieu }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
+      lan && h('div.lan', h('b.nho', 'Đường dẫn trong mạng trường'), h('p.link-thi', lan),
+        h('button.nut.gon.chinh', { onclick: () => chep(lan) }, 'Chép link nội bộ')),
+      !WEB && !lan && d.link && h('p.nho', 'Liên kết đã điền sẵn mã kỳ thi.'),
+      h('div.hang', !WEB && d.link && (!lan || d.dia_chi_ngoai) && h('button.nut.gon', { onclick: () => chep(d.link) }, 'Chép link qua GitHub'), h('button.nut.gon', { onclick: chieu }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
   }
 
   function veGiao() { // đề chung: quản trị trường giao ca cho một giáo viên trông coi
@@ -81,13 +100,13 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
     } }, oMa(nhan), loi, h('button.nut.chinh', nut));
   }
 
-  const hoiBatDau = luu => hop({ ten: 'Bắt đầu tính giờ?', nut: 'Bắt đầu', luu, noiDung: [h('p', `Đề mở trên mọi máy sau 10 giây. Giờ làm bài ${d.thong_tin.thoi_luong / 60} phút tính chung cho cả ca và không dừng lại được.`), d.so_em > d.da_vao && h('p.bao.canh', `Còn ${d.so_em - d.da_vao} em chưa vào phòng thi. Các em vào sau vẫn thi được, nhưng hết giờ cùng lúc với cả ca.`)] });
+  const hoiBatDau = luu => hop({ ten: 'Bắt đầu tính giờ?', nut: 'Bắt đầu', luu, noiDung: [h('p', `Đề mở trên mọi máy sau 10 giây. Giờ làm bài ${d.thong_tin.thoi_luong / 60} phút tính chung cho cả ca và không dừng lại được.`), d.da_tai_de < d.da_vao && h('p.bao.canh', (d.da_vao - d.da_tai_de) + ' máy đã vào nhưng chưa báo tải xong đề hoặc đã mất kết nối. Nên kiểm tra trước khi bắt đầu.'), d.so_em > d.da_vao && h('p.bao.canh', `Còn ${d.so_em - d.da_vao} em chưa vào phòng thi. Các em vào sau vẫn thi được, nhưng hết giờ cùng lúc với cả ca.`)] });
 
   function veViec() {
     if (d.bi_thay_the) return h('section.to.xep', h('h2', 'Máy này đã được thay thế'), h('p.bao.canh', 'Máy dự phòng đã tiếp quản và đang nhận bài. Đăng nhập ở máy đó để điều khiển ca thi.'));
     const xin = d.xin_doi_may > 0 && h('p.bao.canh', `${d.xin_doi_may} em đang chờ cho đổi máy. `, h('a', { href: `/giam-thi?ca=${id}` }, 'Mở trang giám sát'));
     const muon = d.bai_muon > 0 && h('p.bao.canh', `${d.bai_muon} em có câu đến sau khi hết hạn, đang chờ quyết định. `, h('a', { href: `/giam-thi?ca=${id}` }, 'Xem ở trang giám sát'));
-    if (d.trang_thai === 'cho') return h('section.to.xep', h('h2', 'Đang chờ học sinh vào phòng'), h('p.dem-lon', h('b', d.da_vao), ` / ${d.so_em} em đã vào`), xin,
+    if (d.trang_thai === 'cho') return h('section.to.xep', h('h2', 'Đang chờ học sinh vào phòng'), h('p.dem-lon', h('b', d.da_vao.toLocaleString('vi-VN')), ` / ${d.so_em.toLocaleString('vi-VN')} em đã vào`), xin,
       !d.vao_bang_sbd && d.thieu_lop > 0 && !d.can_ma_rieng && h('p.bao.canh', `${d.thieu_lop} em không có lớp trong danh sách. Các em này vào thi chỉ cần số báo danh, gõ gì vào ô Lớp cũng được.`),
       !d.quyen.bat_dau ? [h('p.bao', 'Đề này thi chung nhiều trường. Nơi ra đề sẽ bắt đầu cho mọi trường cùng lúc; đề tự mở trên máy học sinh.'), h('div', giamSat('.chinh'))]
       : d.tu_mo ? h('div.hang', h('button.nut.chinh', { onclick: () => hoiBatDau(async () => { await lenh('mo_de', 'Đã bắt đầu. Mọi máy đang đếm ngược 10 giây.'); chuKy = ''; setTimeout(tai, 50); }) }, 'Bắt đầu tính giờ'), giamSat()) : [h('div', giamSat()), h('div.ngan', bieuMa('Mã mở đề do trung tâm cấp', 'Mở đề và bắt đầu tính giờ', 'mo_de', 'Đã mở đề. Mọi máy đang đếm ngược 10 giây.', () => hoiBatDau()))]);
@@ -101,7 +120,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
 
   function vePhong() {
     const co = TT.filter(([t]) => d.phong.some(p => p.dem[t]));
-    return h('section.to', h('div.tieu', h('h2', d.phong.length > 1 ? `${d.phong.length} phòng thi` : 'Phòng thi'), h('span.mo.nho', 'Nhờ đồng nghiệp coi một phòng: đưa mã kỳ thi và mã phòng')),
+    return h('section.to.ds-phong', h('div.tieu', h('h2', d.phong.length > 1 ? `${d.phong.length} phòng thi` : 'Phòng thi'), h('span.mo.nho', 'Nhờ đồng nghiệp coi một phòng: đưa mã kỳ thi và mã phòng')),
       h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Phòng'), h('th', 'Mã phòng'), h('th.p', 'Số em'), h('th', { style: 'width:45%' }, 'Tình trạng'), h('th'))),
         h('tbody', d.phong.map(p => h('tr', h('td', h('b', p.ten)), h('td.ma', p.ma), h('td.p', p.so_em), h('td', h('div.thanh-tt', { role: 'img', 'aria-label': TT.filter(([t]) => p.dem[t]).map(([t, x]) => `${p.dem[t]} ${x.toLowerCase()}`).join(', ') }, TT.map(([t, x]) => p.dem[t] && h('i.t-' + t, { style: `width:${100 * p.dem[t] / p.so_em}%`, title: `${x}: ${p.dem[t]}` }))), h('div.nho.mo', TT.filter(([t]) => p.dem[t]).map(([t, x]) => `${p.dem[t]} ${x.toLowerCase()}`).join(', '))), h('td', h('a', { href: `/giam-thi?ca=${id}&phong=${encodeURIComponent(p.ten)}` }, 'Xem'))))))),
       h('div.chu-giai', co.map(([t, x]) => h('span', h('i.t-' + t), x))));
@@ -118,7 +137,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
 
   function ve1giay() { const e = $('#dong-ho'); if (!e) return; const x = hanChung() - Date.now() - lech; e.textContent = x > 0 ? dongHo(x) : 'Hết giờ'; }
   const giay = setInterval(() => { if (!laLuot()) return clearInterval(giay); ve1giay(); }, 500);
-  const tai = async () => { const m = await api('/api/ca/' + id); if (!laLuot()) return; d = m; lech = d.gio - Date.now(); ve(); };
+  const tai = async () => { const m = await api('/api/ca/' + id).catch(e => { canh.hidden = false; throw e; }); if (!laLuot()) return; canh.hidden = true; d = m; lech = d.gio - Date.now(); ve(); };
   ve();
   lap(tai, 3000);
 }
@@ -146,7 +165,8 @@ const TT_CA = { cho: 'Chờ bắt đầu', dang_thi: 'Đang thi', ket_thuc: 'Ch�
 export function veCaChung(noi, { id, k, moLai, lap }) {
   let d = k, chuKy = '';
   const con = h('div'), T = `/api/tt/ky/${id}/lenh`;
-  thay(noi, con);
+  const canh = h('p.bao.canh', { role: 'status', hidden: true }, 'Chưa nhận được số liệu mới. Kiểm tra kết nối máy chủ.');
+  thay(noi, canh, con);
   const lenhMoi = async (l, xong, them = {}) => { const r = await api(T, { lenh: l, ...them }); chuKy = ''; setTimeout(tai, 50); if (r.chua.length) mach(r.chua.join('\n'), true); else mach(xong); };
   const dem = t => d.cac_ca.filter(c => c.trang_thai === t).length;
   const ve = () => {

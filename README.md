@@ -1,6 +1,24 @@
 # Khảo thí
 
-Phần mềm thi trên máy tính cho nhiều trường dùng chung. Một máy tính làm máy chủ; học sinh, giáo viên và quản trị đều vào bằng trình duyệt. **Máy học sinh không phải cài gì.** Dữ liệu nằm ngay trên máy chủ đó, nên không phải thuê máy chủ hay mua cơ sở dữ liệu.
+**Bản 3.5.0 cho mạng trường.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+
+## Bắt đầu trên máy giáo viên
+
+1. Giải nén bản Windows 64 bit vào thư mục riêng trên ổ cứng của máy tổ chức. Nếu nâng cấp, đóng chương trình và sao lưu **cả thư mục dữ liệu** trước. Giữ bản cũ và bản sao ở nơi riêng. Dùng cùng phiên bản cho máy dự phòng.
+2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
+3. Mở **KhaoThi.exe**. Khi thiết lập lần đầu, giữ lựa chọn **Máy giáo viên tổ chức thi tại trường**, điền trường và tạo tài khoản quản trị. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
+4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để nhập hai tệp Excel theo mẫu. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
+5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
+6. Bấm **Bắt đầu tính giờ**. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
+7. Khi kết thúc, kiểm tra học sinh chưa nộp và các bài đến muộn trước khi khóa ca. Chấm bài, tải bảng điểm Excel và sao lưu dữ liệu. Trong **Ca thi**, mục **Lưu trên máy này** cho quản trị tại máy chủ biết chính xác thư mục đang dùng.
+
+## Chuẩn bị cho ca đông
+
+- Cắm nguồn, dùng ổ SSD và nối máy giáo viên bằng dây mạng. Giữ chương trình mở và tránh chế độ ngủ. Kiểm tra địa chỉ máy chủ có thể truy cập từ từng phòng. Chuẩn bị máy dự phòng, nguồn điện dự phòng và người phụ trách xử lý gián đoạn.
+- Tổ chức diễn tập với đủ thiết bị, đề có dung lượng hình ảnh tương đương đề thật và nhiều phòng cùng hoạt động. Mở phòng sớm để tải trước đề còn khóa, có thể cho từng phòng vào theo đợt. Giờ bắt đầu vẫn chung cho cả ca.
+- Kiểm tra đường truyền tới máy giáo viên. Ví dụ, 3.000 máy tải mỗi máy 2 MB trong 5 phút cần trung bình 160 Mb/s chỉ cho dữ liệu đề. Phải tính thêm lưu lượng giao diện, các lần tải lại và các thiết bị dùng chung mạng. Một điểm Wi-Fi có thể nghẽn ngay cả khi máy chủ còn rảnh.
+- Nên để mỗi máy học sinh kết nối trực tiếp bằng địa chỉ nội bộ riêng. Nếu cả trường đi qua một địa chỉ chung, giới hạn tra cứu có thể chặn lượt vào phòng. Mỗi phút một địa chỉ được tra cứu tối đa 300 lượt nội bộ hoặc 1.200 lượt qua Internet. Bước xác nhận có giới hạn riêng tương tự. Dùng mã riêng có thể cần hai lượt tra cứu.
+- Đối chiếu số đã nộp và câu trả lời sau khi mở lại máy. Thử rớt mạng rồi kết nối lại và diễn tập chuyển máy dự phòng. Nếu còn lỗi, thiếu câu, lệch giờ hoặc nghẽn khi phát đề, khắc phục và thi thử lại trước khi dùng chính thức.
 
 ## Ai làm gì
 
@@ -16,7 +34,7 @@ Mỗi trường là một khu riêng: trường này không thấy giáo viên, 
 ## Vào thi tại trường
 
 1. Quản trị mở **KhaoThi.exe** trên máy tổ chức thi có kết nối mạng trường. Chương trình tạo biểu tượng **Cong-hoc-sinh.url** ngay cạnh tệp chạy. Chép riêng biểu tượng này sang màn hình các máy học sinh một lần. Có thể đổi tên hiển thị thành “Cổng học sinh”. Không chép thư mục dữ liệu hoặc gói quản trị.
-2. Giáo viên đăng nhập. Trên danh sách ca đã trộn đề, đủ danh sách và đã được duyệt nếu cần, bấm **Mở ca thi**. Máy chủ cấp một **mã kỳ thi** 6 chữ số: bấm *Chiếu lên màn hình* cho cả phòng thấy, hoặc *Chép link* để gửi (link đã điền sẵn mã). Mã cũng in trên phiếu dự thi.
+2. Giáo viên đăng nhập. Trên danh sách ca đã trộn đề, đủ danh sách và đã được duyệt nếu cần, bấm **Mở ca thi**. Máy chủ cấp một **mã kỳ thi** 6 chữ số: bấm *Chiếu lên màn hình* cho cả phòng thấy, hoặc *Chép link nội bộ* để gửi (link đã điền sẵn mã). Mã cũng in trên phiếu dự thi.
 3. Học sinh mở **Cổng học sinh**, nhập số báo danh đầy đủ (gồm cả số 0 ở đầu) và mã kỳ thi. **Họ tên, lớp và kỳ thi tự hiện ngay bên dưới.** Đúng là mình thì bấm **Vào thi**; chưa khớp thì nút chưa bấm được. Giám thị đối chiếu danh sách phòng. Chỉ lúc bấm nút, học sinh mới được ghi nhận vào phòng.
 4. Khi đã đủ học sinh, giáo viên bấm **Bắt đầu tính giờ**. Đề tự mở sau khi đếm ngược.
 
@@ -35,7 +53,7 @@ Mỗi trường là một khu riêng: trường này không thấy giáo viên, 
 ## Cài máy chủ
 
 1. Tải [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng rồi bấm đúp `KhaoThi.exe`. Chỉ dùng bản phát hành của kho này và cho phép ứng dụng trên mạng riêng của trường.
-2. Trình duyệt tự mở trang thiết lập. Chọn **Máy chủ chung cho nhiều trường** (hoặc **Máy chủ của một trường**) và tạo tài khoản quản trị đầu tiên.
+2. Trình duyệt tự mở trang thiết lập. Chọn **Máy giáo viên tổ chức thi tại trường** hoặc **Máy chủ chung cho nhiều trường** và tạo tài khoản quản trị đầu tiên.
 3. Đặt biểu tượng **Cong-hoc-sinh.url** lên màn hình các máy phòng thi như hướng dẫn ở trên.
 4. Giáo viên làm việc ở máy khác thì mở `https://192.168.1.10/giao-vien`. Lần đầu trình duyệt cảnh báo vì chứng chỉ do máy chủ tự cấp; chạy file `cai-may-thi.bat` một lần trên máy giáo viên là hết. Vào qua địa chỉ Internet thì không có cảnh báo này.
 
@@ -73,7 +91,7 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 1. Đăng nhập, vào **Ca thi**, bấm **Tạo ca thi**. Muốn xem trước cả quy trình thì bấm **Tạo ca thi thử**.
 2. **Câu hỏi:** tải file Excel mẫu, điền vào rồi nhập lên. Soát lại đề và đáp án.
 3. **Học sinh:** nhập danh sách từ Excel. Cần có số báo danh, họ tên và lớp.
-4. **Trộn đề**, gửi duyệt nếu trường yêu cầu, rồi bấm **Mở ca thi**. Có thể bấm **Chiếu hướng dẫn** để cả lớp thấy các bước vào phòng.
+4. **Trộn đề**, gửi duyệt nếu trường yêu cầu, rồi bấm **Mở ca thi**. Có thể bấm **Chiếu lên màn hình** để cả lớp thấy các bước vào phòng.
 5. Khi các em đã vào, bấm **Bắt đầu tính giờ**. Mọi máy đếm ngược 10 giây rồi cùng vào đề.
 6. **Giám sát phòng thi** để xem từng em, cộng giờ, cho đổi máy. Nhờ đồng nghiệp coi một phòng thì đưa mã kỳ thi và mã phòng; người đó đăng nhập tài khoản của mình rồi vào **Coi thi hộ**.
 7. Hết giờ: **Kết thúc ca thi**, **Chấm bài**, rồi tải bảng điểm Excel.
@@ -90,7 +108,7 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 | Phân quyền | Ba cấp: hệ thống, trường, giáo viên. Mọi yêu cầu đều kiểm quyền ở máy chủ; khóa một trường là mọi tài khoản của trường đó ra khỏi hệ thống ngay |
 | Dữ liệu | SQLite nằm trong chương trình. Mỗi ca thi một file riêng, nên các ca không ảnh hưởng nhau. Ca đã chấm lâu rồi được cất khỏi bộ nhớ, có người xem thì mở lại |
 | Lưu bài | Máy học sinh giữ một bản, máy chủ giữ một bản. Máy chủ gom các câu đến trong 0,1 giây, ghi hẳn xuống đĩa rồi mới báo “Đã lưu” |
-| Chịu tải | Câu vừa làm gửi sau khoảng 3 giây; nhịp báo có mặt tự giãn từ 5 đến 15 giây khi đông em; đề tải trước giờ thi ở dạng khóa; giao diện nén sẵn |
+| Chịu tải | Câu vừa làm gửi sau khoảng 3 giây; nhịp báo có mặt đặt từ 5 đến 7 giây ở phòng chờ và tới 15 giây khi làm bài; đề tải trước giờ thi ở dạng khóa; giao diện nén sẵn |
 | Sự cố | Chương trình tự bật lại khi dừng đột ngột. Máy dự phòng chép liên tục và thay được máy chính giữa giờ |
 | Bảo mật | Trang giáo viên và mọi đường Internet đều mã hóa; đề khóa AES-256 cho đến lúc bắt đầu; mật khẩu băm Argon2id; chặn dò mật khẩu và dò mã; nhật ký quản trị và nhật ký ca thi chỉ thêm, không sửa |
 
@@ -102,15 +120,19 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 
 ## Đo thử mạng và máy của trường
 
-Trên máy chủ, mở Command Prompt trong thư mục chương trình. Lệnh sau tự tạo ca thi thử và cho 3.000 em giả lập thi trong 20 ca cùng lúc:
+Trong Command Prompt, chạy thử một ca riêng trên máy giáo viên, không cần tài khoản thật. Có thể thay số học sinh bằng số dự kiến.
 
-    KhaoThi.exe gia-lap -may-chu http://localhost -mat-khau MATKHAU -so 3000 -so-ca 20
+    KhaoThi.exe thu-tai -so 3000
+
+Để đo giao tiếp HTTP, chỉ dùng **máy chủ thử** với tài khoản quản trị tạm và không có dữ liệu thật. Lệnh sau tạo ca thử ngay trên máy chủ đã chỉ định. Công cụ gia-lap dùng đường đăng nhập tương thích cũ, không đo bước tra họ tên và không xác minh chứng chỉ máy chủ. Không nhập mật khẩu của tài khoản thật vào dòng lệnh.
+
+    KhaoThi.exe gia-lap -may-chu http://localhost -mat-khau MATKHAU -so 3000 -so-ca 1
 
 `MATKHAU` là mật khẩu của tài khoản `quantri`; tên đăng nhập khác thì thêm `-tai-khoan TEN`. Máy chủ chung nhiều trường thì phải có ít nhất một trường trước. Muốn đo cả mạng thật thì chạy lệnh này từ một máy khác, đổi địa chỉ thành địa chỉ của máy chủ. Đo xong thì xóa các ca thi thử.
 
 ## Dữ liệu nằm ở đâu
 
-Thư mục `KhaoThi-DuLieu` cạnh file chương trình. Sao lưu thì tắt chương trình rồi chép cả thư mục.
+Mặc định là thư mục `KhaoThi-DuLieu` cạnh file chương trình. Nếu không tạo được tại đó, chương trình thử trong thư mục người dùng. Xem đường dẫn thực tế trên cửa sổ máy chủ. Sao lưu thì tắt chương trình rồi chép cả thư mục.
 
 | File | Nội dung |
 |---|---|
@@ -123,7 +145,15 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 
 ## Đã kiểm tra và chưa kiểm tra
 
-Đã chạy ngày 23/12/2026, máy chủ và học sinh giả lập chung một máy 2 nhân:
+Đo bản 3.5.0 trong môi trường Linux ngày 23/12/2026. Đây là các lần chạy riêng biệt với dữ liệu mẫu, không phải chứng nhận hay cam kết công suất.
+
+| Phép thử | Phạm vi và kết quả |
+|---|---|
+| Một ca 5.000 em, mỗi em 10 câu | Gọi trực tiếp bộ xử lý HTTP với các địa chỉ nội bộ giả lập. Tra họ tên, vào phòng, tải đề, nhận khóa, lưu, nộp đồng loạt. Mở lại SQLite, khớp 5.000 bài và 50.000 câu. Không đi qua mạng vật lý. |
+| Một ca 3.000 phiên qua HTTP trên cùng máy | Đăng nhập trong 3 giây, làm bài giả lập 50 giây và nộp cùng lúc. 20.727 lượt lưu hoặc báo có mặt, 0 lượt lỗi. 99% lượt nộp hoàn tất trong 596 ms. Không thiếu câu đã xác nhận. |
+| Trình duyệt Chromium | Tạo ca, tìm và chuyển trang trong danh sách 3.000 em, cho một học sinh làm bài, ngắt mạng, nối lại, tải lại trang, nộp và chấm. Kiểm tra bố cục máy tính và màn hình hẹp. |
+
+**Những lần kiểm tra đã ghi nhận trước bản 3.5** trên máy thử 2 nhân gồm các tình huống sau.
 
 - Trọn vòng bằng trình duyệt thật với ba trường: đăng ký trường, duyệt, đăng ký giáo viên, xin và cấp quyền mở ca, đề chung, theo dõi, chấm, tổng hợp điểm, khóa trường.
 - Học sinh vào bằng trang GitHub, máy chủ nằm sau một đường hầm **giả lập**: làm trọn bài, đứt mạng giữa giờ rồi nối lại, máy chủ đổi địa chỉ giữa giờ; không mất câu nào.

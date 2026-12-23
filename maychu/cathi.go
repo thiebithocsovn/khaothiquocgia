@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -228,7 +229,16 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 			theo[k.ID] = v
 		}
 	}
+	// Đếm từng ca đang mở, kể cả khi nhiều trường dùng chung một đề và
+	// danh sách bên dưới bị giới hạn số dòng.
+	dangMo := map[string]int{"so_ca": 0, "so_em": 0, "da_vao": 0, "da_nop": 0}
 	for _, x := range m.cacCa(func(_ string, t TheCa) bool { return ch.dieuHanh(n, t) && (loc == "" || ch.truongCuaCa(t) == loc) }) {
+		if x.TrangThai == truong.Cho || x.TrangThai == truong.DangThi {
+			dangMo["so_ca"]++
+			dangMo["so_em"] += x.SoEm
+			dangMo["da_vao"] += x.DaVao
+			dangMo["da_nop"] += x.DaNop
+		}
 		goc := x.Ky
 		if x.Goc != "" {
 			goc = x.Goc
@@ -255,7 +265,7 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 		return cmp.Or(b.GioDuKien.Compare(a.GioDuKien), strings.Compare(a.ID, b.ID))
 	})
 	con := max(0, len(ds)-toiDa)
-	return map[string]any{"ds": ds[:len(ds)-con], "con": con, "gio": m.gio()}, nil
+	return map[string]any{"dang_mo": dangMo, "ds": ds[:len(ds)-con], "con": con, "gio": m.gio()}, nil
 }
 
 func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -292,7 +302,7 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 	return map[string]any{
 		"quyen": quyen, "giao_vien": gv, "phu_trach": t.PhuTrach, "phu_trach_ten": phuTrach, "tu_bat_dau": t.TuBatDau, "de_chung": t.Goc != "", "dia_chi_ngoai": ngoai, "link": m.linkHocSinh(t.Ma),
 		"id": ky, "ten_truong": ch.tenTruongCua(t, c.ThongTin().TenTruong), "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng, "vao_bang_sbd": t.VaoBangSBD,
-		"tu_mo": t.MoDe != "" || t.Goc != "", "so_em": h.SoEm, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
+		"tu_mo": t.MoDe != "" || t.Goc != "", "so_em": h.SoEm, "da_tai_de": h.DaTaiDe, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
 		"phong": ps, "bai_muon": h.BaiMuon, "xin_doi_may": h.XinDoiMay, "con_dang_lam": c.ConDangLam(),
 		"dia_chi": dc, "bi_thay_the": ch.BiThayThe,
 	}, nil
@@ -597,7 +607,24 @@ func (m *MayChu) xemPhong(n nguoiDung, w http.ResponseWriter, r *http.Request) (
 	}
 	tt, bd := c.TrangThai()
 	t := c.ThongTin()
-	return map[string]any{"ten": t.Ten, "mon": t.Mon, "thoi_luong": t.ThoiLuong, "trang_thai": tt, "bat_dau": bd, "gio": m.gio(), "phong": p, "cac_phong": c.CacPhong(), "moi_phong": moi, "em": c.DanhSach(p)}, nil
+	k := map[string]any{"ten": t.Ten, "mon": t.Mon, "thoi_luong": t.ThoiLuong, "trang_thai": tt, "bat_dau": bd, "gio": m.gio(), "phong": p, "moi_phong": moi}
+	if moi {
+		k["cac_phong"] = c.CacPhong()
+	} else {
+		k["cac_phong"] = []string{p}
+	}
+	q := r.URL.Query()
+	if !q.Has("trang") { // Giữ giao thức cho các máy giám thị phiên bản cũ.
+		k["em"] = c.DanhSach(p)
+		return k, nil
+	}
+	so, err := strconv.Atoi(q.Get("trang"))
+	if err != nil || so < 1 || len(q.Get("tim")) > 320 {
+		return nil, loi(400, "Trang hoặc từ khóa không hợp lệ.")
+	}
+	ds := c.TrangGiamThi(p, q.Get("tim"), q.Get("loc"), so)
+	k["em"], k["dem"], k["trang"], k["tong_trang"], k["khop"] = ds.Em, ds.Dem, ds.Trang, ds.TongTrang, ds.Khop
+	return k, nil
 }
 
 func (m *MayChu) lenhGiamThi(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {

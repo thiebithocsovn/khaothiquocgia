@@ -1,5 +1,6 @@
 // Trang tĩnh chỉ chọn máy chủ. Tài khoản và mật khẩu được nhập trực tiếp trên máy chủ đã chọn.
 import { h, thay } from '../phan-mem/tinh/chung.js';
+import { hinh } from '../phan-mem/tinh/cong.js';
 import { congGv } from '../phan-mem/tinh/cong-gv.js';
 
 const goc = document.getElementById('goc'), KHO = 'ktqg.gv_may_chu';
@@ -34,10 +35,10 @@ function ve(ky) {
     h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
     h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt')];
   const mau = h('div.xep',
-    h('p.mo.nho', m ? 'Tiếp tục trên cổng của trường tại ' + m + '.' : 'Mở KhaoThi.exe trên máy này để đăng nhập và tổ chức thi.'),
-    h('a.nut.chinh.lon', { href: den }, ky ? 'Tiếp tục đăng ký' : 'Đăng nhập giáo viên'),
-    h('a.nut.lon', { href: dia('phan-mem/giao-vien.html') }, 'Dùng thử trên trình duyệt'),
-    h('p.phu-cong', 'Dùng lần đầu? ', h('a', { href: TAI }, 'Tải bản Windows')),
+    !m && h('a.nut.chinh.lon', { href: TAI }, hinh('tai'), 'Tải bản Windows'),
+    h('p.mo.nho', m ? 'Tiếp tục trên máy chủ của trường tại ' + m + '.' : 'Giải nén và mở KhaoThi.exe trên máy này. Giữ chương trình chạy trong suốt ca thi.'),
+    h('a.nut.lon' + (m ? '.chinh' : ''), { href: den }, ky ? 'Tiếp tục đăng ký' : 'Đăng nhập giáo viên', hinh('dong')),
+    h('p.phu-cong', h('a', { href: dia('phan-mem/giao-vien.html') }, 'Dùng thử trên một trình duyệt')),
     h('p.phu-cong', ky ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: () => chon(!ky) }, ky ? 'Đăng nhập' : 'Đăng ký')));
   thay(goc, congGv(mau, huongDan, () => chon(false), () => chon(true), ky, true));
 }

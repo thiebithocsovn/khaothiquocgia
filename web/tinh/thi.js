@@ -14,7 +14,7 @@ const ngau = (a, b) => a + Math.random() * (b - a);
 const KHO = 'ktqg.' + (globalThis.KT?.kho || '');
 const nho = {
   doc(k) { try { return JSON.parse(localStorage.getItem(KHO + k)); } catch { return null; } },
-  ghi(k, v) { try { v == null ? localStorage.removeItem(KHO + k) : localStorage.setItem(KHO + k, JSON.stringify(v)); } catch { /* ổ đĩa đầy hoặc bị chặn: vẫn còn bản trên máy chủ */ } },
+  ghi(k, v) { try { v == null ? localStorage.removeItem(KHO + k) : localStorage.setItem(KHO + k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 let may = nho.doc('may');
 if (!may) { may = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join(''); nho.ghi('may', may); }
@@ -30,7 +30,8 @@ let danhDau = new Set(nho.doc('danh_dau') || []);
 let khoaBai = false, dangMo = false, guiNgay = false;
 
 const gioMay = () => lech == null ? Date.now() : performance.now() + lech;
-const luuMay = () => nho.ghi('bai', b);
+let conBanMay = true;
+const luuMay = () => { conBanMay = nho.ghi('bai', b); };
 const chuaLuu = () => Object.values(b.tl).filter(t => !t[2]).length;
 const giaTri = c => b.tl[c]?.[1] || '';
 
@@ -71,11 +72,11 @@ async function guiNhip() {
   const url = loiLienTiep < 2 ? ds[0] : ds[(loiLienTiep - 1) % ds.length];
   const doiMay = url !== b.url;
   const gui = Object.entries(b.tl).filter(([, t]) => doiMay || canNop || !t[2]).map(([c, t]) => ({ c: +c, l: t[0], g: t[1] }));
-  const sk = [...suKien, ...(doiMay ? [{ loai: 'chuyen_may_chu', ct: url }] : [])];
+  const sk = [...suKien.slice(0, 49), ...(doiMay ? [{ loai: 'chuyen_may_chu', ct: url }] : [])];
   const nopLan = canNop;
   let nghi = 5000;
   try {
-    const k = await goi(url, '/api/ts/nhip', { tl: gui, sk, roi: dangRoi(), nop: nopLan, khoa: !de }, doiMay ? 4000 : 8000);
+    const k = await goi(url, '/api/ts/nhip', { tl: gui, sk, roi: dangRoi(), nop: nopLan, khoa: !de, da_tai_de: !!deKin }, doiMay ? 4000 : 8000);
     if (k.nhiem_ky < b.nhiem_ky) throw new Loi(0); // máy chính cũ vừa bật lại, không nghe theo
     if (doiMay) b.url = url;
     b.nhiem_ky = k.nhiem_ky;
@@ -85,6 +86,7 @@ async function guiNhip() {
     loiLienTiep = 0;
     if (!chuaLuu()) luuLuc = k.gio;
     nhip = k;
+    if (k.muon) b.muon = true;
     luuMay();
     nghi = theoTrangThai(k) ?? (k.nhip_ms || 5000) * ngau(.9, 1.1);
     if (man === 'lam' && chuaLuu()) nghi = Math.min(nghi, guiSom()); // em sửa tiếp trong lúc đang gửi
@@ -115,7 +117,7 @@ function theoTrangThai(k) {
     const con = k.bat_dau - gioMay();
     if (con > 0) { if (man !== 'dem') manDem(); return con + ngau(50, 1500); } // các máy lấy khóa lệch nhau một chút
     if (de && man !== 'lam') manLam();
-    if (de && khoaBai && k.han_nop > gioMay()) moKhoa(); // vừa được cộng giờ
+    if (de && khoaBai && canNop !== 'tu_nop' && k.han_nop > gioMay()) moKhoa(); // vừa được cộng giờ
     if (!de) return 700;
   } else if (man !== 'cho') manCho();
   if (man === 'xong' && chuaLuu() === 0 && (k.trang_thai === 'ket_thuc' || k.trang_thai === 'da_cham')) {
@@ -129,12 +131,18 @@ function ketThuc() { nho.ghi('bai', null); nho.ghi('danh_dau', null); }
 // ---------- Đề thi ----------
 
 async function taiDe() {
+  const phien = b?.phien;
   await cho(ngau(0, 2500));
-  while (!deKin && b?.phien) {
-    try { deKin = await goi(b.url, '/api/ts/de', null, 90000, true); }
+  while (!deKin && phien && phien === b?.phien) {
+    try {
+      const duLieu = await goi(b.url, '/api/ts/de', null, 90000, true);
+      if (phien !== b?.phien) return;
+      deKin = duLieu;
+    }
     catch (e) { if (e.ma === 401) return; await cho(ngau(1500, 4000)); }
   }
-  if (man === 'cho') manCho();
+  if (phien !== b?.phien) return;
+  if (man === 'cho') { manCho(); henNhip(ngau(150, 850)); }
   if (nhip?.trang_thai === 'dang_thi') henNhip(0);
 }
 
@@ -212,7 +220,7 @@ function manVao(baoTruoc) {
       if (!con(so)) return;
       loi(cu ? 'Máy chủ của trường đang dùng bản cũ. Em báo thầy cô tải bản KhaoThi mới.' : MAY_CHU ? 'Chưa liên lạc được máy chủ của trường. Có thể thầy cô chưa bật máy, hoặc mạng đang chậm. Trang sẽ tự thử lại.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.',
         globalThis.KT_DOI_MAY && h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: globalThis.KT_DOI_MAY }, 'Đổi máy chủ'));
-      henTra = setTimeout(() => tra(so), 4000);
+      henTra = setTimeout(() => tra(so), ngau(3000, 5400));
     }
   }
   function datLich(doiEm, sau = 460) {
@@ -321,7 +329,8 @@ function manXong() {
   man = 'xong';
   const da = Object.values(b.tl).filter(t => t[1] && t[1].replace(/-/g, '')).length;
   khung(h('h1', nhip.nop_luc ? 'Đã nộp bài' : 'Ca thi đã kết thúc'),
-    h('p.bao.duoc', nhip.nop_luc ? `Máy chủ đã nhận đủ bài lúc ${gioGiay(nhip.nop_luc)}. Em đã trả lời ${da} câu.` : 'Bài của em nằm trên máy chủ.'),
+    b.muon || chuaLuu() ? h('p.bao.canh', 'Có câu trả lời chưa được xác nhận đúng hạn. Em giữ nguyên màn hình và báo giám thị.')
+      : h('p.bao.duoc', nhip.nop_luc ? `Máy chủ nhận bài lúc ${gioGiay(nhip.nop_luc)}. Em đã trả lời ${da} câu.` : 'Bài của em nằm trên máy chủ.'),
     theEm(), h('p.mo', 'Em ngồi tại chỗ và chờ giám thị hướng dẫn.'),
     !chuaLuu() && h('button.nut-chu', { onclick: () => { boPhien(); maTrenDuong = ''; manVao(); } }, 'Vào ca thi khác'));
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -368,11 +377,16 @@ function manLam() {
         h('span', { id: 'gio', role: 'timer', 'aria-label': 'Thời gian còn lại' }),
         h('button.nut.chinh', { id: 'nop', onclick: hoiNop }, 'Nộp bài'))),
     h('div', { id: 'bai' },
-      h('main', { id: 'de', lang: 'vi' }, tren),
-      h('aside.phieu', { 'aria-label': 'Phiếu trả lời' }, h('h2', 'Phiếu trả lời'), duoi, h('p.tong', { id: 'tong' }))));
+      h('main', { id: 'de', lang: 'vi' },
+        h('div.tom-bai', h('div.hang', h('h1', b.ca.ten), h('span', { id: 'tong' })),
+          h('progress', { id: 'tien', max: de.cau.length, value: 0, 'aria-label': 'Số câu đã làm' }),
+          h('div.hang', h('button.nut.gon', { id: 'bo-trong', onclick: () => denTiep(c => !daLam(c)) }),
+            h('button.nut.gon', { id: 'xem-lai', onclick: () => denTiep(c => danhDau.has(c.so)) }))), tren),
+      h('aside.phieu', { 'aria-label': 'Phiếu trả lời' }, h('h2', 'Phiếu trả lời'), duoi, h('p.tong', { id: 'tong-phieu' }))));
   congThuc($('#de'));
   chiaCot();
-  de.cau.forEach(veCau);
+  for (const c of de.cau) veCau(c, false);
+  tienDo();
   veTrangThaiLuu();
   if (khoaBai) $('#de').classList.add('khoa');
   kiemToanManHinh();
@@ -421,7 +435,24 @@ function oPhieu(l, ds) {
   return h('div.luoi', { style: 'gap:6px' }, ds.map(c => h('div.dong', { id: 'p' + c.so }, so(c), h('div.o-ngan', { 'aria-hidden': 'true', onclick: () => den(c.so) }))));
 }
 
-function veCau(c) {
+function denTiep(loc) {
+  const ds = de.cau.filter(loc);
+  if (!ds.length) return;
+  const y = $('#thanh').getBoundingClientRect().bottom;
+  den((ds.find(c => $('#cau' + c.so).getBoundingClientRect().top > y + 24) || ds[0]).so);
+}
+
+function tienDo() {
+  const da = de.cau.filter(daLam).length, con = de.cau.length - da;
+  $('#tong').textContent = $('#tong-phieu').textContent = `Đã làm ${da}/${de.cau.length} câu`;
+  $('#tien').value = da;
+  $('#bo-trong').textContent = 'Chưa xong (' + con + ')';
+  $('#bo-trong').disabled = !con;
+  $('#xem-lai').textContent = 'Đã đánh dấu (' + danhDau.size + ')';
+  $('#xem-lai').disabled = !danhDau.size;
+}
+
+function veCau(c, dem = true) {
   const g = giaTri(c.so), e = $('#cau' + c.so), p = $('#p' + c.so);
   if (!e) return;
   if (c.loai === 'TN') {
@@ -437,13 +468,14 @@ function veCau(c) {
   const xem = danhDau.has(c.so);
   e.classList.toggle('xem', xem); p.classList.toggle('xem', xem);
   $('.danh-dau', e).setAttribute('aria-pressed', xem);
-  $('#tong').textContent = `Đã làm ${de.cau.filter(daLam).length}/${de.cau.length} câu`;
+  if (dem) tienDo();
 }
 
 function veTrangThaiLuu() {
   const e = $('#luu'); if (!e) return;
   const n = chuaLuu();
-  if (loiLienTiep >= 2) { e.className = 'hong'; e.textContent = 'Chưa gửi được, bài vẫn giữ tại máy'; }
+  if (!navigator.onLine || loiLienTiep) { e.className = 'hong'; e.textContent = conBanMay ? 'Chưa kết nối · Bài được giữ trên máy' : 'Chưa gửi, không lưu được tại máy. Báo giám thị.'; }
+  else if (n && !conBanMay) { e.className = 'hong'; e.textContent = 'Chưa lưu tại máy. Đang gửi bài, đừng đóng trang.'; }
   else if (n) { e.className = ''; e.textContent = 'Đang lưu…'; }
   else if (luuLuc) { e.className = 'duoc'; e.textContent = `Đã lưu lúc ${gioGiay(luuLuc)}`; }
 }
@@ -462,7 +494,7 @@ function hetGio() {
   document.querySelectorAll('dialog').forEach(d => d.close());
   $('#de').classList.add('khoa'); $('#nop').disabled = true;
   che(h('h1', 'Hết giờ làm bài'), h('p', 'Bài đã khóa và đang được gửi. Em không tắt máy, không tải lại trang.'));
-  henNhip(0); // gửi ngay phần cuối, còn lệnh nộp thì rải ra để mạng không nghẽn
+  if (chuaLuu() || suKien.length) henNhip(0); // tránh cả phòng gửi một nhịp trống cùng lúc
   setTimeout(() => { if (khoaBai && !nhip.nop_luc) { canNop = 'het_gio'; henNhip(0); } }, ngau(1000, 25000));
 }
 
@@ -506,7 +538,8 @@ function kiemToanManHinh() {
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && man === 'lam' && !khoaBai) suKien.push({ loai: 'thoat_toan_man_hinh', ct: '' });
   kiemToanManHinh();
-  if (man === 'cho') manCho();
+  if (phien !== b?.phien) return;
+  if (man === 'cho') { manCho(); henNhip(ngau(150, 850)); }
 });
 
 const dangRoi = () => document.hidden || !document.hasFocus();
@@ -523,7 +556,8 @@ for (const s of ['blur', 'focus']) addEventListener(s, xemRoi);
 document.addEventListener('visibilitychange', xemRoi);
 for (const s of ['contextmenu', 'copy', 'cut', 'dragstart']) document.addEventListener(s, ev => { if (man === 'lam') ev.preventDefault(); });
 addEventListener('beforeunload', ev => { if (b?.phien && chuaLuu() && man !== 'bi_day') { ev.preventDefault(); } });
-addEventListener('online', () => henNhip(0));
+addEventListener('online', () => henNhip(canNop || (b && chuaLuu()) ? ngau(0, 400) : ngau(300, 2200)));
+addEventListener('offline', veTrangThaiLuu);
 
 // ---------- Bắt đầu ----------
 

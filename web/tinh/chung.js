@@ -88,7 +88,7 @@ export function hop({ ten, noiDung = [], nut = 'Đồng ý', kieu = 'chinh', luu
   });
 }
 
-export const chep = s => navigator.clipboard.writeText(s).then(() => mach('Đã chép'), () => hop({ ten: 'Chép đoạn này', nut: null, huy: 'Đóng', noiDung: [h('textarea', { rows: 3, readonly: true, style: 'width:100%;font-size:16px', onfocus: ev => ev.target.select() }, s)] }));
+export const chep = s => Promise.resolve().then(() => navigator.clipboard.writeText(s)).then(() => mach('Đã chép'), () => hop({ ten: 'Chép đoạn này', nut: null, huy: 'Đóng', noiDung: [h('textarea', { rows: 3, readonly: true, style: 'width:100%;font-size:16px', onfocus: ev => ev.target.select() }, s)] }));
 
 export const hai = n => String(n).padStart(2, '0');
 export const gioPhut = ms => { const d = new Date(ms); return hai(d.getHours()) + ':' + hai(d.getMinutes()); };

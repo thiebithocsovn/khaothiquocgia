@@ -65,6 +65,7 @@ type YeuCauNhip struct {
 	SuKien  []SuKien    `json:"sk"`
 	Roi     bool        `json:"roi"`
 	Nop     string      `json:"nop"`
+	DaTaiDe bool        `json:"da_tai_de"`
 	CanKhoa bool        `json:"khoa"`
 }
 
@@ -100,25 +101,27 @@ type traLoi struct {
 type bai struct {
 	ts ThiSinh // không kèm ảnh và mã riêng khi gửi ra ngoài
 
-	mu         sync.Mutex
-	phien      string // SHA-256 của phiên, không lưu phiên gốc
-	phienSo    int64
-	may, ip    string
-	congGio    int64
-	nopLuc     int64
-	nopKieu    string
-	roiManHinh int
-	dangRoi    bool
-	thayLuc    int64
-	traLoi     map[int]traLoi
-	muon       map[int]traLoi
-	coMuon     bool // từng có bài muộn được nhận
-	diem       float64
-	xinMay     string
-	xinIP      string
-	xinLuc     int64
-	choDen     int64
-	sai        map[string][2]int64 // ip -> số lần sai, khóa đến
+	mu             sync.Mutex
+	phien          string // SHA-256 của phiên, không lưu phiên gốc
+	phienSo        int64
+	may, ip        string
+	congGio        int64
+	nopLuc         int64
+	nopKieu        string
+	roiManHinh     int
+	dangRoi        bool
+	daTaiDe, coAnh bool
+	tuKhoa         string
+	thayLuc        int64
+	traLoi         map[int]traLoi
+	muon           map[int]traLoi
+	coMuon         bool // từng có bài muộn được nhận
+	diem           float64
+	xinMay         string
+	xinIP          string
+	xinLuc         int64
+	choDen         int64
+	sai            map[string][2]int64 // ip -> số lần sai, khóa đến
 }
 
 type Ca struct {
@@ -140,6 +143,7 @@ type Ca struct {
 	bai   map[string]*bai
 	soGon map[string]string // số báo danh bỏ các số 0 ở đầu -> số báo danh, để em gõ "12" thay cho "000012"
 	thuTu []string
+	phong []string // cố định từ lúc nạp ca
 	de    map[string][]byte
 	nhip  atomic.Int64
 }
@@ -214,7 +218,12 @@ func MoCa(f string, gio func() int64) (*Ca, error) {
 		k.dong()
 		return nil, err
 	}
+	daCo := map[string]bool{}
 	for _, s := range c.thuTu {
+		if p := c.bai[s].ts.Phong; !daCo[p] {
+			c.phong = append(c.phong, p)
+			daCo[p] = true
+		}
 		g := strings.TrimLeft(s, "0")
 		if _, co := c.soGon[g]; co {
 			c.soGon[g] = "" // hai số báo danh cùng dạng gọn: bắt buộc gõ đủ
@@ -266,11 +275,12 @@ func (c *Ca) nap() error {
 			c.de[m] = d
 			return err
 		}),
-		quet(`SELECT t.sbd, ho_ten, ngay_sinh, lop, phong, ma_de, ma_rieng, phien, phien_so, may, ip, cong_gio, nop_luc, nop_kieu, roi_man_hinh, coalesce(diem, 0)
+		quet(`SELECT t.sbd, ho_ten, ngay_sinh, lop, phong, ma_de, ma_rieng, phien, phien_so, may, ip, cong_gio, nop_luc, nop_kieu, roi_man_hinh, coalesce(diem, 0), coalesce(length(anh),0)>0
 			FROM thi_sinh t JOIN bai_thi b ON b.sbd = t.sbd ORDER BY phong, t.sbd`, func(r *sql.Rows) error {
 			b := &bai{traLoi: map[int]traLoi{}, muon: map[int]traLoi{}, sai: map[string][2]int64{}}
 			err := r.Scan(&b.ts.SBD, &b.ts.HoTen, &b.ts.NgaySinh, &b.ts.Lop, &b.ts.Phong, &b.ts.MaDe, &b.ts.MaRieng, &b.phien, &b.phienSo, &b.may, &b.ip,
-				&b.congGio, &b.nopLuc, &b.nopKieu, &b.roiManHinh, &b.diem)
+				&b.congGio, &b.nopLuc, &b.nopKieu, &b.roiManHinh, &b.diem, &b.coAnh)
+			b.tuKhoa = khoaTim(b.ts.SBD + " " + b.ts.HoTen + " " + b.ts.Lop + " " + b.ts.Phong)
 			c.bai[b.ts.SBD] = b
 			c.thuTu = append(c.thuTu, b.ts.SBD)
 			if b.phien != "" {
@@ -461,6 +471,7 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 	doiMay := b.phienSo > 0 && b.may != may
 	b.phien, b.may, b.ip = moi, may, ip
 	b.phienSo++
+	b.daTaiDe = false
 	so := b.phienSo
 	b.xinMay, b.choDen, b.dangRoi, b.thayLuc = "", 0, false, luc
 	c.mu.Lock()
@@ -498,7 +509,12 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 func (c *Ca) traNhip(b *bai, luc int64) TraNhip {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return TraNhip{Gio: luc, TrangThai: c.trangThai, BatDau: c.batDau, HanNop: c.hanNop(b), CongGio: b.congGio, NopLuc: b.nopLuc, SoLuu: len(b.traLoi), NhipMs: c.nhip.Load()}
+	ms := c.nhip.Load()
+	// Giữ ít nhất một cơ hội nhận lệnh trong 10 giây đếm ngược, kể cả khi nhịp làm bài đã tăng tới 15 giây.
+	if c.trangThai == Cho {
+		ms = min(ms, 7000)
+	}
+	return TraNhip{Gio: luc, TrangThai: c.trangThai, BatDau: c.batDau, HanNop: c.hanNop(b), CongGio: b.congGio, NopLuc: b.nopLuc, SoLuu: len(b.traLoi), NhipMs: ms}
 }
 
 func (c *Ca) timPhien(phien string) *bai {
@@ -540,7 +556,7 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 		b.mu.Unlock()
 		return TraNhip{}, ErrPhienCu
 	}
-	b.thayLuc, b.dangRoi = luc, y.Roi
+	b.thayLuc, b.dangRoi, b.daTaiDe = luc, y.Roi, y.DaTaiDe
 	c.mu.RLock()
 	tt, batDau, han := c.trangThai, c.batDau, c.hanNop(b)
 	khoa := c.khoa[b.ts.MaDe]
@@ -699,14 +715,7 @@ func (c *Ca) PhongCua(sbd string) string {
 	return ""
 }
 
-func (c *Ca) CacPhong() (r []string) {
-	for _, s := range c.thuTu {
-		if p := c.bai[s].ts.Phong; !slices.Contains(r, p) {
-			r = append(r, p)
-		}
-	}
-	return
-}
+func (c *Ca) CacPhong() []string { return slices.Clone(c.phong) }
 
 // CongGio cộng (hoặc bớt) phút. Bài bị khóa vì hết giờ sẽ tự mở lại nếu còn giờ.
 func (c *Ca) CongGio(sbd []string, phut int, nguoi, lyDo string) error {
@@ -963,6 +972,8 @@ func (c *Ca) cham(ds []*bai) error {
 
 // DongGiamThi là một em trên màn hình giám thị.
 type DongGiamThi struct {
+	CoAnh      bool    `json:"co_anh"`
+	DaTaiDe    bool    `json:"da_tai_de"`
 	SBD        string  `json:"sbd"`
 	HoTen      string  `json:"ho_ten"`
 	NgaySinh   string  `json:"ngay_sinh"`
@@ -1011,10 +1022,10 @@ type PhongThi struct {
 }
 
 type TongHop struct {
-	Phong              []*PhongThi
-	SoEm               int
-	DaVao, DaNop       int
-	BaiMuon, XinDoiMay int
+	Phong                 []*PhongThi
+	SoEm                  int
+	DaVao, DaNop, DaTaiDe int
+	BaiMuon, XinDoiMay    int
 }
 
 func (c *Ca) TongHop() (t TongHop) {
@@ -1033,6 +1044,9 @@ func (c *Ca) TongHop() (t TongHop) {
 		x := c.tinhTrang(b, tt, luc)
 		if b.phienSo > 0 {
 			t.DaVao++
+			if b.daTaiDe && x != "mat_ket_noi" {
+				t.DaTaiDe++
+			}
 		}
 		if len(b.muon) > 0 {
 			t.BaiMuon++
@@ -1061,8 +1075,26 @@ func (c *Ca) SoEmThieuLop() (n int) {
 	return
 }
 
+// Cùng cách đọc cho xuất kết quả và giám sát. Người gọi đang giữ b.mu.
+func (c *Ca) dongGiamThi(b *bai, tt string, luc int64) DongGiamThi {
+	c.mu.RLock()
+	d := DongGiamThi{SBD: b.ts.SBD, CoAnh: b.coAnh, DaTaiDe: b.daTaiDe, HoTen: b.ts.HoTen, NgaySinh: b.ts.NgaySinh, Lop: b.ts.Lop, Phong: b.ts.Phong, MaDe: b.ts.MaDe, SoLuu: len(b.traLoi), RoiManHinh: b.roiManHinh,
+		CongGio: b.congGio, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem}
+
+	if b.xinMay != "" && luc-b.xinLuc < 20_000 {
+		d.XinDoiMay = b.xinIP
+	}
+	if b.choDen > luc {
+		d.ChoPhepDen = b.choDen
+	}
+	d.TrangThai = c.tinhTrang(b, tt, luc)
+	c.mu.RUnlock()
+	return d
+}
+
 func (c *Ca) DanhSach(phong string) []DongGiamThi {
 	luc := c.gio()
+	tt, _ := c.TrangThai()
 	r := []DongGiamThi{}
 	for _, s := range c.thuTu {
 		b := c.bai[s]
@@ -1070,20 +1102,8 @@ func (c *Ca) DanhSach(phong string) []DongGiamThi {
 			continue
 		}
 		b.mu.Lock()
-		c.mu.RLock()
-		d := DongGiamThi{SBD: s, HoTen: b.ts.HoTen, NgaySinh: b.ts.NgaySinh, Lop: b.ts.Lop, Phong: b.ts.Phong, MaDe: b.ts.MaDe, SoLuu: len(b.traLoi), RoiManHinh: b.roiManHinh,
-			CongGio: b.congGio, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem}
-		tt := c.trangThai
-		c.mu.RUnlock()
-		if b.xinMay != "" && luc-b.xinLuc < 20_000 {
-			d.XinDoiMay = b.xinIP
-		}
-		if b.choDen > luc {
-			d.ChoPhepDen = b.choDen
-		}
-		d.TrangThai = c.tinhTrang(b, tt, luc)
+		r = append(r, c.dongGiamThi(b, tt, luc))
 		b.mu.Unlock()
-		r = append(r, d)
 	}
 	return r
 }

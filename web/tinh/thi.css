@@ -99,3 +99,41 @@ input:focus-visible + .tron { outline: 3px solid #7fb0ea; outline-offset: 2px; }
   .cau .dau-cau { flex-direction: column; gap: 8px; }
   .danh-dau { align-self: flex-end; }
 }
+
+/* Bảng làm bài và phiếu trả lời */
+:root { --ban:#edf4f1; --chi:#153434; --muc:#0a6c61; --muc-nhat:#e0f3eb; --muc-ke:#afd7ca; --but:#057060; --but-dam:#084f46; --ke:#d4e3de; }
+#thanh { border:0; box-shadow:0 1px 8px #17383318; }
+#gio { color:#07584f; letter-spacing:-.03em; }
+#gio.gan { color:var(--loi); }
+#nop { border-radius:9px; }
+#de,.phieu,.giua > .to { border-radius:15px; border:1px solid var(--ke); }
+.giua > .to { box-shadow:0 18px 70px #15413b10; }
+.ten-ca h1 { color:var(--but); margin-bottom:5px; }
+.the-em { padding-block:6px; }
+.tom-bai { padding-bottom:20px; border-bottom:1px solid var(--ke); }
+.tom-bai > .hang:first-child { justify-content:space-between; }
+.tom-bai h1 { font-size:21px; overflow-wrap:anywhere; }
+#tong { font-size:14px; font-weight:600; color:var(--but); }
+#tien { width:100%; height:9px; border:none; border-radius:12px; display:block; margin:12px 0 16px; accent-color:var(--but); background:var(--ban); overflow:hidden; }
+#tien::-webkit-progress-bar { background:var(--ban); }
+#tien::-webkit-progress-value { background:var(--but); border-radius:12px; }
+.tom-bai .nut { font-size:13px; border-color:var(--ke); }
+.phieu h3 { color:var(--but); border-radius:6px; }
+.phieu .dong.nhat { background:#f3f8f6; }
+.phieu .dong { min-height:31px; }
+.chon { gap:8px; }
+.chon label { border:1px solid var(--ke); border-radius:10px; padding:10px; }
+.chon label:has(input:checked) { background:var(--muc-nhat); border-color:var(--muc); }
+.chon input:checked + .tron,.y-ds input:checked + .tron,.phieu .to-chi { background:var(--but); border-color:var(--but); }
+#de .cau { padding-block:24px; }
+@media(max-width:560px){
+  .tom-bai .hang { gap:6px; }
+  .tom-bai .nut { padding:5px 8px; font-size:12px; }
+  #thanh .em { overflow-wrap:anywhere; font-size:13px; }
+  #luu { font-size:12px; }
+  #gio { font-size:22px; }
+  .phieu .luoi.cot2 { column-gap:3px; }
+  .phieu .dong { gap:2px; }
+  .phieu i { width:18px; height:18px; }
+  .cau .nd,.chon label { overflow-wrap:anywhere; }
+}

@@ -13,3 +13,19 @@
 .hai-nut { display: grid; gap: 10px; }
 .hoac { display: flex; align-items: center; gap: 14px; color: var(--chi-nhat); }
 .hoac::before, .hoac::after { content: ''; flex: 1; border-top: 1px solid var(--ke); }
+
+/* Thi tại trường */
+:root { --chi:#173536; --chi-nhat:#536a70; --muc:#086f61; --muc-nhat:#e2f4ee; --muc-ke:#b5dcd1; --ban:#f3f7f5; --ke:#d7e4e0; --khung:#0e3938; --khung-nhat:#b8d8d1; --but:#067263; --but-dam:#07544d; --but-nhat:#e4f5ef; --nhac:#ffce79; }
+.to, dialog { border-radius: 14px; }
+.nut, label.o > :is(input,select,textarea) { border-radius: 9px; border-color:#c1d2cd; }
+.nut.chinh { border-color: var(--but); }
+h1,h2 { letter-spacing:-.025em; }
+.giua.thiet-lap { background: #eaf4ef url(san-truong.svg) left bottom / 55vw auto no-repeat fixed; }
+.thiet-lap .vua { width: min(700px,100%); }
+.nhan-dau { font-size:12px; color:var(--but); font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+.vai-tro { display:grid; gap:8px; }
+.vai-tro label { display:flex; gap:12px; padding:13px; border:1px solid var(--ke); border-radius:12px; cursor:pointer; }
+.vai-tro label:has(:checked) { border-color:var(--muc); background:var(--muc-nhat); }
+.vai-tro input { accent-color:var(--but); }
+.vai-tro .mo {font-size:13px; margin-top:3px}
+@media(max-width:540px){ .giua.thiet-lap > .to { padding:18px; min-width:0; } }

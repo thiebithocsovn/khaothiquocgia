@@ -1,12 +1,12 @@
 import { $, h, thay, api, den } from './chung.js';
 const VAI = [
+  ['tat_ca', 'Máy giáo viên tổ chức thi tại trường', 'Soạn đề và nhận bài qua mạng trường. Đề, bài làm và điểm lưu trên máy này bằng SQLite. Không cần thuê cơ sở dữ liệu.'],
   ['nhieu', 'Máy chủ chung cho nhiều trường', 'Mỗi trường một khu riêng, có quản trị và giáo viên của mình. Bạn là quản trị hệ thống: duyệt trường, ra đề chung, theo dõi tất cả.'],
-  ['tat_ca', 'Máy chủ của một trường', 'Giáo viên soạn đề và tổ chức thi ngay trên máy này. Chọn mục này nếu trường tự ra đề, hoặc để dùng thử.'],
   ['chinh', 'Máy chủ của một trường, nhận đề từ trung tâm', 'Đề do trung tâm khảo thí soạn và gửi về dạng gói đã khóa.'],
   ['trung_tam', 'Trung tâm khảo thí', 'Soạn đề, trộn mã đề, gửi gói đề cho các trường và gộp điểm. Không tổ chức thi trên máy này.'],
   ['du_phong', 'Máy dự phòng của trường', 'Luôn giữ bản sao của máy chủ, sẵn sàng thay khi máy chủ hỏng.'],
 ];
-let vai = 'nhieu';
+let vai = 'tat_ca';
 const loi = h('p.bao.loi', { hidden: true, role: 'alert' });
 const rieng = h('div.xep');
 function veRieng() {
@@ -16,15 +16,15 @@ function veRieng() {
 }
 const t = await api('/api/toi').catch(() => ({}));
 if (t.vai) location.replace(den('/giao-vien'));
-thay($('#goc'), h('main.giua', h('div.to.vua', h('form.xep', { onsubmit: async ev => {
+thay($('#goc'), h('main.giua.thiet-lap', h('div.to.vua', h('form.xep', { onsubmit: async ev => {
   ev.preventDefault(); const f = ev.target, n = $('button.chinh', f); loi.hidden = true;
   const v = Object.fromEntries(new FormData(f));
   if (vai !== 'du_phong' && v.mat_khau !== v.lai) { loi.textContent = 'Hai lần gõ mật khẩu chưa giống nhau.'; loi.hidden = false; return; }
   n.disabled = true; n.textContent = vai === 'du_phong' ? 'Đang ghép với máy chính…' : 'Đang thiết lập…';
   try { location.replace(den((await api('/api/thiet-lap', { ...v, vai: vai === 'nhieu' ? 'tat_ca' : vai, nhieu_truong: vai === 'nhieu' })).trang)); }
   catch (e) { loi.textContent = e.message; loi.hidden = false; n.disabled = false; n.textContent = 'Bắt đầu dùng'; }
-} }, h('h1', 'Máy này dùng để làm gì?'),
+} }, h('span.nhan-dau', 'Khảo thí  /  Cài đặt lần đầu'), h('h1', 'Chọn cách tổ chức thi'),
   !t.tai_cho && h('p.bao.canh', 'Chỉ thiết lập được ngay trên máy đang chạy chương trình.'),
-  h('div', { role: 'radiogroup', 'aria-label': 'Vai trò của máy' }, VAI.map(([v, ten, y]) => h('label', { style: 'display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #e3e8ed;cursor:pointer' }, h('input', { type: 'radio', name: 'vai', value: v, checked: v === vai, style: 'width:19px;height:19px;margin-top:2px;flex:none', onchange: () => { const cu = Object.fromEntries(new FormData($('form'))); vai = v; veRieng(); for (const i of rieng.querySelectorAll('input')) i.value = cu[i.name] || ''; } }), h('span', h('b', ten), h('span.mo', { style: 'display:block' }, y))))),
+  h('div.vai-tro', { role: 'radiogroup', 'aria-label': 'Vai trò của máy' }, VAI.map(([v, ten, y]) => h('label', h('input', { type: 'radio', name: 'vai', value: v, checked: v === vai, style: 'width:19px;height:19px;margin-top:2px;flex:none', onchange: () => { const cu = Object.fromEntries(new FormData($('form'))); vai = v; veRieng(); for (const i of rieng.querySelectorAll('input')) i.value = cu[i.name] || ''; } }), h('span', h('b', ten), h('span.mo', { style: 'display:block' }, y))))),
   rieng, loi, h('button.nut.chinh', { style: 'width:100%' }, 'Bắt đầu dùng')))));
 veRieng();

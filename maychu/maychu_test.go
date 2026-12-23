@@ -479,6 +479,10 @@ func TestQuyenTruyCap(t *testing.T) {
 	if bytes.Contains(raw, []byte(`"phong":"P02"`)) {
 		t.Error("người coi P01 xem được phòng P02")
 	}
+	trang, raw := ho.ok("GET", "/api/gt/"+id+"/phong?phong=P02&trang=1&tim=000025", nil, "")
+	if trang["phong"] != "P01" || trang["khop"] != float64(0) || bytes.Contains(raw, []byte("P02")) {
+		t.Fatal("lọc sai phạm vi giám thị", trang)
+	}
 	lenh := "/api/gt/" + id + "/lenh"
 	if ma, _, _ := ho.goi("POST", lenh, map[string]any{"lenh": "cong_gio", "sbd": []string{"000025"}, "phut": 5}, ""); ma != 403 {
 		t.Error("người coi P01 cộng giờ được cho phòng P02", ma)

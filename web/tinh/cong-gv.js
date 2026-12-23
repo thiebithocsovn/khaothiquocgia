@@ -4,7 +4,7 @@ import { cong } from './cong.js';
 export function congGv(than, huongDan, dangNhap, dangKy, dangMoKy, trenGitHub = false) {
   return cong({
     than, huongDan, dangNhap, dangKy, dangMoKy, trenGitHub, docTen: !trenGitHub,
-    tieuDe: dangMoKy ? 'Đăng ký tài khoản' : 'Chào mừng trở lại',
-    moTa: dangMoKy ? 'Dành cho giáo viên và nhà trường' : 'Không gian dành cho giáo viên và quản trị viên',
+    tieuDe: dangMoKy ? 'Đăng ký tài khoản' : trenGitHub ? 'Tổ chức thi' : 'Đăng nhập giáo viên',
+    moTa: dangMoKy ? 'Dành cho giáo viên và nhà trường' : trenGitHub ? 'Dùng máy giáo viên làm máy chủ kỳ thi' : 'Dùng tài khoản do nhà trường cấp hoặc duyệt',
   });
 }

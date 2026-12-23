@@ -22,12 +22,22 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/maychu"
 )
 
-var phienBan = "3.4.0"
+var phienBan = "3.5.0"
 
 const bienCon = "KHAOTHI_CON"
 
 func main() {
 	may.ChuanBiManHinh("Khảo thí")
+	if len(os.Args) > 1 && os.Args[1] == "thu-tai" {
+		fs := flag.NewFlagSet("thu-tai", flag.ExitOnError)
+		so := fs.Int("so", 3000, "số học sinh giả lập trong một ca")
+		fs.Parse(os.Args[2:])
+		if err := maychu.ThuTai(*so, func(s string, a ...any) { fmt.Printf(s+"\n", a...) }); err != nil {
+			fmt.Fprintln(os.Stderr, "Thử tải chưa đạt.", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "gia-lap" {
 		if err := gialap.Chay(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "\n"+err.Error())

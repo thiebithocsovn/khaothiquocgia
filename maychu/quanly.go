@@ -17,6 +17,10 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 		ch := m.CauHinh()
 		k := map[string]any{"dang_nhap": ok, "vai": ch.Vai, "tai_cho": taiCho(r), "ma_hoa": r.TLS != nil || taiCho(r), "nhieu_truong": ch.NhieuTruong, "ten_he_thong": ch.TrangChu.TenTruong}
 		if ok {
+			// Đường dẫn tuyệt đối chỉ hiện cho quản trị trên chính máy tổ chức.
+			if n.QuanTri() && taiCho(r) {
+				k["thu_muc"] = m.thuMuc
+			}
 			k["quan_tri"], k["ten"], k["id"], k["ten_dang_nhap"], k["vai_tro"] = n.QuanTri(), n.Ten, n.ID, n.TaiKhoan.DangNhap, n.Vai
 			k["truong"], k["ten_truong"], k["phai_xin"], k["cho"] = n.TaiKhoan.Truong, n.TH.Ten, n.phaiXin(), ch.viecCho(n)
 		}
