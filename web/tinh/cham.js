@@ -1,5 +1,5 @@
 // Chấm tự luận và thực hành theo từng câu, phiếu nộp bài, và khung bật trạm in.
-import { h, thay, api, diem, congThuc, gioGiay, WEB } from './chung.js';
+import { h, thay, api, diem, congThuc, gioGiay } from './chung.js';
 
 const co = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB';
 
@@ -70,6 +70,6 @@ export const linkPhieu = (id, x) => x.nop_luc > 0 && h('a', { href: `/phieu-nop?
 export function dungTramIn(id, tuIn) {
   return h('section.to.xep', h('h2', 'Trạm in phiếu nộp bài'),
     h('p', tuIn ? 'Mở trạm in trên máy nối máy in và để cửa sổ đó mở suốt ca thi. Em nào nộp bài thì phiếu của em được in ngay, lần lượt từng phiếu.' : 'Tự động in đang tắt. Bật ở bước Soạn đề, khung Phiếu xác nhận nộp bài. Vẫn in tay được ở bước Kết quả.'),
-    tuIn && h('div.hang', h('a.nut.gon.chinh', { href: `/phieu-nop?ca=${id}&tram=1`, target: '_blank' }, 'Mở trạm in'), !WEB && h('a.nut.gon', { href: `/api/ca/${id}/tram-in.cmd` }, 'Tải lệnh in thẳng')),
-    tuIn && !WEB && h('p.mo.nho', '“Mở trạm in” sẽ hỏi xác nhận từng phiếu. Muốn in thẳng không hỏi thì tải Tram-in.cmd, bấm đúp để chạy và đăng nhập một lần trong cửa sổ vừa mở.'));
+    tuIn && h('div.hang', h('a.nut.gon.chinh', { href: `/phieu-nop?ca=${id}&tram=1`, target: '_blank' }, 'Mở trạm in'), h('a.nut.gon', { href: `/api/ca/${id}/tram-in.cmd` }, 'Tải lệnh in thẳng')),
+    tuIn && h('p.mo.nho', '“Mở trạm in” sẽ hỏi xác nhận từng phiếu. Muốn in thẳng không hỏi thì tải Tram-in.cmd, bấm đúp để chạy và đăng nhập một lần trong cửa sổ vừa mở.'));
 }

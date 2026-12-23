@@ -1,6 +1,6 @@
 // Trang máy chủ: trang đầu tiên hiện ra khi mở KhaoThi.exe. Địa chỉ cho học sinh luôn nằm trên cùng; lần đầu thì ngay
 // bên dưới là chỗ tạo tài khoản quản trị.
-import { $, h, thay, api, den, chep, lam, gioPhut } from './chung.js';
+import { $, h, thay, api, chep, lam, gioPhut } from './chung.js';
 const VAI = [
   ['nhieu', 'Máy chủ chung cho nhiều trường', 'Mỗi trường một khu riêng, có quản trị và giáo viên của mình. Bạn là quản trị hệ thống: duyệt trường, ra đề chung, theo dõi tất cả.'],
   ['tat_ca', 'Máy chủ của một trường', 'Giáo viên soạn đề và tổ chức thi ngay trên máy này. Chọn mục này nếu trường tự ra đề, hoặc để dùng thử.'],
@@ -53,7 +53,7 @@ function bieuMau() {
     const v = Object.fromEntries(new FormData(f));
     if (vai !== 'du_phong' && v.mat_khau !== v.lai) { loi.textContent = 'Hai lần gõ mật khẩu chưa giống nhau.'; loi.hidden = false; return; }
     n.disabled = true; n.textContent = 'Đang thiết lập…';
-    try { location.replace(den((await api('/api/thiet-lap', { ...v, vai: vai === 'nhieu' ? 'tat_ca' : vai, nhieu_truong: vai === 'nhieu' })).trang)); }
+    try { location.replace((await api('/api/thiet-lap', { ...v, vai: vai === 'nhieu' ? 'tat_ca' : vai, nhieu_truong: vai === 'nhieu' })).trang); }
     catch (e) { loi.textContent = e.message; loi.hidden = false; n.disabled = false; n.textContent = nut(); }
   } }, h('h2', 'Tạo tài khoản quản trị'), h('p.mo', 'Chỉ làm một lần. Tài khoản này dùng để duyệt giáo viên và tổ chức thi.'), rieng,
     h('details', h('summary', 'Kiểu máy: ', dangChon), h('div', { role: 'radiogroup', 'aria-label': 'Vai trò của máy' }, VAI.map(([v, ten, y]) => h('label.kieu-may', h('input', { type: 'radio', name: 'vai', value: v, checked: v === vai, onchange: () => chon(v) }), h('span', h('b', ten), h('span.mo', y)))))),
@@ -70,7 +70,7 @@ const layMay = () => api('/api/may-chu-nay');
 const goc = $('#goc');
 try {
   const d = await layMay();
-  if (d.vai && location.pathname === '/thiet-lap') location.replace(den('/giao-vien'));
+  if (d.vai && location.pathname === '/thiet-lap') location.replace('/giao-vien');
   else {
     veDiaChi(d);
     thay(goc, h('main.trang-may-chu', the, d.vai ? daXong(d) : bieuMau()));

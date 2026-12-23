@@ -1,10 +1,6 @@
 // Tiện ích dùng chung cho mọi trang.
 export const $ = (s, g = document) => g.querySelector(s);
 
-// Bản chạy trong trình duyệt (trang/phan-mem) đặt sẵn KT để đổi đường dẫn và đọc ảnh không qua mạng.
-// Bản cài ở trường không có KT, mọi thứ đi thẳng tới máy chủ.
-export const WEB = globalThis.KT || null;
-export const den = d => WEB ? WEB.duong(d) : d;
 // Trang học sinh trên GitHub nằm khác nơi với máy chủ, nên phải ghi rõ địa chỉ máy chủ. Bình thường để trống.
 export let MAY_CHU = '';
 export function datMayChu(url) { MAY_CHU = url; }
@@ -19,8 +15,6 @@ export function h(the, tt, ...con) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'html') e.innerHTML = v; // chỉ dùng cho nội dung câu hỏi đã làm sạch
-    else if (WEB && k === 'href') e.setAttribute(k, den(v));
-    else if (WEB && k === 'src' && v.startsWith('/')) WEB.anh(e, v);
     else if (k === 'value' || k === 'checked' || k === 'disabled') e[k] = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
@@ -44,7 +38,7 @@ export async function api(duong, than, pt) {
 }
 
 // Tên trường, thông báo và dòng hỗ trợ do quản trị đặt. Nhớ lần đọc trước, để máy chủ chưa kịp trả lời thì trang vẫn hiện đúng tên.
-const KHO_TRUONG = 'ktqg.' + (WEB?.kho || '') + 'truong';
+const KHO_TRUONG = 'ktqg.truong';
 export function truongDaNho() { try { return JSON.parse(localStorage.getItem(KHO_TRUONG)) || {}; } catch { return {}; } }
 export async function docTruong() {
   try { const t = await api('/api/trang-chu'); try { localStorage.setItem(KHO_TRUONG, JSON.stringify(t)); } catch { /* đầy */ } return t; } catch { return truongDaNho(); }
@@ -123,9 +117,7 @@ export function khongMatKhi(ham, ms) { // lặp lại, không chồng nhau, dừ
   return () => { chay = false; };
 }
 
-export async function chonFile(duoi, nhieu) {
-  const san = await WEB?.fileSan(duoi); // file vừa tải ở “máy” khác trên cùng trang web
-  if (san) return san;
+export function chonFile(duoi, nhieu) {
   return new Promise(r => {
     const i = h('input', { type: 'file', accept: duoi, multiple: nhieu, onchange: () => r([...i.files]) });
     i.click();

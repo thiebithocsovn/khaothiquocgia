@@ -1,5 +1,5 @@
 // Phần của quản trị: tài khoản giáo viên và máy chủ.
-import { h, thay, api, mach, lam, hop, gioGiay, ngay, chep, WEB } from './chung.js';
+import { h, thay, api, mach, lam, hop, gioGiay, ngay, chep } from './chung.js';
 import { VAI } from './he-thong.js';
 
 export function doiMatKhau() {
@@ -69,7 +69,6 @@ export async function veMayChu(khung, lap) {
   }
   const o1 = (bat, chu, y, viec) => h('label', { style: 'display:flex;gap:10px' }, h('input', { type: 'checkbox', checked: bat, style: 'width:18px;height:18px;flex:none;margin-top:2px', onchange: ev => { const b = ev.target.checked; lam(ev.target, () => viec(b)); } }), h('span', chu, h('span.mo.nho', { style: 'display:block' }, y)));
   function veDiaChi() {
-    if (WEB) return h('section.to.xep', h('h2', 'Bản chạy trên web'), h('p', 'Máy chủ, giáo viên và học sinh đều nằm trong trình duyệt này. Chuyển máy bằng các thẻ ở đầu trang.'), h('p.bao.canh', 'Máy tính khác không vào chung được. Thi thật thì một máy của trường phải chạy KhaoThi.exe.'));
     if (d.vai === 'trung_tam') return null;
     return h('section.to.xep', h('h2', 'Địa chỉ trong trường'), d.dia_chi.length ? h('div', h('div.dia-chi', d.dia_chi[0].replace(/^http:\/\//, '')), d.dia_chi.slice(1).map(x => h('div.mo', 'hoặc ', x.replace(/^http:\/\//, '')))) : h('p.bao.loi', 'Máy này chưa nối mạng nội bộ, nên máy khác chưa vào được.'),
       h('p.nho', d.chi_https ? 'Mỗi máy học sinh phải cài chứng chỉ một lần: mở ' : 'Chép biểu tượng Cong-hoc-sinh.url cạnh KhaoThi.exe sang các máy học sinh một lần. Cập nhật lại nếu máy chủ đổi địa chỉ.', d.chi_https && [h('b', d.dia_chi_cai || ''), ' rồi làm theo hướng dẫn, hoặc chép ', h('a', { href: '/cai-dat/cai-may-thi.bat' }, 'file cài đặt'), ' vào USB.']),
@@ -78,7 +77,7 @@ export async function veMayChu(khung, lap) {
       d.vai !== 'du_phong' && [o1(d.chi_https, 'Bắt máy học sinh cài chứng chỉ', 'Bài làm đi trong mạng nội bộ được mã hóa. Chỉ cần khi lo có người nghe lén mạng của trường.', b => lenh('chi_https', 'Đã lưu', { bat: b })), o1(d.cho_http, 'Cho giáo viên vào bằng http', 'Để thử nhanh trên máy khác. Tắt khi thi thật.', b => lenh('cho_http', 'Đã lưu', { bat: b }))]);
   }
   function veInternet() { // các trường ở xa và link GitHub
-    if (WEB || d.vai === 'trung_tam') return null;
+    if (d.vai === 'trung_tam') return null;
     const n = d.internet, g = n.git_hub, t = n.tam;
     const datTen = san => hop({ ten: 'Địa chỉ Internet của máy chủ', nut: 'Lưu', noiDung: [h('label.o', 'Tên miền', h('input', { name: 'dia_chi', value: san ?? n.ten, autocapitalize: 'none', spellcheck: 'false', autocomplete: 'off', placeholder: 'thi.truongcuatoi.edu.vn' }), h('small', 'Tên miền của đường hầm (Tailscale Funnel hoặc Cloudflare Tunnel) đang trỏ về máy này. Để trống là bỏ.'))], luu: async f => { await lenh('dia_chi_ngoai', 'Đã lưu', { dia_chi: f.dia_chi.value }); } });
     return h('section.to.xep', h('h2', 'Vào thi qua Internet bằng link GitHub'),
@@ -99,7 +98,7 @@ export async function veMayChu(khung, lap) {
     return h('section.to.xep', h('h2', 'Nhiều trường dùng chung'), o1(d.nhieu_truong, 'Cho nhiều trường đăng ký', 'Mỗi trường một khu riêng, có quản trị và giáo viên của mình. Bạn duyệt từng trường.', async b => { await lenh('nhieu_truong', 'Đã lưu', { bat: b }); location.reload(); }));
   }
   function veMayDuPhong() {
-    if (WEB || d.vai === 'trung_tam') return null;
+    if (d.vai === 'trung_tam') return null;
     const b = d.du_phong;
     const ghep = async ev => { const k = await lam(ev.target, () => lenh('tao_ma_ghep')); if (k) hop({ ten: 'Ghép máy dự phòng', nut: null, huy: 'Đóng', noiDung: [h('p', 'Trên máy dự phòng, mở chương trình, chọn “Máy dự phòng của trường” rồi nhập:'), h('div.the-ma', h('span.mo', 'Địa chỉ máy chính'), h('b', { style: 'letter-spacing:0' }, (d.dia_chi[0] || '').replace(/^https?:\/\//, '') || 'chưa có mạng')), h('div.the-ma', h('span.mo', 'Mã ghép'), h('b', k.ma)), h('p.mo', `Mã dùng một lần, hết hạn sau ${k.phut} phút.`)] }); };
     return h('section.to.xep', h('h2', 'Máy dự phòng'), !b ? [h('p.bao.canh', 'Chưa có máy dự phòng. Nếu máy chủ hỏng giữa giờ, bài chỉ còn trên máy học sinh.'), h('div', h('button.nut', { onclick: ghep }, 'Tạo mã ghép'))]

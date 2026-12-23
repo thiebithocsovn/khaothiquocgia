@@ -1,3 +1,32 @@
+/* Màu lấy từ tờ giấy thi: nền giấy, mực xanh, và bút chì cho ô đã tô. */
+:root {
+  --nen: #eef1f4; --giay: #fff; --muc: #1b2a3d; --mo: #56657a; --ke: #c9d2dc;
+  --xanh: #1d4f91; --xanh-dam: #163c70; --xanh-nhat: #e6eef8;
+  --chi: #2f3640; --do: #a3261d; --do-nhat: #fbeceb; --luc: #1f6b43;
+  --chu-de: Cambria, "Times New Roman", "Noto Serif", serif;
+  font: 16px/1.5 "Segoe UI", system-ui, "Noto Sans", sans-serif;
+  color: var(--muc); background: var(--nen); accent-color: var(--xanh);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 1.25rem; text-wrap: balance; }
+h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
+p { margin: 0 0 1rem; }
+:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+/* Phiếu trả lời minh họa */
+.phieu { position: sticky; top: 5.25rem; max-height: calc(100vh - 6.5rem); overflow: auto; background: var(--giay); border: 1px solid var(--ke); border-radius: 8px; padding: 1rem; }
+.phieu h2 { font-size: 1rem; display: flex; justify-content: space-between; }
+.phieu h2 span { font-weight: 400; color: var(--mo); font-variant-numeric: tabular-nums; }
+.phieu ol { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 1rem; }
+.phieu li { break-inside: avoid; }
+.phieu a { display: flex; align-items: center; gap: 3px; min-height: 30px; color: inherit; text-decoration: none; border-radius: 4px; }
+.phieu a:hover { background: var(--xanh-nhat); }
+.phieu a > b { width: 1.9rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.phieu i { flex: none; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; border: 1px solid #93a0af; border-radius: 50%; font: 600 .68rem/1 "Segoe UI", system-ui, sans-serif; color: var(--mo); }
+.phieu i.to { background: var(--chi); border-color: var(--chi); color: #fff; }
+.phieu em { flex: 1; min-width: 0; height: 1.3rem; border-bottom: 1px solid #93a0af; font: 600 .85rem/1.3rem "Segoe UI", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .luu-y { margin: 0; padding: .6rem 1.5rem; background: #fff4d6; color: #5c4300; text-align: center; font-size: .95rem; }
 .gt { max-width: 66rem; margin: 0 auto; padding: 4rem 1.5rem; display: grid; gap: 4rem; }
 .gt h2 { font-size: 1.5rem; margin-bottom: 1rem; }
@@ -22,8 +51,6 @@
 .su-co div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--ke); }
 .su-co dt { font-weight: 600; }
 .su-co dd { margin: 0; }
-.thu { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; justify-content: center; }
-.thu button { min-height: 36px; padding: 0 1rem; }
 @media (max-width: 52rem) {
   .gt { padding: 2.5rem 1rem; gap: 3rem; }
   .mo-dau { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }

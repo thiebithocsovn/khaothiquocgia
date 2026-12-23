@@ -1,4 +1,4 @@
-import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, khongMatKhi, den } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, khongMatKhi } from './chung.js';
 
 const goc = $('#goc');
 const TEN = { chua_vao: 'Chưa vào', san_sang: 'Đã vào phòng', dang_lam: 'Đang làm', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình', da_nop: 'Đã nộp', vang: 'Vắng' };
@@ -19,7 +19,7 @@ function timEm(ev) {
   hen = setTimeout(() => doiTrang(1), 280);
 }
 
-const vao = () => location.replace(den('/giao-vien'));
+const vao = () => location.replace('/giao-vien');
 
 async function tai() {
   const lan = ++luot;

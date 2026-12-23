@@ -1,6 +1,6 @@
 // GitHub Pages chỉ phục vụ giao diện. Máy chủ đến từ link, cấu hình chung hoặc lần thi gần nhất.
-import { h, thay, datMayChu } from '../phan-mem/tinh/chung.js';
-import { cong, congThi, thongTinThi } from '../phan-mem/tinh/cong.js';
+import { h, thay, datMayChu } from '../tinh/chung.js';
+import { cong, congThi, thongTinThi } from '../tinh/cong.js';
 
 const goc = document.getElementById('goc'), q = new URLSearchParams(location.search);
 const KHO = 'ktqg.may_chu', TRONG_TRUONG = /^(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}(:\d{2,5})?$/;
@@ -27,7 +27,7 @@ function moThi(m, sbd) {
     try { localStorage.removeItem(KHO); } catch { /* không sao */ }
     location.reload();
   };
-  import('../phan-mem/tinh/thi.js');
+  import('../tinh/thi.js');
 }
 
 function ketNoi(m, ca, sbd = '') {
@@ -51,7 +51,6 @@ function chuaNoi(loi) {
   const bao = h('p.bao.loi', { role: 'alert', hidden: !loi }, loi);
   const dia = h('details.chon-may', { open: true }, h('summary', 'Kết nối máy chủ của trường'), h('label.o', 'Địa chỉ máy chủ', o, h('small', 'Hỏi thầy cô, hoặc mở link thầy cô gửi để bỏ qua bước này.')));
   hien('Trang này chưa nối với máy chủ của trường nên chưa tra được họ tên. Nhập địa chỉ máy chủ ở dưới rồi bấm “Kết nối”.');
-  phieu.append(h('p', { style: 'margin-top:6px' }, 'Muốn xem thử? ', h('a', { href: '../phan-mem/hoc-sinh.html' }, 'Mở bản dùng thử')));
   const gui = ev => {
     ev.preventDefault();
     const m = gon(o.value);

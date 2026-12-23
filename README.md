@@ -49,7 +49,7 @@ Cần làm một lần:
 2. Ghi địa chỉ đó vào `trang/may-chu.json` trong kho GitHub.
 3. Đăng trang GitHub cùng bản với máy chủ. Trang học sinh cũ không hiện được câu ghép nối, tự luận, thực hành, nên máy chủ từ chối trang cũ ở những ca có các câu này.
 
-Máy của trường phải bật và chương trình phải mở thì trang GitHub mới có dữ liệu. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường. Bản dùng thử trên GitHub vẫn giữ dữ liệu riêng trong trình duyệt.
+Máy của trường phải bật và chương trình phải mở thì trang GitHub mới có dữ liệu. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường.
 
 ## Chuẩn bị cho ca đông
 
@@ -83,11 +83,9 @@ Mỗi trường là một khu riêng: trường này không thấy giáo viên, 
 
 ## Trang chủ
 
-[Trang GitHub](https://thiebithocsovn.github.io/khaothiquocgia/) cung cấp bản Windows và bản dùng thử. Đăng nhập giáo viên trên trang mở cùng **KhaoThi.exe**. Mật khẩu được nhập trực tiếp trên máy chủ của trường. Nếu trường có tên miền HTTPS cố định, quản trị có thể cấu hình một lần trong mục **Máy chủ** và tệp **trang/may-chu.json** để cổng GitHub kết nối với trường. Giữ máy chủ hoạt động suốt ca thi.
+[Trang GitHub](https://thiebithocsovn.github.io/khaothiquocgia/) có bản Windows để tải và hai lối vào cho giáo viên, học sinh. Đăng nhập giáo viên trên trang mở cùng **KhaoThi.exe**. Mật khẩu được nhập trực tiếp trên máy chủ của trường. Nếu trường có tên miền HTTPS cố định, quản trị có thể cấu hình một lần trong mục **Máy chủ** và tệp **trang/may-chu.json** để cổng GitHub kết nối với trường. Giữ máy chủ hoạt động suốt ca thi.
 
 **Bảo vệ thông tin học sinh.** Người biết cả mã kỳ thi lẫn số báo danh trong ca đang mở có thể thấy họ tên, lớp và xin vào phòng. Thiếu mã kỳ thi thì máy chủ không trả lời gì về học sinh. Nếu mở cổng ra Internet hoặc thi quan trọng, hãy bật mã riêng và dùng HTTPS. Cổng học sinh không trả danh sách toàn lớp, và chặn khi có máy gõ thử mã liên tục.
-
-**Bản dùng thử** chạy ngay trong trình duyệt, cũng tách hai trang: `phan-mem/giao-vien.html` và `phan-mem/hoc-sinh.html`. Mở ở hai thẻ của cùng một trình duyệt thì hai bên nối vào một ca thi. Có sẵn hai trường mẫu và tài khoản cho cả ba cấp. Bản này để tập dùng: máy khác không vào chung được, dữ liệu chỉ nằm trong trình duyệt đó.
 
 ## Cài máy chủ
 
@@ -239,7 +237,6 @@ Cần Go 1.27.5 trở lên.
 | `maychu` | Máy chủ web: trường và phân quyền, ca thi, tổng hợp, đường Internet, máy dự phòng |
 | `web` | Giao diện. Khung đăng nhập chung ở `cong`. Học sinh làm bài ở `thi`, giáo viên làm việc ở `giao-vien` |
 | `trang` | Trang chủ và hai lối vào `hoc-sinh` và `giao-vien`. Địa chỉ máy chủ ở `may-chu.json` |
-| `banweb`, `trang/phan-mem` | Bản dùng thử chạy trong trình duyệt |
 | `gialap` | Thí sinh giả lập |
 
 Trang học sinh trên GitHub luôn là bản mới nhất, còn máy chủ của các trường có thể chạy bản cũ hơn: các đường dẫn `/api/ts/*` và `/api/trang-chu` phải giữ tương thích. Máy chính và máy dự phòng phải cùng phiên bản.
