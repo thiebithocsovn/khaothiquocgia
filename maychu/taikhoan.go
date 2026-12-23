@@ -148,6 +148,21 @@ func taoChanDo() *chanDo { return &chanDo{m: map[string][]time.Time{}} }
 func (c *chanDo) duoc(k string, toiDa int) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.conLuot(k, toiDa)
+}
+
+// Tra họ tên phải giới hạn cả lượt đúng. Kiểm tra và ghi trong cùng khóa.
+func (c *chanDo) nhanLuot(k string, toiDa int) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.conLuot(k, toiDa) {
+		return false
+	}
+	c.m[k] = append(c.m[k], time.Now())
+	return true
+}
+
+func (c *chanDo) conLuot(k string, toiDa int) bool {
 	var con []time.Time
 	for _, t := range c.m[k] {
 		if time.Since(t) < time.Minute {

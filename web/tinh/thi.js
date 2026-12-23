@@ -168,67 +168,90 @@ function boPhien() { clearTimeout(hen); nho.ghi('bai', null); nho.ghi('danh_dau'
 
 function khung(...con) { document.body.classList.remove('lam'); boChe(); return thay(goc, h('main.giua', h('div.to.xep', con))); }
 
-const TEN_TT = { ket_thuc: 'Ca thi này đã kết thúc.', da_cham: 'Ca thi này đã kết thúc.' };
 let maTrenDuong = (new URLSearchParams(location.search).get('ca') || '').replace(/\D/g, '').slice(0, 6);
 
-async function manVao(baoTruoc) {
+function manVao(baoTruoc) {
   man = 'vao';
-  const url = b?.url || GOC;
-  let ca = null, hoiMa = '';
-  const { oSbd, oMa, tenCa, cacO } = thongTinThi(b?.em?.sbd || globalThis.KT_SBD || '', b?.ca?.ma || maTrenDuong);
-  delete globalThis.KT_SBD;
-  // Máy chủ cũ và ca đã mở từ bản trước vẫn có thể cần lớp.
-  const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 20, value: b?.em?.lop || '' });
-  const theLop = h('label.o', { hidden: true }, 'Lớp', oLop, h('small', 'Ca thi này cần xác nhận thêm lớp.'));
-  const oRieng = h('input', { name: 'ma_rieng', autocomplete: 'off', inputmode: 'numeric', maxlength: 20 });
-  const theRieng = h('label.o', { hidden: true }, h('span.bat-buoc', 'Mã riêng'), oRieng, h('small', '6 chữ số in trên phiếu dự thi của em'));
-  const bao = h('p.bao.loi', { hidden: true, role: 'alert' }), mang = h('p.bao.canh', { hidden: true });
-  const nut = h('button.nut.chinh.lon', 'Vào phòng thi');
-  const xemMa = async () => {
-    const so = oMa.value;
-    if (so === hoiMa) return;
-    hoiMa = so; ca = null; tenCa.textContent = ''; tenCa.className = 'ten-ca-thi'; theRieng.hidden = theLop.hidden = true;
-    oRieng.required = oLop.required = false; oRieng.value = ''; nut.disabled = false;
-    if (so.length < 6) return;
-    nut.disabled = true;
-    try {
-      const k = await goi(url, '/api/ts/ca?ma=' + so);
-      if (hoiMa !== so) return;
-      ca = k; tenCa.textContent = `${k.ten}, môn ${k.mon}, ${Math.round(k.thoi_luong / 60)} phút`; tenCa.classList.add('co');
-      nut.disabled = false;
-      theLop.hidden = !!(k.vao_bang_sbd || k.can_ma_rieng); oLop.required = !theLop.hidden;
-      theRieng.hidden = !k.can_ma_rieng; oRieng.required = k.can_ma_rieng;
-      if (TEN_TT[k.trang_thai]) { tenCa.textContent += '. ' + TEN_TT[k.trang_thai]; tenCa.classList.replace('co', 'sai'); nut.disabled = true; }
-    } catch (e) {
-      if (hoiMa !== so) return;
-      nut.disabled = false;
-      if (e.ma) { tenCa.textContent = e.message; tenCa.classList.add('sai'); }
-    }
+  const url = b?.url || GOC, maCu = b?.ca?.ma || maTrenDuong;
+  const { oSbd, theSbd } = thongTinThi(b?.em?.sbd || '');
+  const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', maxlength: 20, value: b?.em?.lop || '' });
+  const theLop = h('label.o', { hidden: true }, 'Lớp', oLop, h('small', 'Ca thi cũ cần xác nhận thêm lớp.'));
+  const oRieng = h('input', { name: 'ma_rieng', type: 'password', autocomplete: 'off', inputmode: 'numeric', maxlength: 6 });
+  const theRieng = h('label.o', { hidden: true }, 'Mã riêng trên phiếu', oRieng);
+  const bao = h('div', { role: 'alert', hidden: true });
+  const ten = h('strong'), mon = h('span'), trangThai = h('small');
+  const theTen = h('div.xac-nhan-em', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' },
+    h('span', 'Họ và tên'), ten, mon, trangThai);
+  const nut = h('button.nut.chinh.lon', { disabled: true }, 'Vào thi');
+  let phieu = null, luot = 0, henTra, dangVao = false;
+  const hien = (chu, k) => {
+    theTen.className = 'xac-nhan-em' + (k ? ' dung' : '');
+    ten.textContent = k?.ho_ten || '';
+    mon.textContent = k ? [k.ten, k.mon && 'Môn ' + k.mon].filter(Boolean).join(' · ') : '';
+    trangThai.textContent = chu;
   };
-  oMa.addEventListener('input', xemMa);
+  const duLieu = () => ({ sbd: oSbd.value.trim(), ...(maCu && { ma_ca: maCu }),
+    ...(!theRieng.hidden && { ma_rieng: oRieng.value.trim() }), ...(!theLop.hidden && { lop: oLop.value.trim() }) });
+  const loi = (chu, thu) => {
+    thay(bao, h('p.bao.loi', chu, thu && [' ', h('button.nut-chu', { type: 'button', onclick: () => datLich(false, 0) }, 'Thử lại')]));
+    bao.hidden = false;
+  };
+  async function tra(so) {
+    if (so !== luot || man !== 'vao' || !mau.isConnected) return;
+    const y = duLieu();
+    hien('Đang tìm trong các ca thi đang mở…');
+    try {
+      const k = await goi(url, '/api/ts/tra-cuu', y);
+      if (so !== luot || man !== 'vao' || !mau.isConnected) return;
+      theRieng.hidden = !k.can_ma_rieng; oRieng.required = !!k.can_ma_rieng;
+      theLop.hidden = !k.can_lop; oLop.required = !!k.can_lop;
+      if (!k.ho_ten || !k.ca) {
+        hien(k.can_ma_rieng ? 'Nhập mã riêng để xem họ tên.' : 'Nhập lớp để xem họ tên.');
+        return;
+      }
+      phieu = { ...y, ca: k.ca, ho_ten: k.ho_ten };
+      hien('Nếu đúng thông tin của em, bấm “Vào thi”.', k);
+      nut.disabled = false;
+    } catch (e) {
+      if (so !== luot || man !== 'vao' || !mau.isConnected) return;
+      hien('Chưa xác nhận được họ tên.');
+      loi(e.ma ? e.message : 'Chưa kết nối được với trường. Em kiểm tra mạng rồi thử lại.', e.ma !== 429);
+    }
+  }
+  function datLich(doiSbd, sau = 460) {
+    if (dangVao) return;
+    const so = ++luot;
+    clearTimeout(henTra); phieu = null; nut.disabled = true; bao.hidden = true;
+    if (doiSbd) {
+      oRieng.value = oLop.value = '';
+      theRieng.hidden = theLop.hidden = true; oRieng.required = oLop.required = false;
+    }
+    if (!oSbd.value.trim()) return hien('Họ tên sẽ tự hiện khi em nhập số báo danh.');
+    if (!theRieng.hidden && oRieng.value.trim().length !== 6) return hien('Nhập đủ 6 chữ số trên phiếu dự thi.');
+    if (!theLop.hidden && !oLop.value.trim()) return hien('Nhập lớp để xem họ tên.');
+    hien('Đang kiểm tra số báo danh…');
+    henTra = setTimeout(() => tra(so), sau);
+  }
+  for (const o of [oSbd, oLop, oRieng]) o.addEventListener('input', () => datLich(o === oSbd));
   const viec = async ev => {
     ev.preventDefault();
-    if (nut.disabled) return;
-    nut.disabled = true; bao.hidden = true;
-    const y = { sbd: oSbd.value.trim(), ma_ca: oMa.value, may };
-    if (!theLop.hidden) y.lop = oLop.value;
-    if (!theRieng.hidden) y.ma_rieng = oRieng.value;
+    if (dangVao || nut.disabled || !phieu) return;
+    if (Object.entries(duLieu()).some(([k, v]) => phieu[k] !== v)) return datLich(true, 0);
+    const y = { ...phieu, may };
+    dangVao = nut.disabled = oSbd.disabled = oLop.disabled = oRieng.disabled = true;
+    bao.hidden = true; nut.textContent = 'Đang vào phòng…';
     try { nhanPhien(url, await goi(url, '/api/ts/dang-nhap', y, 12000)); }
     catch (e) {
       if (e.k.ly_do === 'cho_doi_may') return choDoiMay(url, y);
-      bao.textContent = e.message; bao.hidden = false; nut.disabled = false;
+      dangVao = oSbd.disabled = oLop.disabled = oRieng.disabled = false;
+      nut.textContent = 'Vào thi'; phieu = null;
+      hien('Em kiểm tra lại thông tin trước khi vào thi.'); loi(e.message, e.ma !== 429);
     }
   };
+  const mau = h('form.xep', { onsubmit: viec }, baoTruoc && h('p.bao', baoTruoc), theSbd, theLop, theRieng, theTen, bao, nut);
   document.body.classList.remove('lam'); boChe();
-  thay(goc, congThi(h('form.xep', { onsubmit: viec }, baoTruoc && h('p.bao', baoTruoc), mang,
-    cacO, theLop, theRieng, bao, nut), !!MAY_CHU));
-  xemMa();
-  // Mất mạng hoặc máy chủ chưa bật: báo cho em biết và tự thử lại.
-  while (man === 'vao') {
-    try { await goi(url, '/api/ts/ca'); mang.hidden = true; if (oMa.value.length === 6 && !ca) { hoiMa = ''; xemMa(); } }
-    catch (e) { mang.textContent = e.ma ? e.message + ' Trang sẽ tự cập nhật.' : MAY_CHU ? 'Chưa liên lạc được máy chủ thi. Có thể giáo viên chưa bật máy, hoặc mạng đang chậm. Trang sẽ tự thử lại.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.'; if (!e.ma && globalThis.KT_DOI_MAY) mang.append(' ', h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: globalThis.KT_DOI_MAY }, 'Đổi máy chủ')); mang.hidden = false; }
-    await cho(mang.hidden ? 20000 : 4000);
-  }
+  thay(goc, congThi(mau, !!MAY_CHU));
+  datLich(false, 0);
 }
 
 function nhanPhien(url, k) {

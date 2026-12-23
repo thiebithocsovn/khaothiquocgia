@@ -199,7 +199,7 @@ function viecTiep() {
 function viecGiaoVien() {
   if (ngoai) return { chu: 'Đăng nhập lại ở máy giáo viên để tiếp tục.', o: 'giao-vien' };
   const tt = ca?.ca.trang_thai;
-  if (!ca) return { chu: vo.dangSoan ? 'Soạn xong thì bấm “Mở ca thi” để lấy mã cho học sinh. Muốn xem ngay thì dựng một ca mẫu.' : 'Chưa có ca thi. Dựng sẵn một ca mẫu 30 em, 10 câu Toán để chạy thử, hoặc bấm “Tạo ca thi” ở máy giáo viên để tự soạn.', nut: 'Dựng ca thi mẫu', viec: dungMau };
+  if (!ca) return { chu: vo.dangSoan ? 'Soạn xong thì bấm “Mở ca thi” để học sinh vào bằng số báo danh. Muốn xem ngay thì dựng một ca mẫu.' : 'Chưa có ca thi. Dựng sẵn một ca mẫu 30 em, 10 câu Toán để chạy thử, hoặc bấm “Tạo ca thi” ở máy giáo viên để tự soạn.', nut: 'Dựng ca thi mẫu', viec: dungMau };
   const nop = ca.ca.da_nop, vao = ca.ca.da_vao, lam = chiTiet?.con_dang_lam;
   const oGiaoVien = (chu, xong) => may === 'giao-vien' ? { chu: xong || chu, ...(!khung['giao-vien'].contentWindow?.location.hash.startsWith('#/thi/' + ca.id) && { nut: 'Mở ca thi này', viec: moCa }) } : { chu, o: 'giao-vien', truoc: moCa };
   if (tt === 'cho') return !vao ? { chu: 'Mở web học sinh và cho một em vào phòng thi.', nut: 'Mở web học sinh', viec: moWebHocSinh } : oGiaoVien(`Đã có ${vao} em vào phòng. Bắt đầu tính giờ ở máy giáo viên.`, `Đã có ${vao} em vào phòng. Bấm “Bắt đầu tính giờ”.`);
@@ -215,8 +215,8 @@ function viecHocSinh() {
   if (!ca) return { chu: 'Chưa có ca thi nào đang mở. Dựng sẵn một ca mẫu 10 câu Toán để làm thử.', nut: 'Dựng ca thi mẫu', viec: dungMau };
   if (['cho', 'dang_thi'].includes(tt) && trong('input[name=sbd]')) {
     const e = emCho(may);
-    if (trong('input[name=sbd]').value && (!trong('input[name=lop]') || trong('input[name=lop]').value) && trong('input[name=ma_ca]').value) return { chu: 'Đã điền đủ. Bấm “Vào phòng thi”.' };
-    if (e) return { chu: `Vào thi bằng em ${e.ho_ten}, số báo danh ${e.sbd}, mã kỳ thi ${ca.ca.ma}.`, nut: 'Điền giúp', viec: () => { dien('input[name=sbd]', e.sbd); if (trong('input[name=lop]')) dien('input[name=lop]', e.lop); dien('input[name=ma_ca]', ca.ca.ma); } };
+    if (trong('input[name=sbd]').value) return { chu: 'Kiểm tra họ tên và môn thi rồi bấm “Vào thi”.' };
+    if (e) return { chu: 'Nhập số báo danh ' + e.sbd + ' để thử với tên ' + e.ho_ten + '.', nut: 'Điền giúp', viec: () => dien('input[name=sbd]', e.sbd) };
   }
   if (tt === 'cho') return { chu: 'Đã vào phòng. Đề mở khi giáo viên bấm bắt đầu ở web giáo viên. Làm thử một mình thì bắt đầu luôn.', nut: 'Bắt đầu luôn', viec: () => api('giao-vien', `/api/ca/${ca.id}/lenh`, { lenh: 'mo_de' }).then(xem) };
   if (tt === 'dang_thi' && !trong('#de') && trong('.the-em')) return { chu: 'Đã nộp bài. Giáo viên kết thúc ca thi và chấm ở web giáo viên.' };
@@ -247,8 +247,8 @@ async function dungMau() {
   if (ca?.ca.trang_thai === 'dang_thi') throw new Error('Đang có ca thi diễn ra. Kết thúc ca đó trước.');
   $('#viec span').textContent = 'Đang soạn đề, trộn 4 mã đề và mở ca thi…';
   const k = await api('giao-vien', '/api/tt/mau', { so_em: 30 });
-  const m = await api('giao-vien', `/api/tt/ky/${k.id}/mo-ca`, {});
-  mach(`Đã mở ca thi mẫu, mã ${m.ma}`);
+  await api('giao-vien', `/api/tt/ky/${k.id}/mo-ca`, {});
+  mach('Đã mở ca thi mẫu. Học sinh có thể vào phòng.');
   await xem();
   if (GV) { kenh.postMessage({ t: 'ca-moi' }); sang('giao-vien'); moCa(); } else lamMoiHocSinh();
 }

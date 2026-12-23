@@ -6,40 +6,37 @@ Phần mềm thi trên máy tính cho nhiều trường dùng chung. Một máy 
 
 | Vai | Vào bằng | Làm được |
 |---|---|---|
-| **Học sinh** | Số báo danh và mã kỳ thi do giáo viên cấp | Làm bài và nộp bài |
+| **Học sinh** | Số báo danh trên phiếu dự thi | Làm bài và nộp bài |
 | **Giáo viên** | Tài khoản do trường duyệt | Soạn đề, mở ca thi khi được phép, theo dõi, chấm, tổng hợp điểm ca của mình |
 | **Quản trị trường** | Tài khoản khi đăng ký trường | Duyệt giáo viên, cho phép từng ca thi được mở, xem mọi ca và tổng hợp điểm của trường mình |
 | **Quản trị hệ thống** | Tài khoản tạo khi thiết lập máy chủ | Duyệt và khóa trường, đặt hạn mức, ra đề chung cho nhiều trường, theo dõi tất cả, xem nhật ký |
 
 Mỗi trường là một khu riêng: trường này không thấy giáo viên, đề, bài làm hay điểm của trường kia.
 
+## Vào thi tại trường
+
+1. Quản trị mở **KhaoThi.exe** trên máy tổ chức thi có kết nối mạng trường. Chương trình tạo biểu tượng **Cong-hoc-sinh.url** ngay cạnh tệp chạy. Chép riêng biểu tượng này sang màn hình các máy học sinh một lần. Có thể đổi tên hiển thị thành “Cổng học sinh”. Không chép thư mục dữ liệu hoặc gói quản trị.
+2. Giáo viên đăng nhập. Trên danh sách ca đã trộn đề, đủ danh sách và đã được duyệt nếu cần, bấm **Mở ca thi**.
+3. Học sinh mở **Cổng học sinh** và nhập số báo danh đầy đủ, gồm cả số 0 ở đầu. Khi thấy đúng họ tên và môn, bấm **Vào thi**. Giám thị đối chiếu danh sách phòng. Chỉ lúc bấm nút, học sinh mới được ghi nhận vào phòng.
+4. Khi đã đủ học sinh, giáo viên bấm **Bắt đầu tính giờ**. Đề tự mở sau khi đếm ngược.
+
+**Nếu không thấy họ tên**, kiểm tra máy thi đang cùng mạng với máy tổ chức, ca đã mở và số báo danh đúng với danh sách. Nếu nhiều ca đang mở có chung số báo danh, hệ thống dừng để giám thị kiểm tra. Nên dùng số báo danh khác nhau giữa các ca đồng thời. Với ca cũ có thể cần xác nhận lớp. Nếu giáo viên bật mã riêng thì phải nhập đúng mã trên phiếu mới xem được họ tên.
+
+**Phòng máy** nên giữ cố định địa chỉ nội bộ của máy tổ chức thi. Khi đổi máy, đổi địa chỉ, đổi cổng hoặc bật yêu cầu HTTPS, mở lại chương trình và chép lại biểu tượng mới. Trước kỳ thi, mở thử trên một máy học sinh.
+
 ## Trang chủ
 
-Mở https://thiebithocsovn.github.io/khaothiquocgia/ để đăng nhập hoặc đăng ký giáo viên. Học sinh chọn **Học sinh vào thi**. Liên kết có mã kỳ thi vẫn mở thẳng trang học sinh.
+[Trang GitHub](https://thiebithocsovn.github.io/khaothiquocgia/) cung cấp bản Windows và bản dùng thử. Đăng nhập giáo viên trên trang mở cùng **KhaoThi.exe**. Mật khẩu được nhập trực tiếp trên máy chủ của trường. Nếu trường có tên miền HTTPS cố định, quản trị có thể cấu hình một lần trong mục **Máy chủ** và tệp **trang/may-chu.json** để cổng GitHub kết nối với trường. Giữ máy chủ hoạt động suốt ca thi.
 
-| | Trên GitHub | Trên máy chủ của trường |
-|---|---|---|
-| **Học sinh** | https://thiebithocsovn.github.io/khaothiquocgia/hoc-sinh/ | `192.168.1.10/hoc-sinh` |
-| **Giáo viên** | https://thiebithocsovn.github.io/khaothiquocgia/giao-vien/ | `https://192.168.1.10/giao-vien` |
-
-**Học sinh** nhập số báo danh và mã kỳ thi gồm 6 chữ số (mã ca thi). Các ca đã mở từ phiên bản cũ hoặc máy chủ trước 3.2 có thể yêu cầu thêm lớp. Khi giáo viên bật mã riêng, mỗi em cần nhập thêm mã trên phiếu dự thi. Lớp vẫn có trong danh sách và bảng điểm.
-
-**Web học sinh.** Trang trên GitHub chỉ chứa giao diện. Đề và bài làm đi thẳng giữa trình duyệt của học sinh và máy chủ thi, vì vậy **lúc thi phải có máy chủ đang bật `KhaoThi.exe`**. Trang tìm máy chủ theo một trong hai cách:
-
-- **Link của từng ca thi:** ở trang ca thi, bấm **Chép link** rồi gửi cho học sinh. Link tự mang địa chỉ máy chủ và mã ca, dùng được ngay.
-- **Link chung:** ghi địa chỉ Internet cố định của máy chủ vào file `trang/may-chu.json` của kho này. Khoảng 3 phút sau, học sinh chỉ cần mở link chung và nhập mã ca.
-
-Học sinh ngồi trong trường thì link chuyển các em sang địa chỉ nội bộ của máy chủ, không cần thêm gì. Học sinh ở trường khác hoặc ở nhà thì máy chủ phải có địa chỉ Internet, xem phần dưới.
-
-**Web giáo viên.** Trang trên GitHub là cửa vào: nhập địa chỉ máy chủ, chọn ghi nhớ địa chỉ nếu cần, rồi chuyển sang máy chủ để đăng nhập hoặc đăng ký. Chọn **dùng máy này** khi đã mở KhaoThi.exe trên cùng máy. Mật khẩu chỉ gõ ở máy chủ, không gõ trên trang GitHub. Trang này cũng có nút tải phần mềm máy chủ và bản dùng thử.
+**Bảo vệ thông tin học sinh.** Người biết số báo danh trong ca đang mở có thể thấy họ tên và xin vào phòng. Nếu mở cổng ra Internet hoặc thi quan trọng, hãy bật mã riêng và dùng HTTPS. Chế độ đường hầm tạm không cho tra tên chỉ bằng số báo danh từ bên ngoài. Cổng học sinh không trả danh sách toàn lớp. Mã ca 6 chữ số vẫn dành cho giám thị và hỗ trợ các phiên bản cũ.
 
 **Bản dùng thử** chạy ngay trong trình duyệt, cũng tách hai trang: `phan-mem/giao-vien.html` và `phan-mem/hoc-sinh.html`. Mở ở hai thẻ của cùng một trình duyệt thì hai bên nối vào một ca thi. Có sẵn hai trường mẫu và tài khoản cho cả ba cấp. Bản này để tập dùng: máy khác không vào chung được, dữ liệu chỉ nằm trong trình duyệt đó.
 
 ## Cài máy chủ
 
-1. Tải [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng rồi bấm đúp `KhaoThi.exe`. Windows có thể cảnh báo vì chương trình chưa có chữ ký số: chọn **More info**, rồi **Run anyway**. Khi tường lửa hỏi, cho phép cả mạng riêng lẫn mạng công cộng.
+1. Tải [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng rồi bấm đúp `KhaoThi.exe`. Chỉ dùng bản phát hành của kho này và cho phép ứng dụng trên mạng riêng của trường.
 2. Trình duyệt tự mở trang thiết lập. Chọn **Máy chủ chung cho nhiều trường** (hoặc **Máy chủ của một trường**) và tạo tài khoản quản trị đầu tiên.
-3. Mục **Máy chủ** ghi địa chỉ trong trường, ví dụ `192.168.1.10`. Học sinh gõ địa chỉ đó hoặc mở link là vào thi được.
+3. Đặt biểu tượng **Cong-hoc-sinh.url** lên màn hình các máy phòng thi như hướng dẫn ở trên.
 4. Giáo viên làm việc ở máy khác thì mở `https://192.168.1.10/giao-vien`. Lần đầu trình duyệt cảnh báo vì chứng chỉ do máy chủ tự cấp; chạy file `cai-may-thi.bat` một lần trên máy giáo viên là hết. Vào qua địa chỉ Internet thì không có cảnh báo này.
 
 Giữ cửa sổ đen của chương trình luôn mở. Đóng cửa sổ là tắt máy chủ.
@@ -76,13 +73,13 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 1. Đăng nhập, vào **Ca thi**, bấm **Tạo ca thi**. Muốn xem trước cả quy trình thì bấm **Tạo ca thi thử**.
 2. **Câu hỏi:** tải file Excel mẫu, điền vào rồi nhập lên. Soát lại đề và đáp án.
 3. **Học sinh:** nhập danh sách từ Excel. Cần có số báo danh, họ tên và lớp.
-4. **Trộn đề**, gửi duyệt nếu trường yêu cầu, rồi bấm **Mở ca thi** để lấy mã 6 chữ số. Bấm **Chép link** gửi cho học sinh, hoặc **Chiếu lên màn hình** cho cả lớp thấy địa chỉ và mã.
+4. **Trộn đề**, gửi duyệt nếu trường yêu cầu, rồi bấm **Mở ca thi**. Có thể bấm **Chiếu hướng dẫn** để cả lớp thấy các bước vào phòng.
 5. Khi các em đã vào, bấm **Bắt đầu tính giờ**. Mọi máy đếm ngược 10 giây rồi cùng vào đề.
 6. **Giám sát phòng thi** để xem từng em, cộng giờ, cho đổi máy. Nhờ đồng nghiệp coi một phòng thì đưa mã ca thi và mã phòng; người đó đăng nhập tài khoản của mình rồi vào **Coi thi hộ**.
 7. Hết giờ: **Kết thúc ca thi**, **Chấm bài**, rồi tải bảng điểm Excel.
 8. Trông nhiều ca cùng lúc thì mở **Theo dõi**. Thi xong nhiều môn thì mở **Tổng hợp điểm**, chọn các ca để gộp điểm từng em và trung bình từng lớp vào một bảng.
 
-**Học sinh ngồi nhầm hoặc mượn số báo danh:** những em khác có thể biết số báo danh và mã kỳ thi. Vì vậy khi một em đang ngồi thi, máy khác nhập cùng số báo danh sẽ bị giữ lại chờ giám thị cho phép, và giám thị luôn thấy tên từng em đang ở máy nào. Kỳ thi quan trọng thì bật thêm **Đòi mã riêng của từng em**, in trên phiếu dự thi.
+**Học sinh ngồi nhầm hoặc mượn số báo danh:** những em khác có thể biết số báo danh. Vì vậy khi một em đang ngồi thi, máy khác nhập cùng số báo danh sẽ bị giữ lại chờ giám thị cho phép, và giám thị luôn thấy tên từng em đang ở máy nào. Kỳ thi quan trọng thì bật thêm **Đòi mã riêng của từng em**, in trên phiếu dự thi.
 
 ## Kiến trúc
 

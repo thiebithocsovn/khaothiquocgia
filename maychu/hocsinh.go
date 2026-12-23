@@ -27,6 +27,7 @@ func (m *MayChu) duongHocSinh(x *http.ServeMux) {
 		})
 	}
 	x.Handle("/api/ts/ca", mo(m.tsCa))
+	x.Handle("/api/ts/tra-cuu", http.HandlerFunc(m.congHocSinh))
 	x.Handle("/api/ts/dang-nhap", mo(m.tsDangNhap))
 	x.Handle("/api/ts/de", mo(m.tsDe))
 	x.Handle("/api/ts/nhip", mo(m.tsNhip))
@@ -75,21 +76,41 @@ func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := m.nhanBai(); err != nil {
 		return nil, err
 	}
-	var y struct {
-		SBD     string `json:"sbd"`
-		Lop     string `json:"lop"`
-		MaCa    string `json:"ma_ca"`
-		MaRieng string `json:"ma_rieng"`
-		May     string `json:"may"`
-	}
+	var y yeuCauVao
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
-	ky, c, the, err := m.caCuaEm(r, y.MaCa)
+	var ky string
+	var c *truong.Ca
+	var the TheCa
+	var err error
+	if y.Ca != "" {
+		toiDa := 120
+		if quaInternet(r) {
+			toiDa = 1200
+		}
+		if !m.chanDo.nhanLuot("xacnhan:"+ipKhach(r), toiDa) {
+			return nil, errThuNhieu
+		}
+		// Kiểm tra lại đúng ca và đúng học sinh đã hiện trước khi bấm nút.
+		ky, c, the, err = m.caTheoSBD(r, &y)
+		if err == nil && ky != y.Ca {
+			err = loi(409, "Ca thi đã thay đổi. Em kiểm tra lại số báo danh.")
+		}
+		if err == nil {
+			var ten string
+			ten, err = c.TenTruocKhiVao(y.thongTin(the, ipKhach(r)))
+			if err != nil || ten == "" || ten != y.HoTen {
+				err = loi(409, "Thông tin dự thi đã thay đổi. Em kiểm tra lại số báo danh.")
+			}
+		}
+	} else {
+		ky, c, the, err = m.caCuaEm(r, y.MaCa) // máy đang dùng giao diện cũ
+	}
 	if err != nil {
 		return nil, err
 	}
-	k, err := c.Vao(truong.VaoThi{SBD: y.SBD, Lop: y.Lop, MaRieng: y.MaRieng, May: y.May, IP: ipKhach(r), CanMaRieng: the.CanMaRieng, VaoBangSBD: the.VaoBangSBD})
+	k, err := c.Vao(y.thongTin(the, ipKhach(r)))
 	if err != nil {
 		l := loiHTTP{ma: 400, loi: err.Error(), them: map[string]any{}}
 		switch {

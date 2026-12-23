@@ -151,3 +151,13 @@ tr.ngay td { padding-top: 16px; border-bottom-color: #aab5c1; }
   .dong-td .gio { grid-row: 1; grid-column: 2; }
   .dong-td .nut { grid-column: 1 / -1; }
 }
+
+.hang-ca { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
+.hang-ca + .hang-ca { border-top: 1px solid #e3e8ed; }
+.hang-ca > .dong-ca { flex: 1 1 265px; min-width: 0; border: none; overflow-wrap: anywhere; }
+.hang-ca .mo-nhanh { margin: 8px 18px 8px auto; }
+.the-ca summary { cursor: pointer; color: var(--but); font-size: 14px; }
+.the-ca details[open] summary { margin-bottom: 8px; }
+@media (max-width: 480px) {
+  .hang-ca .mo-nhanh { flex-basis: 100%; margin: 0 16px 14px; }
+}

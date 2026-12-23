@@ -361,9 +361,14 @@ type VaoThi struct {
 	VaoBangSBD                 bool // do máy chủ xác định, không nhận từ trình duyệt
 }
 
-// Vao cấp phiên mới cho một em; phiên cũ của em đó hết hiệu lực ngay.
-func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
-	may, ip, luc := y.May, y.IP, c.gio()
+// CoSoBaoDanh chỉ khớp số đầy đủ. Gõ dở "1" không được trả tên của "000001".
+func (c *Ca) CoSoBaoDanh(sbd string) bool {
+	return sbd != "" && c.bai[sbd] != nil
+}
+
+// kiemTraVao dùng chung cho tra tên và vào phòng. Bên gọi giữ khóa của bài.
+func (b *bai) kiemTraVao(y VaoThi, luc int64) error {
+	ip := y.IP
 	sai := ErrSaiLop
 	boQuaLop := y.VaoBangSBD && gonLop(y.Lop) == ""
 	if boQuaLop {
@@ -372,20 +377,8 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 	if y.CanMaRieng {
 		sai = ErrSaiMa
 	}
-	c.mu.RLock()
-	tt := c.trangThai
-	c.mu.RUnlock()
-	b := c.timEm(y.SBD)
-	if b == nil {
-		return nil, sai
-	}
-	if len(may) > 80 {
-		may = may[:80]
-	}
-	b.mu.Lock()
 	if s := b.sai[ip]; s[1] > luc {
-		b.mu.Unlock()
-		return nil, ErrThuNhieu
+		return ErrThuNhieu
 	}
 	dung := boQuaLop || gonLop(b.ts.Lop) == "" || gonLop(b.ts.Lop) == gonLop(y.Lop)
 	if y.CanMaRieng {
@@ -397,10 +390,56 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 			s = [2]int64{0, luc + khoaDoMa}
 		}
 		b.sai[ip] = s
-		b.mu.Unlock()
-		return nil, sai
+		return sai
 	}
 	delete(b.sai, ip)
+	return nil
+}
+
+// TenTruocKhiVao không tạo phiên, xin đổi máy hay đánh dấu học sinh có mặt.
+func (c *Ca) TenTruocKhiVao(y VaoThi) (string, error) {
+	b := c.bai[y.SBD]
+	if b == nil {
+		return "", ErrSaiSBD
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	luc := c.gio()
+	if err := b.kiemTraVao(y, luc); err != nil {
+		return "", err
+	}
+	tt, bd := c.TrangThai()
+	if tt != Cho && tt != DangThi || bd > 0 && luc >= bd+c.vo.ThoiLuong*1000+b.congGio {
+		return "", ErrHetCa
+	}
+	if b.nopLuc != 0 {
+		return "", ErrDaNop
+	}
+	return b.ts.HoTen, nil
+}
+
+// Vao cấp phiên mới cho một em; phiên cũ của em đó hết hiệu lực ngay.
+func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
+	may, ip, luc := y.May, y.IP, c.gio()
+	tt, _ := c.TrangThai()
+	b := c.timEm(y.SBD)
+	if b == nil {
+		if y.CanMaRieng {
+			return nil, ErrSaiMa
+		}
+		if y.VaoBangSBD && gonLop(y.Lop) == "" {
+			return nil, ErrSaiSBD
+		}
+		return nil, ErrSaiLop
+	}
+	if len(may) > 80 {
+		may = may[:80]
+	}
+	b.mu.Lock()
+	if err := b.kiemTraVao(y, luc); err != nil {
+		b.mu.Unlock()
+		return nil, err
+	}
 	var loi error
 	switch {
 	case b.nopLuc != 0:

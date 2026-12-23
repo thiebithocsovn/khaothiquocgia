@@ -103,5 +103,13 @@ body:has(.luu-y) .cong main { min-height: calc(100svh - 107px); }
   .than-cong > * + * { margin-top: 16px; }
   .cong main { padding-block: 26px; }
 }
-.chon-may summary { cursor: pointer; color: var(--but); font-size: 13px; }
-.chon-may label.o { margin-top: 10px; }
+.than-cong .xac-nhan-em {
+  display: grid; gap: 4px; background: #f6f8fc; border: 1px solid #dfe6f1;
+  padding: 14px 16px; border-radius: 10px; font-size: 14px; color: #40516b;
+}
+.xac-nhan-em :empty { display: none; }
+.xac-nhan-em > span:first-child { font-size: 13px; font-weight: 600; }
+.xac-nhan-em strong { font-size: 21px; line-height: 1.25; letter-spacing: -.02em; color: #07584d; }
+.xac-nhan-em small { line-height: 1.45; font-size: 13px; }
+.than-cong .xac-nhan-em.dung { background: #ecfdf7; color: #135c51; border-color: #93dec9; }
+.than-cong .nut.chinh:disabled { opacity: 1; background: #e6ebf5; color: #56677e; cursor: not-allowed; }

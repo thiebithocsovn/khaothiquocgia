@@ -22,7 +22,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/maychu"
 )
 
-var phienBan = "3.2.0"
+var phienBan = "3.3.0"
 
 const bienCon = "KHAOTHI_CON"
 
@@ -169,13 +169,23 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 	return m.PhucVu(nc, cong(cs, 443, 8443), cong(ct, 80, 8080), func(url string) {
 		fmt.Println("Dữ liệu:", thuMuc)
 		trang := url + "/giao-vien"
-		switch m.CauHinh().Vai {
+		vai := m.CauHinh().Vai
+		if vai == "" || vai == maychu.VaiChinh || vai == maychu.VaiTatCa {
+			if ds := m.DiaChiThi(); len(ds) > 0 {
+				if tep, err := bieuTuongHocSinh(ds[0]); err != nil {
+					fmt.Println("Chưa lưu được biểu tượng cho học sinh:", err)
+				} else {
+					fmt.Println("Chép một lần sang màn hình máy học sinh:", tep)
+				}
+			}
+		}
+		switch vai {
 		case "":
 			trang = url + "/thiet-lap"
 		case maychu.VaiTrungTam:
 		default:
 			if d := m.DiaChiThi(); len(d) > 0 {
-				fmt.Println("Học sinh và giáo viên mở:", strings.Join(d, "  hoặc  "))
+				fmt.Println("Mạng trường:", strings.Join(d, "  hoặc  "))
 			}
 		}
 		fmt.Println("Trang giáo viên trên máy này:", trang)
@@ -183,4 +193,15 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 			may.MoTrinhDuyet(trang)
 		}
 	})
+}
+
+// Một biểu tượng cố định cho mọi ca, không mang tài khoản hoặc dữ liệu thí sinh.
+func bieuTuongHocSinh(goc string) (string, error) {
+	tep, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	ten := filepath.Join(filepath.Dir(tep), "Cong-hoc-sinh.url")
+	b := []byte("[InternetShortcut]\r\nURL=" + goc + "/hoc-sinh\r\n")
+	return ten, os.WriteFile(ten, b, 0o644)
 }

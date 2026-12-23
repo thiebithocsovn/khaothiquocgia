@@ -139,18 +139,32 @@ async function trangDanhSach() {
   const thu = h('button.nut', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api('/api/tt/mau', {})).id), 'Đã tạo ca thi thử với 10 câu hỏi và 30 em mẫu') }, 'Tạo ca thi thử');
   khung('', h('div.tieu', h('h1', toi.quan_tri ? 'Mọi ca thi' : toi.vai_tro === 'qt_truong' ? 'Ca thi của trường' : 'Ca thi của bạn'), h('div.hang', tim, locTruong, soan && thu, soan && h('button.nut.chinh', { onclick: () => suaThongTin(null, id => di('thi/' + id)) }, 'Tạo ca thi'), toi.vai === 'chinh' && h('button.nut.chinh', { onclick: napGoi }, 'Nạp gói đề'))), ds);
   tim.hidden = true;
-  let d = null, con1 = 0;
+  let d = null, con1 = 0, dangMo = false;
+  const moNhanh = x => {
+    if (x.ca || toi.vai !== 'tat_ca' || !x.soan?.da_tron || x.soan.so_truong !== 1 || !x.so_em ||
+        x.soan.da_nhap > 0 || toi.phai_xin && x.duyet?.trang_thai !== 'duoc') return null;
+    return h('button.nut.gon.chinh.mo-nhanh', { onclick: async ev => {
+      if (dangMo) return;
+      dangMo = true;
+      try {
+        await lam(ev.currentTarget, async () => {
+          await api('/api/tt/ky/' + x.id + '/mo-ca', {});
+          if (l === luot) di('thi/' + x.id);
+        }, 'Đã mở ca thi');
+      } finally { dangMo = false; }
+    } }, 'Mở ca thi');
+  };
   const ve = () => {
     const co = d.filter(x => !loc || `${x.ten} ${x.mon} ${x.chu_ten || ''} ${x.ten_truong || ''} ${x.ca?.ma || ''}`.toLowerCase().includes(loc)), con = new Set(co);
-    thay(ds, !d.length ? h('section.to.xep.trong', h('h2', 'Chưa có ca thi nào'), h('p', soan ? 'Tạo ca thi, nhập câu hỏi và danh sách học sinh từ Excel, rồi mở ca để lấy mã cho học sinh vào thi. Muốn xem trước cả quy trình thì tạo một ca thi thử.' : 'Nạp gói đề trung tâm gửi (file .goide) để bắt đầu.'))
+    thay(ds, !d.length ? h('section.to.xep.trong', h('h2', 'Chưa có ca thi nào'), h('p', soan ? 'Tạo ca thi, nhập câu hỏi và danh sách học sinh từ Excel, rồi mở ca để học sinh vào bằng số báo danh. Muốn xem trước cả quy trình thì tạo một ca thi thử.' : 'Nạp gói đề trung tâm gửi (file .goide) để bắt đầu.'))
       : NHOM.map(([ten, la]) => {
         const g = [...con].filter(la); g.forEach(x => con.delete(x));
-        return g.length > 0 && h('section.nhom', h('h2', ten), h('div.to.bang-ca', g.map(x => h('a.dong-ca', { href: '#/thi/' + x.id },
+        return g.length > 0 && h('section.nhom', h('h2', ten), h('div.to.bang-ca', g.map(x => h('div.hang-ca', h('a.dong-ca', { href: '#/thi/' + x.id },
           h('span.ten', h('b', x.ten), h('span.mo.nho', [`Môn ${x.mon}`, ngayGio(x.gio_du_kien), `${x.so_em} em`, x.chu_ten, toi.quan_tri && toi.nhieu_truong && (x.ca?.ky.length > 1 ? `${x.ca.ky.length} trường` : x.ten_truong)].filter(Boolean).join(', '))),
-          h('span.tt', tinhTrang(x)), x.ca?.ma && x.ca.trang_thai !== 'da_cham' && h('span.ma-nho', x.ca.ma)))));
+          h('span.tt', tinhTrang(x))), moNhanh(x)))));
       }), con1 > 0 && h('p.mo', { style: 'margin-top:14px' }, `Còn ${con1} ca cũ hơn không hiện ở đây. Lọc theo trường để xem.`));
   };
-  const tai = async () => { const k = await api('/api/gv/viec' + (truong ? '?truong=' + truong : '')); d = k.ds; con1 = k.con; tim.hidden = !loc && d.length < 9; ve(); };
+  const tai = async () => { if (dangMo) return; const k = await api('/api/gv/viec' + (truong ? '?truong=' + truong : '')); if (dangMo || l !== luot) return; d = k.ds; con1 = k.con; tim.hidden = !loc && d.length < 9; ve(); };
   await tai();
   if (l !== luot) return;
   lap(tai, 5000);
@@ -203,7 +217,7 @@ async function trangThi(id, chon) {
 
 function trangCoiThi() {
   khung('coi-thi', h('section.to', { style: 'max-width:480px' }, bieuMau('Coi thi hộ một phòng', [h('p', 'Giáo viên phụ trách ca thi đưa cho bạn hai mã dưới đây. Bạn theo dõi được phòng đó, cộng giờ và cho học sinh đổi máy.'),
-    o('Mã ca thi', 'ca', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số, giống mã học sinh dùng'), o('Mã phòng', 'phong', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số')],
+    o('Mã ca thi', 'ca', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số trong mục Thông tin cho giám thị'), o('Mã phòng', 'phong', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số')],
   'Vào phòng', async f => { const k = await api('/api/gt/vao', { ma_ca: f.ca.value, ma_phong: f.phong.value }); location.href = den('/giam-thi?ca=' + k.ky); })));
 }
 

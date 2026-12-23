@@ -1,6 +1,5 @@
 // Trang tĩnh chỉ chọn máy chủ. Tài khoản và mật khẩu được nhập trực tiếp trên máy chủ đã chọn.
 import { h, thay } from '../phan-mem/tinh/chung.js';
-import { oNhap } from '../phan-mem/tinh/cong.js';
 import { congGv } from '../phan-mem/tinh/cong-gv.js';
 
 const goc = document.getElementById('goc'), KHO = 'ktqg.gv_may_chu';
@@ -21,39 +20,24 @@ if (q.has('ca') || q.has('mc')) {
   try {
     const t = await (await fetch(dia('may-chu.json'), { cache: 'no-store' })).json();
     if (TEN_MIEN.test(gon(t.dia_chi))) ghi = gon(t.dia_chi);
-  } catch { /* cho phép tự nhập địa chỉ */ }
+  } catch { /* mở trên máy giáo viên */ }
   ve(location.hash === '#dang-ky' || location.hash === '#dang-ky-truong');
 }
 
-function ve(ky, dc = ghi || nho) {
-  const o = h('input', { name: 'dc', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
-    placeholder: 'Địa chỉ máy chủ của trường', value: dc, 'aria-describedby': 'goi-y' });
-  const nhoMay = h('input', { type: 'checkbox', checked: !!nho });
-  const loi = h('p.bao.loi', { role: 'alert', hidden: true });
+function ve(ky) {
+  const m = ghi || (TRONG_TRUONG.test(nho) || TEN_MIEN.test(nho) ? nho : '');
   const chon = k => {
-    if (ky !== k) { history.replaceState(null, '', k ? '#dang-ky' : location.pathname); ve(k, o.value); }
-    goc.querySelector('input')?.focus();
+    if (ky !== k) { history.replaceState(null, '', k ? '#dang-ky' : location.pathname); ve(k); }
   };
-  const gui = ev => {
-    ev.preventDefault();
-    const m = gon(o.value);
-    if (!TRONG_TRUONG.test(m) && !TEN_MIEN.test(m)) {
-      loi.textContent = 'Kiểm tra lại địa chỉ máy chủ, ví dụ 192.168.1.10 hoặc thi.tentruong.edu.vn.';
-      loi.hidden = false; o.focus(); return;
-    }
-    try { if (nhoMay.checked) localStorage.setItem(KHO, m); else localStorage.removeItem(KHO); } catch { /* vẫn đi tiếp được */ }
-    location.assign(duong(m) + (ky ? location.hash === '#dang-ky-truong' ? '#dang-ky-truong' : '#dang-ky' : ''));
-  };
-  const huongDan = [h('p', 'Trên máy mở KhaoThi.exe, nhập localhost. Nếu dùng máy khác, nhập địa chỉ do quản trị trường cung cấp.'),
-    h('p', 'Chọn Đăng nhập hoặc Đăng ký để đến máy chủ. Chỉ nhập mật khẩu khi đã kiểm tra đúng địa chỉ trường.'),
+  const den = duong(m || 'localhost') + (ky ? location.hash === '#dang-ky-truong' ? '#dang-ky-truong' : '#dang-ky' : '');
+  const huongDan = [h('p', 'Mở KhaoThi.exe trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
+    h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh, kiểm tra họ tên rồi vào phòng.'),
     h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt')];
-  const mau = h('form.xep', { onsubmit: gui },
-    oNhap('Địa chỉ máy chủ của trường', 'chu', o),
-    h('p.mo.nho', { id: 'goi-y' }, 'Nhập địa chỉ của trường hoặc ', h('button.nut-chu', { type: 'button', onclick: () => { o.value = 'localhost'; o.focus(); } }, 'dùng máy này'), ' nếu đã mở KhaoThi.exe.'),
-    h('label.ghi-nho', nhoMay, 'Ghi nhớ địa chỉ máy chủ'), loi,
-    h('button.nut.chinh.lon', ky ? 'Tiếp tục đăng ký' : 'Đăng nhập'),
+  const mau = h('div.xep',
+    h('p.mo.nho', m ? 'Tiếp tục trên cổng của trường tại ' + m + '.' : 'Mở KhaoThi.exe trên máy này để đăng nhập và tổ chức thi.'),
+    h('a.nut.chinh.lon', { href: den }, ky ? 'Tiếp tục đăng ký' : 'Đăng nhập giáo viên'),
     h('a.nut.lon', { href: dia('phan-mem/giao-vien.html') }, 'Dùng thử trên trình duyệt'),
-    h('p.phu-cong', 'Chưa có máy chủ? ', h('a', { href: TAI }, 'Tải bản Windows')),
+    h('p.phu-cong', 'Dùng lần đầu? ', h('a', { href: TAI }, 'Tải bản Windows')),
     h('p.phu-cong', ky ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: () => chon(!ky) }, ky ? 'Đăng nhập' : 'Đăng ký')));
   thay(goc, congGv(mau, huongDan, () => chon(false), () => chon(true), ky, true));
 }
