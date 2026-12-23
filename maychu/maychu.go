@@ -455,7 +455,7 @@ func (m *MayChu) Handler() http.Handler {
 		http.Redirect(w, r, den, http.StatusSeeOther)
 	})
 	caiMay := trang("cai-may")
-	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/phieu": "phieu"} {
+	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/phieu": "phieu", "/phieu-nop": "phieu-nop"} {
 		x.HandleFunc("GET "+d, trang(t))
 	}
 	x.HandleFunc("GET /cai-may", caiMay)

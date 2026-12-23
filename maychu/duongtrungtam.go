@@ -12,6 +12,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/goi"
 	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
 	"github.com/thiebithocsovn/khaothiquocgia/truong"
+	"github.com/thiebithocsovn/khaothiquocgia/word"
 )
 
 type hamTT func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error)
@@ -38,7 +39,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 				if ch := m.CauHinh(); !ch.laChuDe(n, chu) {
 					return nil, loi(403, "Kỳ thi này của giáo viên khác.")
 				}
-				if sua := pt == "PUT" || strings.HasSuffix(duong, "/cau-hoi") || strings.HasSuffix(duong, "/thi-sinh") || strings.HasSuffix(duong, "/tron"); sua && pt != "GET" {
+				if sua := pt == "PUT" || strings.HasSuffix(duong, "/cau") || strings.HasSuffix(duong, "/cau-hoi") || strings.HasSuffix(duong, "/thi-sinh") || strings.HasSuffix(duong, "/tron"); sua && pt != "GET" {
 					if len(m.caCuaKy(id)) > 0 {
 						return nil, loi(400, "Ca thi của đề này đang mở. Đóng ca thi trước rồi mới sửa được.")
 					}
@@ -102,12 +103,16 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		return map[string]string{"id": id}, err
 	})
 	co("GET /api/tt/mau/{ten}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-		if r.PathValue("ten") == "cau-hoi.xlsx" {
+		switch r.PathValue("ten") {
+		case "cau-hoi.xlsx":
 			return tepTra{"mau-cau-hoi.xlsx", loaiXLSX, excel.MauCauHoi()}, nil
+		case "cau-hoi.docx":
+			return tepTra{"mau-cau-hoi.docx", loaiDOCX, word.Mau()}, nil
 		}
 		return tepTra{"mau-thi-sinh.xlsx", loaiXLSX, excel.MauThiSinh(30)}, nil
 	})
 	m.duongDuyet(co)
+	m.duongSoan(co)
 	co("GET /api/tt/ky/{id}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		k, err := t.Ky(r.PathValue("id"))
 		if err != nil {
@@ -125,7 +130,12 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			PhaiXin bool             `json:"phai_xin"`
 			DuyetDc bool             `json:"duyet_duoc"`
 			CacCa   []map[string]any `json:"cac_ca"`
-		}{KyThi: k, MoChung: ch.NhieuTruong && n.QuanTri(), PhaiXin: n.phaiXin(), DuyetDc: n.quanLyTruong(ch.truongCuaNguoi(k.Chu)), CacCa: []map[string]any{}}
+
+			SanSang  []trungtam.MucSanSang `json:"san_sang"`
+			Dau      string                `json:"dau"`
+			TruongIn string                `json:"truong_in"` // tên trường in trên phiếu khi để trống
+			GitHub   map[string]any        `json:"git_hub"`
+		}{SanSang: m.sanSang(k), Dau: m.dauKy(k.ID, k.Ban), TruongIn: m.tenTruongIn(k), GitHub: m.linkGiaoVien(k.ID), KyThi: k, MoChung: ch.NhieuTruong && n.QuanTri(), PhaiXin: n.phaiXin(), DuyetDc: n.quanLyTruong(ch.truongCuaNguoi(k.Chu)), CacCa: []map[string]any{}}
 		v.Phan, v.Chung, v.ChuaCo = ch.phanTheoTruong(k)
 		if p, co := ch.Duyet[k.ID]; co {
 			v.Duyet = &p
@@ -218,15 +228,13 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 	})
 	// Mở ca thi ngay trên máy này: giáo viên không phải tải gói, nạp gói hay gõ các mã mở.
 	co("POST /api/tt/ky/{id}/mo-ca", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-		return m.moCaThi(t, n, r.PathValue("id"))
-	})
-	co("POST /api/tt/ky/{id}/cau-hoi", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-		f, err := docTep(w, r, "file", 300<<20)
-		if err != nil {
+		var y struct {
+			XacNhan bool `json:"xac_nhan"` // giáo viên đã đọc và đồng ý với các cảnh báo
+		}
+		if err := docJSON(r, &y); err != nil {
 			return nil, err
 		}
-		so, err := t.NhapCauHoi(r.PathValue("id"), bytes.NewReader(f[0]))
-		return map[string]int{"so": so}, err
+		return m.moCaThi(t, n, r.PathValue("id"), y.XacNhan)
 	})
 	co("GET /api/tt/ky/{id}/cau-hoi", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		return t.CauHoi(r.PathValue("id"))

@@ -31,6 +31,7 @@ func (m *MayChu) duongHocSinh(x *http.ServeMux) {
 	x.Handle("/api/ts/dang-nhap", mo(m.tsDangNhap))
 	x.Handle("/api/ts/de", mo(m.tsDe))
 	x.Handle("/api/ts/nhip", mo(m.tsNhip))
+	x.Handle("/api/ts/tep", mo(m.tsTep))
 }
 
 // tsCa trả về thông tin ca theo mã; không có mã thì chỉ báo máy chủ đang sẵn sàng.

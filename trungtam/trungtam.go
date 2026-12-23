@@ -265,6 +265,9 @@ func (t *TrungTam) thongTin(q interface {
 	return k, nil
 }
 
+// ThongTin đọc nhanh tên, giờ và cài đặt, không đếm câu hỏi hay học sinh.
+func (t *TrungTam) ThongTin(id string) (*KyThi, error) { return t.thongTin(t.db, id) }
+
 var errKhongCoKy = errors.New("không có kỳ thi này")
 
 func (t *TrungTam) XoaKy(id string) error {

@@ -1,0 +1,472 @@
+package maychu
+
+import (
+	"bytes"
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"path"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/thiebithocsovn/khaothiquocgia/excel"
+	. "github.com/thiebithocsovn/khaothiquocgia/noidung"
+	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
+	"github.com/thiebithocsovn/khaothiquocgia/truong"
+	"github.com/thiebithocsovn/khaothiquocgia/word"
+)
+
+/*
+Trang soạn ca thi, chấm tay và phiếu nộp bài.
+
+Localhost và trang GitHub cùng dẫn vào một máy chủ, nên chỉ có một bản dữ liệu. Mỗi cửa sổ gửi riêng trường vừa sửa và hỏi
+“dấu” của ca thi vài giây một lần; dấu đổi nghĩa là cửa sổ khác vừa sửa, trang đọc lại phần của mình.
+*/
+
+const loaiDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+// dauKy tóm tắt trạng thái của một kỳ thi: đổi đề, đổi thông tin, mở ca hay duyệt ca đều làm dấu đổi.
+func (m *MayChu) dauKy(id string, ban int64) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d", ban)
+	for _, x := range m.caCuaKy(id) {
+		fmt.Fprintf(&b, "|%s:%s:%s", x.Ky, x.TrangThai, x.Ma)
+	}
+	if p, co := m.CauHinh().Duyet[id]; co {
+		fmt.Fprintf(&b, "|%s:%d", p.TrangThai, p.Luc)
+	}
+	return b.String()
+}
+
+func (m *MayChu) sanSang(k *trungtam.KyThi) []trungtam.MucSanSang {
+	return k.SanSang(time.UnixMilli(m.gio()), m.tenTruongIn(k))
+}
+
+// tenTruongIn là tên trường in trên phiếu khi giáo viên không tự nhập.
+func (m *MayChu) tenTruongIn(k *trungtam.KyThi) string {
+	ch := m.CauHinh()
+	if t := timTruong(ch.Truong, ch.truongCuaNguoi(k.Chu)); t != nil && t.Ten != tenTruongTam {
+		return t.Ten
+	}
+	if ch.TrangChu.TenTruong != "" || len(k.Truong) != 1 {
+		return ch.TrangChu.TenTruong
+	}
+	return k.Truong[0].Ten
+}
+
+// linkGiaoVien là đường vào đúng ca thi này từ trang GitHub.
+func (m *MayChu) linkGiaoVien(id string) map[string]any {
+	d := strings.TrimPrefix(m.diaChiInternet(), "https://")
+	khop := d != "" && m.gitHub.dangGhi() == d
+	link := trangGitHub + "giao-vien/"
+	if d != "" && !khop {
+		link += "?may=" + d
+	}
+	return map[string]any{"link": link + "#/thi/" + id, "dia_chi": d, "khop": khop, "tam": d != "" && m.CauHinh().DiaChiNgoai == ""}
+}
+
+// moCaCanXacNhan trả lỗi khi còn chỗ chặn, hoặc còn cảnh báo mà giáo viên chưa xác nhận.
+func (m *MayChu) moCaCanXacNhan(k *trungtam.KyThi, xacNhan bool) error {
+	var loiDau, canh []string
+	for _, x := range m.sanSang(k) {
+		if x.Kieu == "loi" {
+			loiDau = append(loiDau, x.Chu)
+		} else {
+			canh = append(canh, x.Chu)
+		}
+	}
+	if len(loiDau) > 0 {
+		return loi(400, "Chưa mở được ca thi. "+strings.Join(loiDau, " "))
+	}
+	if len(canh) > 0 && !xacNhan {
+		return loiHTTP{ma: 409, loi: "Còn cảnh báo cần xác nhận trước khi mở ca thi.", them: map[string]any{"canh_bao": canh}}
+	}
+	return nil
+}
+
+func (m *MayChu) duongSoan(co func(string, hamTT)) {
+	// Bản nháp mới, kèm các lựa chọn mặc định của trang soạn.
+	co("POST /api/tt/nhap", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+		var y struct {
+			GioDuKien time.Time `json:"gio_du_kien"`
+		}
+		if err := docJSON(r, &y); err != nil {
+			return nil, err
+		}
+		if y.GioDuKien.IsZero() {
+			y.GioDuKien = time.Now()
+		}
+		id, err := t.TaoKy(trungtam.KyThi{Chu: n.ID, Ten: "Kỳ thi mới", GioDuKien: y.GioDuKien, ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101,
+			CaiDat: CaiDat{LoaiHinh: TaiTruong, Thang10: true, Phieu: PhieuNop{TuIn: true, InDapAn: true, InCauHoi: true}}})
+		return map[string]string{"id": id}, err
+	})
+	co("GET /api/tt/ky/{id}/dau", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+		id := r.PathValue("id")
+		b, err := t.Ban(id)
+		return map[string]any{"dau": m.dauKy(id, b), "git_hub": m.linkGiaoVien(id)}, err
+	})
+	// Chỉ nhận các trường vừa sửa; trường không gửi thì giữ nguyên.
+	co("PATCH /api/tt/ky/{id}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+		id := r.PathValue("id")
+		var y struct {
+			Ten       *string         `json:"ten"`
+			Mon       *string         `json:"mon"`
+			GioDuKien *time.Time      `json:"gio_du_kien"`
+			Phut      *int64          `json:"phut"`
+			SoMaDe    *int            `json:"so_ma_de"`
+			MaDeDau   *int            `json:"ma_de_dau"`
+			CaiDat    json.RawMessage `json:"cai_dat"`
+		}
+		if err := docJSON(r, &y); err != nil {
+			return nil, err
+		}
+		dangMo := len(m.caCuaKy(id)) > 0
+		muc, err := t.SuaMot(id, func(k *trungtam.KyThi) error {
+			cu := *k
+			dat(&k.Ten, y.Ten)
+			dat(&k.Mon, y.Mon)
+			dat(&k.GioDuKien, y.GioDuKien)
+			dat(&k.SoMaDe, y.SoMaDe)
+			dat(&k.MaDeDau, y.MaDeDau)
+			if y.Phut != nil {
+				k.ThoiLuong = *y.Phut * 60
+			}
+			if len(y.CaiDat) > 0 {
+				if err := json.Unmarshal(y.CaiDat, &k.CaiDat); err != nil {
+					return errors.New("cài đặt không đúng dạng")
+				}
+				k.CaiDat.Phieu.Truong, k.CaiDat.Phieu.GiamThi = gonChu(k.CaiDat.Phieu.Truong), gonChu(k.CaiDat.Phieu.GiamThi)
+			}
+			if cd := cu.CaiDat; dangMo {
+				cd.Phieu = k.CaiDat.Phieu
+				if y.Ten != nil || y.Mon != nil || y.GioDuKien != nil || y.Phut != nil || y.SoMaDe != nil || y.MaDeDau != nil || cd != k.CaiDat {
+					return loi(400, "Ca thi của đề này đang mở. Đóng ca thi trước rồi mới sửa được. Riêng phần phiếu nộp bài vẫn sửa được.")
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		if muc == trungtam.DoiThongTin {
+			m.boDuyet(id)
+		}
+		return m.tomTatKy(t, id)
+	})
+	co("POST /api/tt/ky/{id}/cau", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+		id := r.PathValue("id")
+		var y struct {
+			Viec string `json:"viec"`
+			ID   string `json:"id"`
+			Buoc int    `json:"buoc"`
+			Ep   bool   `json:"ep"`
+			Cau  CauHoi `json:"cau"`
+		}
+		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			return nil, loi(415, "Yêu cầu không đúng dạng.")
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 24<<20)).Decode(&y); err != nil { // câu có hình nên lớn hơn yêu cầu thường
+			return nil, loi(400, "Câu hỏi không đọc được, hoặc các hình trong câu quá lớn.")
+		}
+		var err error
+		switch y.Viec {
+		case "luu":
+			y.Cau, err = t.LuuCau(id, y.Cau, y.Ep)
+		case "xoa":
+			err = t.XoaCau(id, y.ID)
+		case "chep":
+			err = t.ChepCau(id, y.ID)
+		case "chuyen":
+			err = t.ChuyenCau(id, y.ID, max(-1, min(y.Buoc, 1)))
+		case "xoa_het":
+			err = t.XoaMoiCau(id)
+		default:
+			err = loi(400, "Không có việc này.")
+		}
+		switch {
+		case errors.Is(err, trungtam.ErrCauDaSua):
+			return nil, loiHTTP{ma: 409, loi: cauDay(err), them: map[string]any{"ly_do": "da_sua"}}
+		case errors.Is(err, trungtam.ErrCauDaXoa):
+			return nil, loiHTTP{ma: 409, loi: cauDay(err), them: map[string]any{"ly_do": "da_xoa"}}
+		case err != nil:
+			return nil, err
+		}
+		return m.tomTatKy(t, id)
+	})
+	co("POST /api/tt/ky/{id}/cau-hoi", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+		f, err := docTep(w, r, "file", 300<<20)
+		if err != nil {
+			return nil, err
+		}
+		var ds []CauHoi
+		ghiChu := []string{}
+		if word.LaWord(f[0]) {
+			ds, ghiChu, err = word.Doc(f[0])
+		} else {
+			ds, err = excel.DocCauHoi(bytes.NewReader(f[0]))
+		}
+		if err != nil {
+			return nil, err
+		}
+		for i := range ds {
+			ds[i] = GonCau(ds[i])
+		}
+		return map[string]any{"so": len(ds), "ghi_chu": ghiChu}, t.ThemCauHoi(r.PathValue("id"), ds, r.URL.Query().Get("noi") == "1")
+	})
+}
+
+func dat[T any](noi, moi *T) {
+	if moi != nil {
+		*noi = *moi
+	}
+}
+
+// tomTatKy là những gì khung soạn cần cập nhật sau mỗi lần sửa, không kèm nội dung đề.
+func (m *MayChu) tomTatKy(t *trungtam.TrungTam, id string) (any, error) {
+	k, err := t.Ky(id)
+	if err != nil {
+		return nil, err
+	}
+	return struct {
+		*trungtam.KyThi
+		SanSang []trungtam.MucSanSang `json:"san_sang"`
+		Dau     string                `json:"dau"`
+	}{k, m.sanSang(k), m.dauKy(id, k.Ban)}, nil
+}
+
+// ---- Tệp học sinh nộp ----
+
+var nhanTep = make(chan struct{}, 6) // mỗi tệp tới 10 MB: nhận lần lượt để máy chủ không đầy bộ nhớ
+
+// tsTep nhận một tệp của câu thực hành, hoặc bỏ tệp vừa nộp nhầm (?xoa=mã).
+func (m *MayChu) tsTep(w http.ResponseWriter, r *http.Request) (any, error) {
+	if r.Method != http.MethodPost {
+		return nil, loi(405, "Yêu cầu không đúng dạng.")
+	}
+	c, p, err := m.caTheoPhien(r)
+	if err != nil {
+		return nil, err
+	}
+	q := r.URL.Query()
+	tra := func(v any, err error) (any, error) {
+		if errors.Is(err, truong.ErrPhienCu) {
+			return nil, errPhienCu
+		}
+		if err != nil {
+			return nil, loi(400, err.Error())
+		}
+		return v, nil
+	}
+	if x := q.Get("xoa"); x != "" {
+		return tra(map[string]bool{"ok": true}, c.XoaTep(p, x))
+	}
+	select {
+	case nhanTep <- struct{}{}:
+		defer func() { <-nhanTep }()
+	case <-r.Context().Done():
+		return nil, r.Context().Err()
+	}
+	http.NewResponseController(w).SetReadDeadline(time.Now().Add(3 * time.Minute))
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, truong.TepLonNhat+1))
+	if err != nil {
+		var l *http.MaxBytesError
+		if errors.As(err, &l) {
+			return nil, loi(400, "Tệp lớn quá 10 MB.")
+		}
+		return nil, loi(400, "Tệp gửi chưa trọn. Em nộp lại.")
+	}
+	var cau int
+	fmt.Sscan(q.Get("c"), &cau)
+	t, err := c.NopTep(p, cau, q.Get("ten"), b)
+	return tra(t, err)
+}
+
+// ---- Chấm tay và phiếu nộp bài ----
+
+type hamCa func(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error)
+
+// moDapAnDeCham: ca soạn ngay trên máy này thì mở được đáp án để chấm bài đã nộp giữa ca.
+func moDapAnDeCham(c *truong.Ca, t TheCa) {
+	if t.DapAn != "" && !c.CoDapAn() {
+		c.NapDapAn(t.DapAn) // không mở được thì phiếu in không có điểm
+	}
+}
+
+func (m *MayChu) duongCham(ca func(string, hamCa)) {
+	chiChu := func(f hamCa) hamCa { // người chấm phải đọc được đề và hướng dẫn chấm
+		return func(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+			if ch := m.CauHinh(); !ch.laChuDe(n, t.Chu) {
+				return nil, loi(403, "Chỉ người ra đề chấm được phần tự luận và thực hành.")
+			}
+			moDapAnDeCham(c, t)
+			return f(n, ky, c, t, w, r)
+		}
+	}
+	ca("GET /api/ca/{ky}/cham-tay", chiChu(func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+		return c.CauChamTay()
+	}))
+	ca("POST /api/ca/{ky}/cham-tay", chiChu(func(n nguoiDung, ky string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+		var y struct {
+			SBD     string   `json:"sbd"`
+			Cau     int      `json:"c"`
+			Diem    *float64 `json:"diem"`
+			NhanXet string   `json:"nhan_xet"`
+		}
+		if err := docJSON(r, &y); err != nil {
+			return nil, err
+		}
+		if err := m.nhanBai(); err != nil {
+			return nil, loi(409, err.Error()+" Chấm bài trên máy đang nhận bài.")
+		}
+		if err := c.ChamTay(y.SBD, y.Cau, y.Diem, y.NhanXet, n.Ten); err != nil {
+			return nil, err
+		}
+		if tt, _ := c.TrangThai(); tt == truong.DaCham {
+			m.henGopKetQua(ky, c)
+		}
+		return nil, nil
+	}))
+	ca("GET /api/ca/{ky}/tep/{tep}", chiChu(func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+		sbd, ten, b, err := c.DocTep(r.PathValue("tep"))
+		if err != nil {
+			return nil, loi(404, "Không có tệp này, hoặc tệp chưa kịp chép sang máy dự phòng.")
+		}
+		duoi := path.Ext(ten)
+		if tenTep(duoi) != strings.TrimPrefix(duoi, ".") {
+			duoi = ""
+		}
+		// Luôn tải về, không mở trong trang: đây là tệp do học sinh gửi.
+		h := w.Header()
+		h.Set("Content-Type", "application/octet-stream")
+		h.Set("Cache-Control", "no-store")
+		h.Set("Content-Disposition", `attachment; filename="`+tenTep(sbd)+duoi+`"; filename*=UTF-8''`+url.PathEscape(sbd+"_"+ten))
+		w.Write(b)
+		return daTra{}, nil
+	}))
+	ca("GET /api/ca/{ky}/phieu-nop", func(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+		var sbd []string
+		for _, s := range strings.Split(r.URL.Query().Get("sbd"), ",") {
+			if s = strings.TrimSpace(s); s != "" {
+				sbd = append(sbd, s)
+			}
+		}
+		if r.URL.Query().Get("tat_ca") == "1" {
+			for _, d := range c.DanhSach("") {
+				if d.NopLuc != 0 {
+					sbd = append(sbd, d.SBD)
+				}
+			}
+		}
+		return m.phieuNop(n, ky, c, t, sbd)
+	})
+	// nhan: trạm in lấy bài nộp sớm nhất chưa in. da_in: vừa in tay các phiếu này.
+	ca("POST /api/ca/{ky}/phieu-nop", func(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+		var y struct {
+			Viec string   `json:"viec"`
+			SBD  []string `json:"sbd"`
+		}
+		if err := docJSON(r, &y); err != nil {
+			return nil, err
+		}
+		if err := m.nhanBai(); err != nil {
+			return nil, loi(409, err.Error()+" In phiếu trên máy đang nhận bài.")
+		}
+		switch y.Viec {
+		case "da_in":
+			return nil, c.DanhDauIn(y.SBD)
+		case "nhan":
+			moDapAnDeCham(c, t)
+			s, con, err := c.NhanIn()
+			if err != nil {
+				return nil, err
+			}
+			ds := []string{}
+			if s != "" {
+				ds = append(ds, s)
+			}
+			k, err := m.phieuNop(n, ky, c, t, ds)
+			if err == nil {
+				k["con"] = con
+			}
+			return k, err
+		}
+		return nil, loi(400, "Không có việc này.")
+	})
+	ca("GET /api/ca/{ky}/tram-in.cmd", func(_ nguoiDung, ky string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+		if !hostHop.MatchString(r.Host) {
+			return nil, loi(400, "Địa chỉ máy chủ không hợp lệ.")
+		}
+		goc := "http://" + r.Host
+		if r.TLS != nil {
+			goc = "https://" + r.Host
+		}
+		return tepTra{"Tram-in.cmd", "application/octet-stream", []byte(lenhTramIn(goc + "/phieu-nop?ca=" + ky + "&tram=1"))}, nil
+	})
+}
+
+var hostHop = regexp.MustCompile(`^[A-Za-z0-9.-]+(:\d{1,5})?$`)
+
+// lenhTramIn mở trạm in bằng Chrome hoặc Edge ở chế độ in thẳng, không hiện hộp thoại in.
+func lenhTramIn(link string) string {
+	return strings.Join([]string{
+		"@echo off", "chcp 65001 >nul", "title Tram in phieu nop bai", `set "LINK=` + link + `"`, `set "TRINH="`,
+		`for %%P in ("%ProgramFiles%\Google\Chrome\Application\chrome.exe" "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" "%LocalAppData%\Google\Chrome\Application\chrome.exe" "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe") do if not defined TRINH if exist %%P set "TRINH=%%~P"`,
+		`if not defined TRINH (`, `  echo Khong tim thay Chrome hoac Edge tren may nay.`, `  pause`, `  exit /b 1`, `)`,
+		`start "" "%TRINH%" --kiosk-printing --user-data-dir="%LocalAppData%\KhaoThi\TramIn" --new-window "%LINK%"`, "",
+	}, "\r\n")
+}
+
+// phieuNop gom dữ liệu cho trang phiếu A4. Cách in lấy theo bản đang có ở phần soạn, nên đổi giữa ca vẫn có hiệu lực.
+func (m *MayChu) phieuNop(n nguoiDung, ky string, c *truong.Ca, t TheCa, sbd []string) (map[string]any, error) {
+	ch := m.CauHinh()
+	tt := c.ThongTin()
+	cd := tt.CaiDat.Phieu
+	m.mu.RLock()
+	kho := m.tt
+	m.mu.RUnlock()
+	if kho != nil {
+		if k, err := kho.ThongTin(tt.KyThi); err == nil {
+			cd = k.CaiDat.Phieu
+		}
+	}
+	trang, _ := c.TrangThai()
+	chu := ch.laChuDe(n, t.Chu)
+	if chu || t.Goc == "" {
+		moDapAnDeCham(c, t)
+	}
+	coDiem := chu || trang == truong.DaCham // trường trông coi đề chung: chờ nơi ra đề chấm rồi mới có điểm
+	bai := []*truong.PhieuBai{}
+	for _, s := range sbd {
+		p, err := c.PhieuCua(s, chu && cd.InDapAn, coDiem, cd.InCauHoi && (chu || trang == truong.DaCham))
+		if err != nil {
+			return nil, loi(400, cauDay(err))
+		}
+		bai = append(bai, p)
+	}
+	ten := cd.Truong
+	if ten == "" {
+		ten = ch.tenTruongCua(t, cmp.Or(ch.TrangChu.TenTruong, tt.TenTruong))
+	}
+	_, bd := c.TrangThai()
+	return map[string]any{"ten": tt.Ten, "mon": tt.Mon, "truong": ten, "giam_thi": cd.GiamThi, "in_dap_an": cd.InDapAn && chu, "tu_in": cd.TuIn, "thang_10": tt.CaiDat.Thang10, "lam_tron": tt.CaiDat.LamTron,
+		"bat_dau": bd, "thoi_luong": tt.ThoiLuong, "trang_thai": trang, "bai": bai}, nil
+}
+
+// henGopKetQua gộp điểm sang phần soạn đề sau khi giáo viên ngừng chấm vài giây, thay vì sau từng điểm một.
+func (m *MayChu) henGopKetQua(ky string, c *truong.Ca) {
+	if x, co := henGop.LoadAndDelete(ky); co {
+		x.(*time.Timer).Stop()
+	}
+	henGop.Store(ky, time.AfterFunc(3*time.Second, func() {
+		henGop.Delete(ky)
+		m.gopKetQua(ky, c)
+	}))
+}
+
+var henGop sync.Map

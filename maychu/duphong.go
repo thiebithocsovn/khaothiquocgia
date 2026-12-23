@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -135,6 +136,19 @@ func (m *MayChu) duongDuPhong(x *http.ServeMux) {
 		var tu int64
 		fmt.Sscan(r.URL.Query().Get("tu"), &tu)
 		return c.ThayDoi(tu)
+	}))
+	x.Handle("GET /api/db/tep", may(func(w http.ResponseWriter, r *http.Request) (any, error) { // tệp học sinh nộp, chép từng tệp một
+		c, _, err := m.caTen(r.URL.Query().Get("ca"))
+		if err != nil {
+			return nil, err
+		}
+		_, _, b, err := c.DocTep(r.URL.Query().Get("id"))
+		if err != nil {
+			return nil, loi(404, "Không có tệp này.")
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Write(b)
+		return daTra{}, nil
 	}))
 	x.Handle("GET /api/db/nhat-ky", may(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		var tu int64
@@ -408,6 +422,9 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 			return err
 		}
 	}
+	if err := m.chepTepNop(nc, &k); err != nil {
+		return err
+	}
 	if err := m.chepNhatKy(func(duong string, v any) error { return m.goiMay(nc, &k, duong, 30*time.Second, v) }, t.NhatKy); err != nil {
 		return err
 	}
@@ -432,6 +449,30 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 	m.dongBo.Ca = map[string]int64{}
 	for ky, b := range m.banSao {
 		m.dongBo.Ca[ky] = b.Rev()
+	}
+	return nil
+}
+
+// chepTepNop chép nốt nội dung các tệp học sinh nộp. Mỗi lượt vài tệp, để bài làm và nhật ký luôn được chép trước.
+func (m *MayChu) chepTepNop(nc context.Context, k *MayKhac) error {
+	m.mu.RLock()
+	sao := maps.Clone(m.banSao)
+	m.mu.RUnlock()
+	for ky, b := range sao {
+		for _, id := range b.TepThieu(8) {
+			var f bytes.Buffer
+			err := m.goiMay(nc, k, "/api/db/tep?ca="+ky+"&id="+urlMa(id), 60*time.Second, &f)
+			var l loiHTTP
+			if errors.As(err, &l) && l.ma == 404 {
+				continue // em vừa bỏ tệp này, lượt chép sau sẽ biết
+			}
+			if err == nil {
+				err = b.LuuTep(id, f.Bytes())
+			}
+			if err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

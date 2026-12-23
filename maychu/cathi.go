@@ -115,7 +115,7 @@ func (m *MayChu) caCuaToi(n nguoiDung, ky string) (*truong.Ca, TheCa, error) {
 }
 
 func (m *MayChu) duongCaThi(x *http.ServeMux) {
-	ca := func(duong string, f func(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error)) {
+	ca := func(duong string, f hamCa) {
 		x.Handle(duong, m.gv(func(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 			ky := r.PathValue("ky")
 			c, t, err := m.caCuaToi(n, ky)
@@ -132,13 +132,14 @@ func (m *MayChu) duongCaThi(x *http.ServeMux) {
 			return v, err
 		}))
 	}
+	m.duongCham(ca)
 	x.Handle("GET /api/gv/viec", m.gv(m.danhSachViec))
 	x.Handle("POST /api/ca/nap-goi", m.gv(m.napGoi))
 	ca("GET /api/ca/{ky}", m.xemCa)
 	ca("POST /api/ca/{ky}/lenh", m.lenhCa)
 	ca("GET /api/ca/{ky}/ket-qua", func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
 		tt, _ := c.TrangThai()
-		return map[string]any{"thong_tin": c.ThongTin(), "trang_thai": tt, "bai": c.DanhSach("")}, nil
+		return map[string]any{"thong_tin": c.ThongTin(), "trang_thai": tt, "bai": c.DanhSach(""), "co_cham_tay": c.CoCauChamTay()}, nil
 	})
 	ca("GET /api/ca/{ky}/file-ket-qua", func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
 		b, err := c.XuatKetQua()
@@ -532,14 +533,16 @@ func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, the TheCa, w http
 		return nil, loi(400, "Chưa chấm bài.")
 	}
 	t, ch := c.ThongTin(), m.CauHinh()
-	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 18, 14, 16, 15}}
+	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Câu chờ chấm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 13, 18, 14, 16, 15}}
 	for _, d := range c.DanhSach("") {
-		var diem any = d.Diem
+		var diem, cho any = d.Diem, ""
 		nop := tenNop[d.NopKieu]
 		if d.TrangThai == "vang" {
 			diem, nop = "Vắng", "Vắng"
+		} else if d.ChoCham > 0 {
+			cho = d.ChoCham
 		}
-		tr.Hang = append(tr.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Phong, d.MaDe, diem, nop, d.SoLuu, d.RoiManHinh, d.CongGio / 60000})
+		tr.Hang = append(tr.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Phong, d.MaDe, diem, cho, nop, d.SoLuu, d.RoiManHinh, d.CongGio / 60000})
 	}
 	return tepTra{"BangDiem_" + t.KyThi + ".xlsx", loaiXLSX, excel.Viet(tr)}, nil
 }

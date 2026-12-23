@@ -172,7 +172,7 @@ func (ch *CauHinh) phanTheoTruong(k *trungtam.KyThi) (ds []phanCa, chung bool, c
 }
 
 // moCaThi mở ca từ đề soạn trên máy này. Đề chung thì mỗi trường một ca, cùng đề, khác mã vào thi.
-func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string) (any, error) {
+func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan bool) (any, error) {
 	k, err := t.Ky(id)
 	if err != nil {
 		return nil, err
@@ -195,6 +195,9 @@ func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string) (any, err
 		return nil, loi(403, "Chỉ quản trị hệ thống mở được ca thi chung cho nhiều trường. Bỏ cột Trường trong file Excel nếu đây là ca của riêng trường bạn.")
 	case len(chuaCo) > 0:
 		return nil, loi(400, "Chưa khớp được với trường nào trong hệ thống: "+strings.Join(chuaCo, ", ")+". Ghi đúng tên trường hoặc mã trường (xem ở mục Các trường) vào file Excel.")
+	}
+	if err := m.moCaCanXacNhan(k, xacNhan); err != nil {
+		return nil, err
 	}
 	ra := []map[string]any{}
 	for _, p := range ds {
