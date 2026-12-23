@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/thiebithocsovn/khaothiquocgia/excel"
+	"github.com/thiebithocsovn/khaothiquocgia/may"
 	. "github.com/thiebithocsovn/khaothiquocgia/noidung"
 	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
 	"github.com/thiebithocsovn/khaothiquocgia/truong"
@@ -45,8 +46,18 @@ func (m *MayChu) dauKy(id string, ban int64) string {
 }
 
 func (m *MayChu) sanSang(k *trungtam.KyThi) []trungtam.MucSanSang {
-	return k.SanSang(time.UnixMilli(m.gio()), m.tenTruongIn(k))
+	ds := k.SanSang(time.UnixMilli(m.gio()), m.tenTruongIn(k))
+	if k.SoLoai[ThucHanh] > 0 {
+		if con, err := conTrong(m.thuMuc); err == nil && con < itDia {
+			ds = append(ds, trungtam.MucSanSang{Kieu: "canh", Chu: fmt.Sprintf("Ổ đĩa máy chủ chỉ còn %d GB. Mỗi tệp thực hành có thể tới 1 GB, nên dọn bớt ổ đĩa trước khi thi.", con>>30), Den: "cau-hoi"})
+		}
+	}
+	return ds
 }
+
+const itDia = 20 << 30 // ổ đĩa còn ít hơn chừng này thì nhắc trước khi mở ca có câu thực hành
+
+var conTrong = may.ConTrong // đổi được khi kiểm thử
 
 // tenTruongIn là tên trường in trên phiếu khi giáo viên không tự nhập.
 func (m *MayChu) tenTruongIn(k *trungtam.KyThi) string {
@@ -279,9 +290,29 @@ func (m *MayChu) tomTatKy(t *trungtam.TrungTam, id string) (any, error) {
 
 // ---- Tệp học sinh nộp ----
 
-var nhanTep = make(chan struct{}, 6) // mỗi tệp tới 10 MB: nhận lần lượt để máy chủ không đầy bộ nhớ
+// Mỗi lượt gửi được ghi thẳng xuống đĩa nên tốn ít bộ nhớ; giới hạn này chỉ để chặn số lượt gửi tăng vô hạn.
+var nhanTep = make(chan struct{}, 200)
 
-// tsTep nhận một tệp của câu thực hành, hoặc bỏ tệp vừa nộp nhầm (?xoa=mã).
+// docDeu đọc phần thân, cho thêm thời gian chừng nào dữ liệu còn đến. Đứng yên quá lâu thì cắt.
+type docDeu struct {
+	r  io.Reader
+	dk *http.ResponseController
+}
+
+const tepDungYen = 30 * time.Second
+
+func (d docDeu) Read(b []byte) (int, error) {
+	d.dk.SetReadDeadline(time.Now().Add(tepDungYen))
+	return d.r.Read(b)
+}
+
+// tsTep nhận tệp của câu thực hành.
+//
+//	?mo=1&c=câu&ten=tên&co=số byte&dau=dấu   xin gửi một tệp, trả về {ma, da}
+//	?ma=mã&tu=vị trí, thân là một phần        gửi tiếp, trả về {da} hoặc {da, tep} khi đã đủ
+//	?huy=mã                                  bỏ tệp đang gửi dở
+//	?xoa=mã                                  bỏ tệp vừa nộp nhầm
+//	?c=câu&ten=tên, thân là cả tệp            cách gửi của trang học sinh trước bản 3.8
 func (m *MayChu) tsTep(w http.ResponseWriter, r *http.Request) (any, error) {
 	if r.Method != http.MethodPost {
 		return nil, loi(405, "Yêu cầu không đúng dạng.")
@@ -291,17 +322,30 @@ func (m *MayChu) tsTep(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	q := r.URL.Query()
+	var cau int
+	fmt.Sscan(q.Get("c"), &cau)
+	so := func(ten string) (n int64) { fmt.Sscan(q.Get(ten), &n); return }
 	tra := func(v any, err error) (any, error) {
-		if errors.Is(err, truong.ErrPhienCu) {
+		switch {
+		case errors.Is(err, truong.ErrPhienCu):
 			return nil, errPhienCu
-		}
-		if err != nil {
+		case errors.Is(err, truong.ErrGuiLai):
+			return nil, loiHTTP{ma: 409, loi: err.Error(), them: map[string]any{"ly_do": "gui_lai"}}
+		case errors.Is(err, truong.ErrDangGhi):
+			return nil, loiHTTP{ma: 409, loi: err.Error(), them: map[string]any{"ly_do": "dang_ghi"}}
+		case err != nil:
 			return nil, loi(400, err.Error())
 		}
 		return v, nil
 	}
-	if x := q.Get("xoa"); x != "" {
-		return tra(map[string]bool{"ok": true}, c.XoaTep(p, x))
+	switch {
+	case q.Has("xoa"):
+		return tra(map[string]bool{"ok": true}, c.XoaTep(p, q.Get("xoa")))
+	case q.Has("huy"):
+		return tra(map[string]bool{"ok": true}, c.HuyTep(p, q.Get("huy")))
+	case q.Has("mo"):
+		ma, da, err := c.MoTep(p, cau, q.Get("ten"), so("co"), q.Get("dau"))
+		return tra(map[string]any{"ma": ma, "da": da}, err)
 	}
 	select {
 	case nhanTep <- struct{}{}:
@@ -309,22 +353,30 @@ func (m *MayChu) tsTep(w http.ResponseWriter, r *http.Request) (any, error) {
 	case <-r.Context().Done():
 		return nil, r.Context().Err()
 	}
-	http.NewResponseController(w).SetReadDeadline(time.Now().Add(3 * time.Minute))
-	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, truong.TepLonNhat+1))
-	if err != nil {
-		var l *http.MaxBytesError
-		if errors.As(err, &l) {
-			return nil, loi(400, "Tệp lớn quá 10 MB.")
+	than := docDeu{r.Body, http.NewResponseController(w)}
+	if q.Has("ma") {
+		da, t, err := c.GhiPhan(p, q.Get("ma"), so("tu"), than)
+		k := map[string]any{"da": da}
+		if t != nil {
+			k["tep"] = t
 		}
-		return nil, loi(400, "Tệp gửi chưa trọn. Em nộp lại.")
+		return tra(k, err)
 	}
-	var cau int
-	fmt.Sscan(q.Get("c"), &cau)
-	t, err := c.NopTep(p, cau, q.Get("ten"), b)
+	if r.ContentLength < 0 { // qua một số đường hầm thì không biết trước độ dài: trang cũ chỉ gửi tới 10 MB
+		b, err := io.ReadAll(io.LimitReader(than, 11<<20))
+		if err != nil || len(b) > 10<<20 {
+			return nil, loi(400, "Tệp gửi chưa trọn. Em nộp lại.")
+		}
+		t, err := c.NopTep(p, cau, q.Get("ten"), b)
+		return tra(t, err)
+	}
+	t, err := c.NopTepLien(p, cau, q.Get("ten"), r.ContentLength, than)
 	return tra(t, err)
 }
 
 // ---- Chấm tay và phiếu nộp bài ----
+
+var loaiPhim = map[string]string{".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg"}
 
 type hamCa func(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error)
 
@@ -371,27 +423,42 @@ func (m *MayChu) duongCham(ca func(string, hamCa)) {
 		return nil, nil
 	}))
 	ca("GET /api/ca/{ky}/tep/{tep}", chiChu(func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
-		sbd, ten, b, err := c.DocTep(r.PathValue("tep"))
+		t, err := c.MoTepNop(r.PathValue("tep"))
 		if err != nil {
 			return nil, loi(404, "Không có tệp này, hoặc tệp chưa kịp chép sang máy dự phòng.")
 		}
+		defer t.Close()
+		sbd, ten := t.SBD, t.Ten
 		duoi := path.Ext(ten)
 		if tenTep(duoi) != strings.TrimPrefix(duoi, ".") {
 			duoi = ""
 		}
-		// Luôn tải về, không mở trong trang: đây là tệp do học sinh gửi.
+		// Luôn tải về, không mở trong trang: đây là tệp do học sinh gửi. Riêng phim và tiếng thì trang chấm phát được ngay,
+		// nên ghi đúng loại; các loại này không chạy được mã.
 		h := w.Header()
 		h.Set("Content-Type", "application/octet-stream")
+		if l := loaiPhim[strings.ToLower(duoi)]; l != "" && r.URL.Query().Has("phat") {
+			h.Set("Content-Type", l)
+		}
 		h.Set("Cache-Control", "no-store")
 		h.Set("Content-Disposition", `attachment; filename="`+tenTep(sbd)+duoi+`"; filename*=UTF-8''`+url.PathEscape(sbd+"_"+ten))
-		w.Write(b)
+		h.Set("ETag", `"`+r.PathValue("tep")+`"`)   // tải đứt giữa chừng thì trình duyệt tải tiếp được
+		http.ServeContent(w, r, "", time.Time{}, t) // gửi dần từ đĩa, và cho tua tới giữa phim
 		return daTra{}, nil
 	}))
 	// Bảng tính được đọc ở máy chủ rồi gửi ra chữ và số để trang chấm vẽ lại.
 	ca("GET /api/ca/{ky}/tep/{tep}/bang", chiChu(func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
-		_, _, b, err := c.DocTep(r.PathValue("tep"))
+		t, err := c.MoTepNop(r.PathValue("tep"))
 		if err != nil {
 			return nil, loi(404, "Không có tệp này, hoặc tệp chưa kịp chép sang máy dự phòng.")
+		}
+		defer t.Close()
+		if t.Co > 40<<20 {
+			return nil, loi(400, "Bảng tính này lớn quá 40 MB. Tải về để mở bằng Excel.")
+		}
+		b, err := io.ReadAll(t)
+		if err != nil {
+			return nil, err
 		}
 		x, err := excel.XemBang(b)
 		if err != nil {

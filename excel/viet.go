@@ -96,7 +96,7 @@ func MauCauHoi() []byte {
 	}
 	them := [][]any{
 		{1, "GN", "Nối mỗi nước với thủ đô của nước đó.", "Việt Nam => Hà Nội", "Lào => Viêng Chăn", "Nhật Bản => Tokyo", "", "Bắc Kinh | Seoul", 1, "", "", "", ""},
-		{2, "TL", "Giải bài toán bằng cách lập phương trình. Tìm hai số biết tổng bằng 20 và hiệu bằng 4.", "", "", "", "", "Lập hệ 1. Giải ra 12 và 8: 1.", 2, "", "", "", ""},
+		{2, "TL", "Giải bài toán bằng cách lập phương trình. Tìm hai số biết tổng bằng 20 và hiệu bằng 4.", "", "", "", "", "Hai số là 12 và 8", 2, "", "", "", "", "", "Ý 1: Lập đúng hệ phương trình | 1\nÝ 2: Giải ra 12 và 8 | 1"},
 		{3, "TH", "Tạo bảng tính tính điểm trung bình của lớp rồi nộp tệp.", "Nhập điểm của năm bạn.", "Tính điểm trung bình bằng hàm AVERAGE.", "", "", "Công thức ở cột E dạng =AVERAGE(B2:D2)", 2, "", "", "", "", "Excel (.xlsx)", "a) Đủ dữ liệu của năm bạn | 0,5\nb) Công thức đúng | 1\nLưu tệp đúng tên | 0,5"},
 	}
 	return viet(func(f *excelize.File) {

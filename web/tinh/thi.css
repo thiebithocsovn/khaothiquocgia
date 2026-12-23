@@ -162,6 +162,12 @@ input:focus-visible + .tron { outline: 3px solid #7fb0ea; outline-offset: 2px; }
 .ds-tep li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 9px 13px; border-radius: 9px; background: var(--muc-nhat); }
 .ten-tep { font-weight: 600; overflow-wrap: anywhere; }
 .xong-tep { margin-left: auto; color: var(--duoc); font-size: 14px; }
+.dang-tep { margin-left: auto; color: var(--chi-nhat); font-size: 14px; font-variant-numeric: tabular-nums; }
+.ds-tep progress { flex: 1 0 100%; height: 8px; border: 0; border-radius: 8px; overflow: hidden; accent-color: var(--but); background: #fff; }
+.ds-tep progress::-webkit-progress-bar { background: #fff; }
+.ds-tep progress::-webkit-progress-value { background: var(--but); }
+.ds-tep progress::-moz-progress-bar { background: var(--but); }
+#che-tep { margin-top: 14px; font-variant-numeric: tabular-nums; }
 .hong-tep { margin-left: auto; color: var(--loi); font-weight: 600; font-size: 14px; }
 
 /* Từng câu một */

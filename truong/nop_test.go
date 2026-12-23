@@ -43,7 +43,7 @@ func TestNopTepVaChamTay(t *testing.T) {
 		cau int
 		ten string
 		b   []byte
-	}{{3, "a.txt", []byte("x")}, {9, "a.txt", []byte("x")}, {4, "virus.EXE", []byte("x")}, {4, "to.docx", make([]byte, TepLonNhat+1)}, {4, "rong.docx", nil}} {
+	}{{3, "a.txt", []byte("x")}, {9, "a.txt", []byte("x")}, {4, "virus.EXE", []byte("x")}, {4, "rong.docx", nil}} {
 		if _, err := b.ca.NopTep(p, x.cau, x.ten, x.b); err == nil {
 			t.Errorf("nhận %s ở câu %d", x.ten, x.cau)
 		}

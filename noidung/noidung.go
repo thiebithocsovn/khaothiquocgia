@@ -52,6 +52,7 @@ type CauHoi struct {
 	Nop     string    `json:"nop,omitempty"`      // TH: cách nhận bài
 	LoaiTep string    `json:"loai_tep,omitempty"` // TH: loại tệp được nộp, trống là mọi loại
 	TieuChi []TieuChi `json:"tieu_chi,omitempty"` // TL, TH: có thì điểm câu bằng tổng các tiêu chí
+	Tach    []TieuChi `json:"tach,omitempty"`     // các ý tách từ hướng dẫn chấm của câu cũ, chỉ để khung soạn điền sẵn, không lưu
 }
 
 // CauThi là câu trong một mã đề, gửi xuống máy học sinh. Không mang đáp án hay số câu gốc.

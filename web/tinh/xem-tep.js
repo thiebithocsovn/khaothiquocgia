@@ -1,19 +1,23 @@
 // Xem tệp học sinh nộp ngay trong trang chấm. Word và PowerPoint vẽ trong khung cách ly; Excel do máy chủ đọc ra chữ và số;
-// PDF, hình và tệp chữ dùng sẵn của trình duyệt. Không gửi bài ra ngoài.
+// PDF, hình, phim và tệp chữ dùng sẵn của trình duyệt. Không gửi bài ra ngoài.
 import { h, thay, api, coTep } from './chung.js';
 
 const HINH = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
 const CHU = new Set(['txt', 'csv', 'md', 'py', 'html', 'htm', 'css', 'json', 'xml', 'c', 'cpp', 'h', 'java', 'pas', 'sql', 'log']);
+const PHIM = new Set(['mp4', 'm4v', 'mov', 'webm']), TIENG = new Set(['mp3', 'm4a', 'wav', 'ogg']);
+const MB = 1048576, GIOI_HAN = { docx: 80, pptx: 80, xlsx: 40, pdf: 150 }; // MB; lớn hơn thì mở ngay trong trang sẽ làm treo trình duyệt
+const CHU_DAU = 400000; // byte đầu của tệp chữ
+const quaTo = t => { const d = duoi(t), g = GIOI_HAN[d] || (d in HINH ? 150 : 0); return g && t.co > g * MB ? g : 0; };
 const duoi = t => /\.([^.]+)$/.exec(t.ten)?.[1].toLowerCase() || '';
-export const xemDuoc = t => { const d = duoi(t); return d in HINH || CHU.has(d) || ['docx', 'pptx', 'xlsx', 'pdf'].includes(d); };
+export const xemDuoc = t => { const d = duoi(t); return d in HINH || CHU.has(d) || PHIM.has(d) || TIENG.has(d) || ['docx', 'pptx', 'xlsx', 'pdf'].includes(d); };
 
 const nho = new Map(); // giữ vài tệp vừa mở, để lật qua lật lại giữa các em không phải tải lại
-async function lay(ca, t) {
+async function lay(ca, t, dau) { // dau: chỉ lấy chừng này byte đầu
   if (!nho.has(t.id)) {
-    const p = fetch(`/api/ca/${ca}/tep/${t.id}`, { credentials: 'same-origin' }).then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.loi || 'Chưa tải được tệp.'); return r.arrayBuffer(); });
+    const p = fetch(`/api/ca/${ca}/tep/${t.id}`, { credentials: 'same-origin', headers: dau && t.co > dau ? { Range: `bytes=0-${dau - 1}` } : {} }).then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.loi || 'Chưa tải được tệp.'); return r.arrayBuffer(); });
     p.catch(() => nho.delete(t.id));
-    nho.set(t.id, p);
-    if (nho.size > 12) nho.delete(nho.keys().next().value);
+    nho.set(t.id, p); p.co = Math.min(t.co, dau || t.co);
+    for (const k of [...nho.keys()].slice(0, -1)) if (nho.size > 12 || [...nho.values()].reduce((a, x) => a + x.co, 0) > 200 * MB) nho.delete(k);
   }
   return nho.get(t.id);
 }
@@ -100,31 +104,45 @@ function bieuDo(b) {
 
 // ---- Tệp chữ ----
 
-function docChu(b) {
-  const u = new Uint8Array(b, 0, Math.min(b.byteLength, 400000));
+function docChu(b, cat) { // cat: b chỉ là phần đầu của tệp
+  const u = new Uint8Array(b);
   if (u[0] === 0xff && u[1] === 0xfe) return new TextDecoder('utf-16le').decode(u);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(b.byteLength > u.length ? u.subarray(0, u.lastIndexOf(10) + 1 || u.length) : u); } catch { return new TextDecoder('windows-1258').decode(u); }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(cat ? u.subarray(0, u.lastIndexOf(10) + 1 || u.length) : u); } catch { return new TextDecoder('windows-1258').decode(u); }
 }
 
 const boURL = []; // địa chỉ tạm của hình và PDF, nhả bớt khi mở nhiều
-const taoURL = (b, type) => { const u = URL.createObjectURL(new Blob([b], { type })); boURL.push(u); if (boURL.length > 16) URL.revokeObjectURL(boURL.shift()); return u; };
+const taoURL = (b, type) => {
+  const u = URL.createObjectURL(new Blob([b], { type })); boURL.push([u, b.byteLength]);
+  while (boURL.length > 1 && (boURL.length > 16 || boURL.reduce((a, x) => a + x[1], 0) > 300 * MB)) URL.revokeObjectURL(boURL.shift()[0]);
+  return u;
+};
+const khongXem = (ca, t, chu) => h('div.khong-xem', h('p', h('b', t.ten)), h('p', chu), h('a.nut.chinh', { href: `/api/ca/${ca}/tep/${t.id}` }, `Tải về (${coTep(t.co)})`));
+
+// Phim và tiếng phát thẳng từ máy chủ, tải tới đâu xem tới đó nên tệp 1 GB cũng mở ngay.
+function phat(ca, t, loai) {
+  const e = h(loai, { controls: true, preload: 'metadata', src: `/api/ca/${ca}/tep/${t.id}?phat=1`, 'aria-label': 'Bài làm: ' + t.ten });
+  e.addEventListener('error', () => e.replaceWith(khongXem(ca, t, 'Trình duyệt không phát được tệp này, thường do phim quay theo chuẩn mới (H.265). Tải về để mở bằng phần mềm xem phim.')));
+  return e;
+}
 
 /** Vẽ một tệp vào noi. conDung(): còn đang xem tệp này không, để tệp tải chậm không đè lên bài của em khác. */
 export async function xemTep(noi, ca, t, conDung) {
   const d = duoi(t);
-  if (!xemDuoc(t)) return void thay(noi, h('div.khong-xem', h('p', h('b', t.ten)), h('p', d === 'sb3' ? 'Tệp Scratch chưa xem trực tiếp được. Tải về rồi mở bằng Scratch.' : ['doc', 'xls', 'ppt'].includes(d) ? 'Tệp Office kiểu cũ chưa xem trực tiếp được. Tải về để mở bằng Word, Excel hoặc PowerPoint.' : 'Loại tệp này chưa xem trực tiếp được. Tải về để mở.'), h('a.nut.chinh', { href: `/api/ca/${ca}/tep/${t.id}` }, `Tải về (${coTep(t.co)})`)));
+  if (!xemDuoc(t)) return void thay(noi, khongXem(ca, t, d === 'sb3' ? 'Tệp Scratch chưa xem trực tiếp được. Tải về rồi mở bằng Scratch.' : ['doc', 'xls', 'ppt'].includes(d) ? 'Tệp Office kiểu cũ chưa xem trực tiếp được. Tải về để mở bằng Word, Excel hoặc PowerPoint.' : 'Loại tệp này chưa xem trực tiếp được. Tải về để mở.'));
+  if (quaTo(t)) return void thay(noi, khongXem(ca, t, `Tệp này lớn quá ${quaTo(t)} MB nên không mở ngay trong trang. Tải về để mở bằng phần mềm trên máy.`));
+  if (PHIM.has(d) || TIENG.has(d)) return void thay(noi, phat(ca, t, PHIM.has(d) ? 'video.xem-phim' : 'audio.xem-tieng'));
   thay(noi, h('p.mo.dang-mo', { role: 'status' }, 'Đang mở ' + t.ten + '…'));
   try {
     let e;
     if (d === 'xlsx') e = bang(await api(`/api/ca/${ca}/tep/${t.id}/bang`));
     else {
-      const b = await lay(ca, t);
+      const b = await lay(ca, t, CHU.has(d) ? CHU_DAU : 0);
       if (d === 'docx' || d === 'pptx') e = khungCachLy(d, b);
       else if (d === 'pdf') {
         if (new TextDecoder('latin1').decode(b.slice(0, 1024)).indexOf('%PDF-') < 0) throw new Error('Tệp này không phải PDF, hoặc đã hỏng.');
         e = h('iframe.xem-khung', { src: taoURL(b, 'application/pdf') + '#navpanes=0&view=FitH', title: 'Bài làm của học sinh' });
       } else if (d in HINH) { e = h('img.xem-hinh', { src: taoURL(b, HINH[d]), alt: 'Bài làm: ' + t.ten }); e.addEventListener('error', () => e.replaceWith(h('p.bao.loi', 'Hình này hỏng hoặc sai loại. Tải về để kiểm tra.'))); }
-      else e = h('pre.xem-chu', docChu(b));
+      else e = h('div', t.co > CHU_DAU && h('p.bao', 'Tệp dài, ở đây chỉ hiện phần đầu. Tải về để xem đủ.'), h('pre.xem-chu', docChu(b, t.co > b.byteLength)));
     }
     if (conDung()) thay(noi, e);
   } catch (e) { if (conDung()) thay(noi, h('p.bao.loi', { role: 'alert' }, e.message)); }

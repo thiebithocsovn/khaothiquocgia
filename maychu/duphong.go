@@ -137,17 +137,28 @@ func (m *MayChu) duongDuPhong(x *http.ServeMux) {
 		fmt.Sscan(r.URL.Query().Get("tu"), &tu)
 		return c.ThayDoi(tu)
 	}))
-	x.Handle("GET /api/db/tep", may(func(w http.ResponseWriter, r *http.Request) (any, error) { // tệp học sinh nộp, chép từng tệp một
+	x.Handle("GET /api/db/tep", may(func(w http.ResponseWriter, r *http.Request) (any, error) { // tệp học sinh nộp, mỗi lần một đoạn
 		c, _, err := m.caTen(r.URL.Query().Get("ca"))
 		if err != nil {
 			return nil, err
 		}
-		_, _, b, err := c.DocTep(r.URL.Query().Get("id"))
+		t, err := c.MoTepNop(r.URL.Query().Get("id"))
 		if err != nil {
 			return nil, loi(404, "Không có tệp này.")
 		}
+		defer t.Close()
+		if !r.URL.Query().Has("tu") { // máy dự phòng trước bản 3.8 chỉ hỏi một lần và cần cả tệp
+			w.Header().Set("Content-Type", "application/octet-stream")
+			io.Copy(w, t)
+			return daTra{}, nil
+		}
+		var tu int64
+		fmt.Sscan(r.URL.Query().Get("tu"), &tu)
+		if _, err := t.Seek(max(0, tu), io.SeekStart); err != nil {
+			return nil, err
+		}
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Write(b)
+		io.CopyN(w, t, phanChep)
 		return daTra{}, nil
 	}))
 	x.Handle("GET /api/db/nhat-ky", may(func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -453,24 +464,39 @@ func (m *MayChu) chepMotLuot(nc context.Context) error {
 	return nil
 }
 
-// chepTepNop chép nốt nội dung các tệp học sinh nộp. Mỗi lượt vài tệp, để bài làm và nhật ký luôn được chép trước.
+const (
+	phanChep = 16 << 20        // một đoạn tệp chép sang máy dự phòng
+	lauChep  = 3 * time.Second // mỗi lượt chỉ chép tệp trong khoảng này
+)
+
+// chepTepNop chép nốt nội dung các tệp học sinh nộp, tệp nhỏ trước. Mỗi lượt dừng sau vài giây dù chưa xong,
+// để bài làm và nhật ký của mọi em luôn được chép trước.
 func (m *MayChu) chepTepNop(nc context.Context, k *MayKhac) error {
 	m.mu.RLock()
 	sao := maps.Clone(m.banSao)
 	m.mu.RUnlock()
+	het := time.Now().Add(lauChep)
 	for ky, b := range sao {
-		for _, id := range b.TepThieu(8) {
-			var f bytes.Buffer
-			err := m.goiMay(nc, k, "/api/db/tep?ca="+ky+"&id="+urlMa(id), 60*time.Second, &f)
-			var l loiHTTP
-			if errors.As(err, &l) && l.ma == 404 {
-				continue // em vừa bỏ tệp này, lượt chép sau sẽ biết
-			}
-			if err == nil {
-				err = b.LuuTep(id, f.Bytes())
-			}
-			if err != nil {
-				return err
+		for _, id := range b.TepThieu(50) {
+			for xong := false; !xong; {
+				if time.Now().After(het) {
+					return nil
+				}
+				var f bytes.Buffer
+				err := m.goiMay(nc, k, fmt.Sprintf("/api/db/tep?ca=%s&id=%s&tu=%d", ky, urlMa(id), b.DaChep(id)), 60*time.Second, &f)
+				var l loiHTTP
+				if errors.As(err, &l) && l.ma == 404 {
+					break // em vừa bỏ tệp này, lượt chép sau sẽ biết
+				}
+				if err == nil {
+					xong, err = b.ChepPhan(id, f.Bytes())
+				}
+				if err != nil {
+					return err
+				}
+				if f.Len() == 0 && !xong {
+					break
+				}
 			}
 		}
 	}
@@ -499,7 +525,7 @@ func (m *MayChu) chepFile(nc context.Context, k *MayKhac, ky string) error {
 		b.Dong()
 		delete(m.banSao, ky)
 	}
-	truong.XoaFileCa(m.tepCa(ky))
+	truong.XoaCSDL(m.tepCa(ky)) // giữ các tệp nộp đã chép, chỉ thay phần dữ liệu
 	if err := os.Rename(tam, m.tepCa(ky)); err != nil {
 		return err
 	}

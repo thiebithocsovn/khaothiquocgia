@@ -14,9 +14,9 @@ b) Có chữ in đậm | 0,5
 b) Chèn được hình ảnh | 0,5`, 'Dòng “Nộp bài” ghi: Word, Excel, PowerPoint, PDF, Hình ảnh, Scratch, Python, Liên kết, hoặc Chấm trực tiếp. Mỗi tiêu chí một dòng, điểm đứng sau dấu |. Câu chỉ có một nhiệm vụ thì bỏ các dòng a), b).'],
   ['Tự luận', `Câu 1 [TL]: Nêu hai cách giữ an toàn mật khẩu.
 Các ý chấm:
-Không chia sẻ mật khẩu cho người khác | 0,5
-Đặt mật khẩu dài, khó đoán | 0,5
-Gợi ý đáp án: Chấp nhận cách diễn đạt khác nếu đúng ý.`, 'Điểm của câu bằng tổng các ý chấm.'],
+Ý 1: Không chia sẻ mật khẩu cho người khác | 0,5
+Ý 2: Đặt mật khẩu dài, khó đoán | 0,5
+Gợi ý đáp án: Chấp nhận cách diễn đạt khác nếu đúng ý.`, 'Mỗi ý một dòng, điểm đứng sau dấu |. Điểm của câu bằng tổng các ý. Hướng dẫn chấm viết liền như “Lập hệ 1. Giải đúng 0,5.” cũng tự tách thành từng ý, nếu cộng lại khớp điểm của câu.'],
   ['4 đáp án', `Câu 1: Thiết bị nào sau đây là thiết bị vào?
 A. Màn hình
 B. Bàn phím

@@ -109,11 +109,12 @@ export const LOAI_TEP = {
   powerpoint: ['PowerPoint (.pptx)', '.pptx'],
   pdf: ['PDF (.pdf)', '.pdf'],
   anh: ['Hình ảnh (.png, .jpg)', '.png,.jpg,.jpeg,.bmp,.gif,.webp'],
+  video: ['Video (.mp4, .webm, .mov)', '.mp4,.webm,.mov,.m4v'],
   scratch: ['Scratch (.sb3)', '.sb3'],
   python: ['Python (.py)', '.py'],
 };
 export const chuY = i => String.fromCharCode(97 + i) + ')';
-export const coTep = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB';
+export const coTep = n => n >= 1073741824 ? (n / 1073741824).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' GB' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB';
 
 // Phần đề của một câu: đoạn dẫn, nội dung, hình, các ý thực hành. Không có phần chọn đáp án.
 export function deCau(c, truoc) {

@@ -1,11 +1,11 @@
 # Khảo thí
 
-**Bản 3.7.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.8.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
 1. **Máy mới:** tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở. Muốn giữ dữ liệu ngay cạnh chương trình thì dùng bản [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng.
-   **Nâng cấp máy đang dùng:** đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`, rồi chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Mở file mới ở thư mục khác thì chương trình bắt đầu với dữ liệu trống; dữ liệu cũ vẫn nằm ở thư mục cũ. Dùng cùng phiên bản cho máy dự phòng.
+   **Nâng cấp máy đang dùng:** số bản đang chạy hiện ở góc dưới bên trái trang giáo viên. Đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`, rồi chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Mở file mới ở thư mục khác thì chương trình bắt đầu với dữ liệu trống; dữ liệu cũ vẫn nằm ở thư mục cũ. Dùng cùng phiên bản cho máy dự phòng.
 2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** (có trong bản .zip) khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
 3. Mở **KhaoThi.exe**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
 4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
@@ -39,15 +39,19 @@ b) Có chữ in đậm | 0,5
 b) Chèn được hình ảnh | 0,5
 ```
 
-Dòng *Nộp bài* ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Scratch, Python, Liên kết, hoặc Chấm trực tiếp. Hình trong Word không chép kèm chữ được: dán riêng từng hình, hoặc nhập cả file.
+Dòng *Nộp bài* ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Video, Scratch, Python, Liên kết, hoặc Chấm trực tiếp. Hình trong Word không chép kèm chữ được: dán riêng từng hình, hoặc nhập cả file.
 
 **Nhập từ file Word:** mỗi câu bắt đầu bằng “Câu 1.”; phương án đúng gạch chân, tô màu, hoặc có dòng “Đáp án: B”; bảng đáp án cuối đề cũng đọc được. Công thức gõ bằng Equation của Word được giữ. Công thức MathType và hình vẽ của Word không đọc được, chương trình báo tên câu để chụp lại thành hình. Trang soạn có nút tải file mẫu.
 
 **Điểm:** mỗi câu đặt theo bước 0,25. Ca mới quy tổng điểm về thang 10, tắt được; có thể làm tròn về số nguyên. Ca tạo từ bản trước giữ nguyên cách chấm cũ.
 
-**Câu thực hành** gồm nội dung, các ý a, b, c, cách nhận bài và tiêu chí chấm. Có ba cách nhận bài: nộp tệp hoặc liên kết, chỉ nộp liên kết, giáo viên chấm trực tiếp tại lớp. Chọn loại tệp thì học sinh chỉ nộp được đúng loại đó. Có tiêu chí thì điểm của câu bằng tổng các tiêu chí. Câu tự luận cũng đặt được các ý chấm như vậy. Học sinh không thấy tiêu chí và gợi ý đáp án.
+**Câu thực hành** gồm nội dung, các ý a, b, c, cách nhận bài và tiêu chí chấm. Có ba cách nhận bài: nộp tệp hoặc liên kết, chỉ nộp liên kết, giáo viên chấm trực tiếp tại lớp. Chọn loại tệp thì học sinh chỉ nộp được đúng loại đó. Có tiêu chí thì điểm của câu bằng tổng các tiêu chí. Học sinh không thấy tiêu chí và gợi ý đáp án.
 
-**Chấm tự luận, thực hành:** ở bước **Kết quả**, chọn câu rồi chọn học sinh. Bài làm mở ngay ở giữa trang, bên phải là các tiêu chí để tích; điểm tự cộng và tự lưu, sửa tay được. Xem trực tiếp được Word (.docx), Excel (.xlsx, có công thức và biểu đồ), PowerPoint (.pptx), PDF, hình và tệp chữ, không cần Internet hay Office. Tệp Scratch, Office kiểu cũ (.doc, .xls, .ppt) thì tải về để mở. Trang Word hiện gần giống trong Word chứ không giống từng nét; cần soi kỹ định dạng thì tải về. Câu chấm trực tiếp tại lớp thì chấm được ngay khi các em đang làm. Chưa chấm xong thì điểm ghi là tạm tính.
+**Nộp tệp:** mỗi câu tối đa 5 tệp, mỗi tệp tối đa 1 GB. Trang học sinh hiện phần trăm đã gửi và thời gian còn lại, có nút **Hủy**. Rớt mạng thì tệp tự gửi tiếp từ chỗ dở; lỡ tải lại trang thì chọn lại đúng tệp đó là gửi tiếp. Tệp chọn trước giờ nộp mà chưa gửi xong thì được gửi nốt trong 15 phút sau khi hết giờ. Trong lúc đó, bấm kết thúc ca thì chương trình nhắc còn em đang gửi tệp.
+
+**Câu tự luận** chấm theo từng ý: Ý 1, Ý 2… mỗi ý có điểm riêng, điểm của câu bằng tổng các ý. Trong file Word, ghi dòng *Các ý chấm:* rồi mỗi ý một dòng, điểm đứng sau dấu |. *Hướng dẫn chấm* viết liền như “Lập hệ 1. Giải đúng 0,5.” cũng tự tách thành từng ý, nếu cộng lại khớp điểm của câu.
+
+**Chấm tự luận, thực hành:** ở bước **Kết quả**, chọn câu rồi chọn học sinh. Bài làm mở ngay ở giữa trang, bên phải là các tiêu chí để tích; điểm tự cộng và tự lưu, sửa tay được. Xem trực tiếp được Word (.docx), Excel (.xlsx, có công thức và biểu đồ), PowerPoint (.pptx), PDF, hình, video (.mp4, .webm, .mov), âm thanh và tệp chữ, không cần Internet hay Office. Video phát ngay, không phải chờ tải hết. Word, PowerPoint trên 80 MB, Excel trên 40 MB, PDF và hình trên 150 MB thì tải về để mở. Tệp Scratch, Office kiểu cũ (.doc, .xls, .ppt) thì tải về để mở. Trang Word hiện gần giống trong Word chứ không giống từng nét; cần soi kỹ định dạng thì tải về. Câu chấm trực tiếp tại lớp thì chấm được ngay khi các em đang làm. Chưa chấm xong thì điểm ghi là tạm tính.
 
 Đề có câu thực hành thì máy học sinh không giữ toàn màn hình và không báo rời màn hình, vì các em phải mở phần mềm khác.
 
@@ -78,6 +82,7 @@ Máy của trường phải bật và chương trình phải mở thì trang Git
 - Kiểm tra đường truyền tới máy giáo viên. Ví dụ, 3.000 máy tải mỗi máy 2 MB trong 5 phút cần trung bình 160 Mb/s chỉ cho dữ liệu đề. Phải tính thêm lưu lượng giao diện, các lần tải lại và các thiết bị dùng chung mạng. Một điểm Wi-Fi có thể nghẽn ngay cả khi máy chủ còn rảnh.
 - Nên để mỗi máy học sinh kết nối trực tiếp bằng địa chỉ nội bộ riêng. Nếu cả trường đi qua một địa chỉ chung, giới hạn tra cứu có thể chặn lượt vào phòng. Mỗi phút một địa chỉ được tra cứu tối đa 300 lượt nội bộ hoặc 1.200 lượt qua Internet. Bước xác nhận có giới hạn riêng tương tự. Dùng mã riêng có thể cần hai lượt tra cứu.
 - Đối chiếu số đã nộp và câu trả lời sau khi mở lại máy. Thử rớt mạng rồi kết nối lại và diễn tập chuyển máy dự phòng. Nếu còn lỗi, thiếu câu, lệch giờ hoặc nghẽn khi phát đề, khắc phục và thi thử lại trước khi dùng chính thức.
+- Đề có câu nộp tệp lớn thì tính trước **chỗ trống ổ đĩa** và **thời gian gửi**. 40 em mỗi em nộp 1 GB cần 40 GB, và 40 GB nữa ở máy dự phòng. Qua dây mạng 1 Gb/s dùng chung thì lượt nộp đó mất ít nhất 6 phút, qua mạng 100 Mb/s mất khoảng 1 giờ. Học sinh ở nhà có đường gửi 10 Mb/s cần khoảng 15 phút cho một tệp 1 GB. Chương trình luôn chừa 2 GB cho bài làm và điểm; gần hết chỗ thì ngừng nhận tệp, không ảnh hưởng phần trả lời.
 
 ## Ai làm gì
 
@@ -193,11 +198,12 @@ Trong Command Prompt, chạy thử một ca riêng trên máy giáo viên, khôn
 
 ## Dữ liệu nằm ở đâu
 
-Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải thẳng `KhaoThi.exe` thì dữ liệu nằm ở `%LOCALAPPDATA%\KhaoThi\KhaoThi-DuLieu`: tải bản mới về mở là gặp lại dữ liệu cũ, dọn thư mục Tải xuống không mất. Dùng bản giải nén từ [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), hoặc đang dùng từ bản 3.4 trở về trước, thì dữ liệu nằm trong thư mục `KhaoThi-DuLieu` cạnh chương trình; nâng cấp bằng cách chép file mới đè lên file cũ. Sao lưu thì tắt chương trình rồi chép cả thư mục.
+Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải thẳng `KhaoThi.exe` thì dữ liệu nằm ở `%LOCALAPPDATA%\KhaoThi\KhaoThi-DuLieu`: tải bản mới về mở là gặp lại dữ liệu cũ, dọn thư mục Tải xuống không mất. Dùng bản giải nén từ [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), hoặc đang dùng từ bản 3.4 trở về trước, thì dữ liệu nằm trong thư mục `KhaoThi-DuLieu` cạnh chương trình; nâng cấp bằng cách chép file mới đè lên file cũ. Sao lưu thì tắt chương trình rồi chép cả thư mục. Ổ C sắp đầy thì dùng bản giải nén trên ổ khác.
 
 | File | Nội dung |
 |---|---|
 | `ca/*.db` | Mỗi ca thi một file: bài làm, nhật ký, điểm |
+| `ca/*.db.tep/` | Tệp thực hành học sinh đã nộp trong ca đó. Sao lưu phải chép cả thư mục này |
 | `trung-tam.db` | Đề, **đáp án chưa mã hóa**, danh sách, kết quả |
 | `nhat-ky-quan-tri.jsonl` | Ai đã duyệt, cấp quyền, mở ca, chấm bài, lúc nào |
 | `cau-hinh.json`, `chung-chi.pem` | Trường, tài khoản, mật khẩu đã băm, mã mở của các ca, khóa của máy chủ. Không gửi cho ai |
@@ -223,6 +229,12 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
 
+**Bản 3.8.0**, trên máy Linux 2 nhân, không đi qua mạng vật lý:
+
+- Một tệp đúng 1 GB nộp bằng Chrome, giữa chừng rớt mạng, tải lại trang và khởi động lại máy chủ: nội dung khớp từng byte, máy chủ dùng dưới 100 MB bộ nhớ. Phát và tua video đó ngay trong trang chấm.
+- 40 em cùng nộp tệp 50 MB trong khi các em khác vẫn lưu bài: không lượt lỗi, lượt lưu lâu nhất 0,4 giây. Máy dự phòng chép đủ 40 tệp, tắt máy chính rồi tiếp quản thì mở được cả 40.
+- Hết giờ khi tệp đang gửi: tệp được nhận nốt rồi bài tự nộp.
+
 Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 
 - **Đường hầm Internet thật** (Tailscale, Cloudflare) với đủ số em. Tốc độ và giới hạn của các dịch vụ này không nằm trong tay phần mềm.
@@ -235,7 +247,7 @@ Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 - Không giám sát bằng camera. Thi ở nhà thì không có gì ngăn được em xem tài liệu.
 - Trình duyệt không khóa được máy tính. Rời màn hình thi thì giám thị được báo, nhưng vẫn cần giám thị trong phòng.
 - Đề Word phải ở dạng .docx. Công thức MathType và hình vẽ của Word phải chụp lại thành hình.
-- Câu tự luận dài nhất khoảng 6.500 chữ cái. Câu thực hành nhận 5 tệp, mỗi tệp tới 10 MB, không nhận tệp chạy được.
+- Câu tự luận dài nhất khoảng 6.500 chữ cái. Câu thực hành nhận 5 tệp, mỗi tệp tới 1 GB, không nhận tệp chạy được. Máy chủ tắt giữa lúc gửi thì tệp đang dở phải gửi lại từ đầu.
 
 ## Biên dịch từ mã nguồn
 

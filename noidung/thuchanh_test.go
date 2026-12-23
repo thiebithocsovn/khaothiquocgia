@@ -2,6 +2,7 @@ package noidung
 
 import (
 	"encoding/json"
+	"fmt"
 	"math/rand/v2"
 	"os"
 	"slices"
@@ -24,7 +25,7 @@ func TestDocTieuChi(t *testing.T) {
 		"Đổi màu chữ: 0,5":                    {0, "Đổi màu chữ", 0.5, true},
 		"Có dữ liệu – 1,25 điểm.":             {0, "Có dữ liệu", 1.25, true},
 		"Có bảng\t0,75":                       {0, "Có bảng", 0.75, true},
-		"Ý 1: Lập đúng phương trình | 1":      {0, "Lập đúng phương trình", 1, true},
+		"Ý 1: Lập đúng phương trình | 1":      {0, "Ý 1: Lập đúng phương trình", 1, true},
 		"2. Trình bày sạch | 0,25":            {0, "Trình bày sạch", 0.25, true},
 		"Gõ đúng nội dung: HỘI KHỎE 2026 | 1": {0, "Gõ đúng nội dung: HỘI KHỎE 2026", 1, true},
 		"Gõ đúng số 5":                        {0, "Gõ đúng số 5", 0, false},
@@ -38,10 +39,50 @@ func TestDocTieuChi(t *testing.T) {
 	}
 }
 
+func TestTachHuongDan(t *testing.T) {
+	gon := func(ds []TieuChi) (s string) {
+		for _, t := range ds {
+			s += fmt.Sprintf("%s=%v|", t.Ten, t.Diem)
+		}
+		return
+	}
+	for _, x := range []struct {
+		s    string
+		diem float64
+		chac bool
+		ra   string
+	}{
+		{"Đặt ẩn và điều kiện 0,5. Lập phương trình 1. Giải đúng 55 km/h và 45 km/h 1. Thử lại 0,5.", 3, true, "Đặt ẩn và điều kiện=0.5|Lập phương trình=1|Giải đúng 55 km/h và 45 km/h=1|Thử lại=0.5|"},
+		{"Lập hệ 1. Giải ra 12 và 8: 1.", 2, true, "Lập hệ=1|Giải ra 12 và 8=1|"},
+		{"Ý 1: Không chia sẻ (0,5 điểm)\nÝ 2: Đặt dài (0,5 điểm)", 1, true, "Ý 1: Không chia sẻ=0.5|Ý 2: Đặt dài=0.5|"},
+		{"- Mở bài | 0,5\n- Thân bài | 2", 1, false, "Mở bài=0.5|Thân bài=2|"}, // câu không ghi điểm: lấy theo các ý
+		{"- Mở bài | 0,5\n- Thân bài | 2", 3, true, ""},                        // cộng lại lệch điểm của câu: để nguyên
+		{"Lập hệ 1. Giải ra 12 và 8.", 2, true, ""},
+		{"Đủ ý được 1 điểm", 1, true, ""},
+		{"Có dữ liệu 1. Trình bày đẹp", 1, true, ""},
+		{"", 1, true, ""},
+	} {
+		if got := gon(TachHuongDan(x.s, x.diem, x.chac)); got != x.ra {
+			t.Errorf("%q: %s", x.s, got)
+		}
+	}
+}
+
+func TestTuLuanGiuChuY(t *testing.T) {
+	c := GonCau(CauHoi{So: 1, Loai: TuLuan, NoiDung: "x", TieuChi: []TieuChi{{Y: 1, Ten: "Vẽ hình", Diem: 0.5}, {Ten: "Ý 2: Chứng minh", Diem: 1}}})
+	if c.TieuChi[0].Ten != "a) Vẽ hình" || c.TieuChi[0].Y != 0 || c.Diem != 1.5 {
+		t.Errorf("%+v", c)
+	}
+	c.Tach = c.TieuChi
+	if d := GonCau(c); d.TieuChi[0].Ten != "a) Vẽ hình" || d.Tach != nil {
+		t.Error("lưu lần nữa bị lặp chữ", d.TieuChi[0].Ten)
+	}
+}
+
 func TestDocNopBai(t *testing.T) {
 	for vao, m := range map[string][2]string{
 		"Word (.docx)": {NopTep, "word"}, "tệp Excel": {NopTep, "excel"}, "bài trình chiếu": {NopTep, "powerpoint"}, "file .pptx hoặc liên kết": {NopTep, "powerpoint"},
-		"hình chụp màn hình": {NopTep, "anh"}, "PDF": {NopTep, "pdf"}, "Scratch .sb3": {NopTep, "scratch"}, "tệp hoặc liên kết": {NopTep, ""},
+		"hình chụp màn hình": {NopTep, "anh"}, "PDF": {NopTep, "pdf"}, "Scratch .sb3": {NopTep, "scratch"}, "Video .mp4": {NopTep, "video"}, "tệp hoặc liên kết": {NopTep, ""},
 		"liên kết (URL)": {NopLienKet, ""}, "Link Google Drive": {NopLienKet, ""}, "Giáo viên chấm trực tiếp tại lớp": {NopTrucTiep, ""},
 	} {
 		if n, l, ok := DocNopBai(vao); n != m[0] || l != m[1] || !ok {

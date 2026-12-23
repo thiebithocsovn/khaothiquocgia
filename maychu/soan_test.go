@@ -2,6 +2,7 @@ package maychu
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,16 +11,19 @@ import (
 	"time"
 
 	"github.com/thiebithocsovn/khaothiquocgia/excel"
-	"github.com/thiebithocsovn/khaothiquocgia/truong"
+	"github.com/thiebithocsovn/khaothiquocgia/may"
 	"github.com/thiebithocsovn/khaothiquocgia/web"
 	"github.com/thiebithocsovn/khaothiquocgia/word"
 )
 
-func (x *mayThu) tho(pt, duong string, b []byte, tok string) (int, http.Header, []byte) {
+func (x *mayThu) tho(pt, duong string, b []byte, tok string, dau ...string) (int, http.Header, []byte) {
 	x.t.Helper()
 	r, _ := http.NewRequest(pt, fmt.Sprintf("http://localhost:%d%s", x.http, duong), bytes.NewReader(b))
 	if tok != "" {
 		r.Header.Set("Authorization", "Bearer "+tok)
+	}
+	if len(dau) == 2 {
+		r.Header.Set(dau[0], dau[1])
 	}
 	p, err := x.c.Do(r)
 	if err != nil {
@@ -120,11 +124,57 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 		b  []byte
 		p  string
 		ma int
-	}{{"c=1&ten=a.txt", tep, p1, 400}, {"c=7&ten=a.exe", tep, p1, 400}, {"c=7&ten=a.txt", make([]byte, truong.TepLonNhat+10), p1, 400}, {"c=7&ten=a.txt", tep, "sai", 401}} {
+	}{{"c=1&ten=a.txt", tep, p1, 400}, {"c=7&ten=a.exe", tep, p1, 400}, {"c=7&ten=a.txt", tep, "sai", 401}} {
 		if st, _, raw := x.tho("POST", "/api/ts/tep?"+y.d, y.b, y.p); st != y.ma {
 			t.Errorf("%s: %d %s", y.d, st, raw)
 		}
 	}
+	// Gửi từng phần: xin chỗ, gửi, hỏi lại chỗ đang dở, gửi nốt. Người chấm tải được từ giữa tệp, và chỉ nd với tiếng mới được mở trong trang.
+	nd := bytes.Repeat([]byte("bài thực hành "), 1000)
+	if st, k, _ := x.tho("POST", "/api/ts/tep?mo=1&c=7&ten=a.xlsx&co=1073741825", nil, p1); st != 400 {
+		t.Error("nhận tệp quá 1 GB", st, k)
+	}
+	mo := func(duong string, than []byte) (k struct {
+		Ma   string
+		Da   int64
+		Tep  *struct{ ID string }
+		LyDo string `json:"ly_do"`
+	}) {
+		t.Helper()
+		_, _, raw := x.tho("POST", "/api/ts/tep?"+duong, than, p2)
+		if err := json.Unmarshal(raw, &k); err != nil {
+			t.Fatalf("%s: %s", duong, raw)
+		}
+		return
+	}
+	g := mo(fmt.Sprintf("mo=1&c=7&ten=a.xlsx&co=%d&dau=x", len(nd)), nil)
+	if k := mo("ma="+g.Ma+"&tu=0", nd[:5000]); k.Da != 5000 || k.Tep != nil {
+		t.Fatalf("%+v", k)
+	}
+	if k := mo("ma="+g.Ma+"&tu=-1", nil); k.Da != 5000 {
+		t.Fatalf("%+v", k)
+	}
+	if k := mo("ma=khongco&tu=0", nd); k.LyDo != "gui_lai" {
+		t.Fatalf("%+v", k)
+	}
+	kt := mo("ma="+g.Ma+"&tu=5000", nd[5000:])
+	if kt.Tep == nil || kt.Tep.ID != g.Ma {
+		t.Fatalf("%+v", kt)
+	}
+	if st, h, raw := x.tho("GET", "/api/ca/"+id+"/tep/"+g.Ma+"?phat=1", nil, "", "Range", "bytes=6000-6099"); st != 206 || h.Get("Content-Type") != "application/octet-stream" || !bytes.Equal(raw, nd[6000:6100]) {
+		t.Error("tải một đoạn", st, h, len(raw))
+	}
+	if st, h, raw := x.tho("GET", "/api/ca/"+id+"/tep/"+g.Ma, nil, ""); st != 200 || h.Get("Content-Type") != "application/octet-stream" || !strings.HasPrefix(h.Get("Content-Disposition"), "attachment") || !bytes.Equal(raw, nd) {
+		t.Error("tải tệp", st, h, len(raw))
+	}
+	if st, _, _ := x.tho("POST", "/api/ts/tep?xoa="+g.Ma, nil, p2); st != 200 {
+		t.Error("không bỏ được tệp", st)
+	}
+	conTrong = func(string) (int64, error) { return 5 << 30, nil }
+	if _, raw := x.ok("GET", T, nil, ""); !bytes.Contains(raw, []byte("chỉ còn 5 GB")) {
+		t.Error("không nhắc ổ đĩa sắp đầy")
+	}
+	conTrong = may.ConTrong
 	x.ok("POST", "/api/ts/nhip", map[string]any{"tl": []map[string]any{{"c": 6, "l": 1, "g": strings.Repeat("Gọi x là vận tốc. ", 500)}, {"c": 7, "l": 2, "g": "bảng điểm.xlsx"}}, "nop": "tu_nop"}, p1)
 
 	// Trạm in: chỉ có em 1, có tên giám thị vừa đổi, có điểm phần máy chấm.

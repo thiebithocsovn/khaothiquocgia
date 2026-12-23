@@ -667,6 +667,11 @@ func (c *cauTho) dung(bang map[[2]int]string) (q CauHoi, gc []string) {
 	if q.Diem == 0 {
 		q.Diem = map[Loai]float64{TracNghiem: 0.25, DungSai: 1, TraLoiNgan: 0.5, GhepNoi: 1, TuLuan: 1, ThucHanh: 2}[q.Loai]
 	}
+	if q.Loai.ChamTay() && len(q.TieuChi) == 0 {
+		if ds := TachHuongDan(q.DapAn, q.Diem, c.chacDiem); ds != nil {
+			q.TieuChi, q.DapAn = ds, ""
+		}
+	}
 	if tong := TongTieuChi(q.TieuChi); len(q.TieuChi) > 0 {
 		if c.chacDiem && tong != q.Diem {
 			gc = append(gc, fmt.Sprintf("đề ghi %s điểm nhưng các tiêu chí cộng lại là %s. Lấy theo tiêu chí.", soViet(q.Diem), soViet(tong)))

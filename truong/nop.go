@@ -3,7 +3,6 @@ package truong
 import (
 	"cmp"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"maps"
@@ -13,16 +12,13 @@ import (
 	"strings"
 
 	"github.com/thiebithocsovn/khaothiquocgia/goi"
-	"github.com/thiebithocsovn/khaothiquocgia/matma"
 	. "github.com/thiebithocsovn/khaothiquocgia/noidung"
 )
 
 // Bài thực hành nộp bằng tệp, điểm giáo viên chấm tay, và phiếu xác nhận nộp bài.
 
 const (
-	TepLonNhat = 10 << 20 // một tệp
-	TepMoiCau  = 5        // số tệp của một câu
-	traLoiDai  = 20_000   // byte, đủ cho một bài tự luận dài
+	traLoiDai = 20_000 // byte, đủ cho một bài tự luận dài
 )
 
 // TepNop là một tệp học sinh đã nộp cho một câu thực hành.
@@ -85,62 +81,6 @@ func (c *Ca) deRo(maDe string) (*DeThi, error) {
 	return &x, nil
 }
 
-// NopTep nhận một tệp của câu thực hành. Trả về khi tệp đã nằm trên đĩa.
-func (c *Ca) NopTep(phien string, cau int, ten string, b []byte) (TepNop, error) {
-	var t TepNop
-	e := c.timPhien(phien)
-	if e == nil {
-		return t, ErrPhienCu
-	}
-	ten = tenTepSach(ten)
-	switch {
-	case len(b) == 0:
-		return t, errors.New("Tệp này trống.")
-	case len(b) > TepLonNhat:
-		return t, errors.New("Tệp lớn quá 10 MB.")
-	case duoiCam[strings.ToLower(path.Ext(ten))]:
-		return t, errors.New("Không nhận tệp chạy được. Em nộp tệp bài làm.")
-	}
-	de, err := c.deRo(e.ts.MaDe)
-	if err != nil {
-		return t, errors.New("Ca thi chưa bắt đầu.")
-	}
-	if cau < 1 || cau > len(de.Cau) || de.Cau[cau-1].Loai != ThucHanh || de.Cau[cau-1].Nop == NopLienKet || de.Cau[cau-1].Nop == NopTrucTiep {
-		return t, errors.New("Câu này không nộp tệp.")
-	}
-	if l := TimLoaiTep(de.Cau[cau-1].LoaiTep); l != nil && !slices.Contains(l.Duoi, strings.ToLower(path.Ext(ten))) {
-		return t, fmt.Errorf("Câu này chỉ nhận tệp %s. Em lưu bài đúng loại rồi nộp lại.", l.Ten)
-	}
-	luc := c.gio()
-	e.nopTep.Lock() // từng tệp một, để hai lần bấm không vượt số tệp
-	defer e.nopTep.Unlock()
-	e.mu.Lock()
-	loi := c.conNhan(e, luc)
-	n := len(e.tep[cau])
-	sbd := e.ts.SBD
-	e.mu.Unlock()
-	if loi != nil {
-		return t, loi
-	}
-	if n >= TepMoiCau {
-		return t, fmt.Errorf("Mỗi câu nộp nhiều nhất %d tệp. Xóa bớt tệp cũ trước.", TepMoiCau)
-	}
-	t = TepNop{ID: hex.EncodeToString(matma.NgauNhien(12)), Cau: cau, Ten: ten, Co: len(b), Luc: luc}
-	return t, <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
-		if _, err := tx.Exec("INSERT INTO tep_du_lieu VALUES (?,?)", t.ID, b); err != nil {
-			return err
-		}
-		if _, err := tx.Exec("INSERT INTO tep_nop (id, sbd, cau, ten, co, luc, bo, rev) VALUES (?,?,?,?,?,?,0,?)", t.ID, sbd, cau, ten, len(b), luc, rev); err != nil {
-			return err
-		}
-		return ghiNhatKy(tx, rev, luc, sbd, "", "nop_tep", fmt.Sprintf("Câu %d: %s", cau, ten))
-	}, func() {
-		e.mu.Lock()
-		e.tep[cau] = append(e.tep[cau], t)
-		e.mu.Unlock()
-	})
-}
-
 // conNhan cần giữ b.mu.
 func (c *Ca) conNhan(b *bai, luc int64) error {
 	c.mu.RLock()
@@ -154,78 +94,6 @@ func (c *Ca) conNhan(b *bai, luc int64) error {
 		return errors.New("Đã hết giờ làm bài.")
 	}
 	return nil
-}
-
-// XoaTep bỏ một tệp em vừa nộp nhầm.
-func (c *Ca) XoaTep(phien, id string) error {
-	e := c.timPhien(phien)
-	if e == nil {
-		return ErrPhienCu
-	}
-	luc := c.gio()
-	e.nopTep.Lock()
-	defer e.nopTep.Unlock()
-	e.mu.Lock()
-	loi := c.conNhan(e, luc)
-	var t *TepNop
-	for _, ds := range e.tep {
-		for i := range ds {
-			if ds[i].ID == id {
-				x := ds[i]
-				t = &x
-			}
-		}
-	}
-	e.mu.Unlock()
-	if loi != nil {
-		return loi
-	}
-	if t == nil {
-		return errors.New("Không có tệp này.")
-	}
-	return <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
-		if _, err := tx.Exec("UPDATE tep_nop SET bo=1, rev=? WHERE id=?", rev, id); err != nil {
-			return err
-		}
-		if _, err := tx.Exec("DELETE FROM tep_du_lieu WHERE id=?", id); err != nil {
-			return err
-		}
-		return ghiNhatKy(tx, rev, luc, e.ts.SBD, "", "xoa_tep", fmt.Sprintf("Câu %d: %s", t.Cau, t.Ten))
-	}, func() {
-		e.mu.Lock()
-		e.tep[t.Cau] = slices.DeleteFunc(slices.Clone(e.tep[t.Cau]), func(x TepNop) bool { return x.ID == id })
-		e.mu.Unlock()
-	})
-}
-
-// DocTep trả về nội dung một tệp cho người chấm.
-func (c *Ca) DocTep(id string) (sbd, ten string, b []byte, err error) {
-	err = c.kho.doc.QueryRow("SELECT n.sbd, n.ten, d.du_lieu FROM tep_nop n JOIN tep_du_lieu d ON d.id=n.id WHERE n.id=? AND n.bo=0", id).Scan(&sbd, &ten, &b)
-	if errors.Is(err, sql.ErrNoRows) {
-		err = errors.New("không có tệp này")
-	}
-	return
-}
-
-// TepThieu liệt kê các tệp đã có tên trong bản sao mà chưa chép nội dung sang.
-func (b *BanSao) TepThieu(toiDa int) (ds []string) {
-	r, err := b.k.doc.Query("SELECT id FROM tep_nop n WHERE bo=0 AND NOT EXISTS (SELECT 1 FROM tep_du_lieu d WHERE d.id=n.id) LIMIT ?", toiDa)
-	if err != nil {
-		return nil
-	}
-	defer r.Close()
-	for r.Next() {
-		var s string
-		if r.Scan(&s) == nil {
-			ds = append(ds, s)
-		}
-	}
-	return
-}
-
-func (b *BanSao) LuuTep(id string, du []byte) error {
-	_, err := b.k.ghi.Exec("INSERT OR IGNORE INTO tep_du_lieu VALUES (?,?)", id, du)
-	return err
 }
 
 // ---- Chấm ----

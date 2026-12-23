@@ -25,7 +25,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/maychu"
 )
 
-var phienBan = "3.7.0"
+var phienBan = "3.8.0"
 
 const bienCon = "KHAOTHI_CON"
 
@@ -179,6 +179,7 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 		return errDangChay
 	}
 	defer khoa.Close()
+	maychu.PhienBan = phienBan
 	m, err := maychu.Mo(thuMuc)
 	if err != nil {
 		return fmt.Errorf("không mở được dữ liệu ở %s: %w", thuMuc, err)

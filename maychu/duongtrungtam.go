@@ -10,6 +10,7 @@ import (
 
 	"github.com/thiebithocsovn/khaothiquocgia/excel"
 	"github.com/thiebithocsovn/khaothiquocgia/goi"
+	. "github.com/thiebithocsovn/khaothiquocgia/noidung"
 	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
 	"github.com/thiebithocsovn/khaothiquocgia/truong"
 	"github.com/thiebithocsovn/khaothiquocgia/word"
@@ -238,7 +239,13 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		return m.moCaThi(t, n, r.PathValue("id"), y.XacNhan)
 	})
 	co("GET /api/tt/ky/{id}/cau-hoi", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-		return t.CauHoi(r.PathValue("id"))
+		ds, err := t.CauHoi(r.PathValue("id"))
+		for i, c := range ds {
+			if c.Loai == TuLuan && len(c.TieuChi) == 0 {
+				ds[i].Tach = TachHuongDan(c.DapAn, c.Diem, true)
+			}
+		}
+		return ds, err
 	})
 	co("POST /api/tt/ky/{id}/thi-sinh", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		f, err := docTep(w, r, "file", 1<<30)

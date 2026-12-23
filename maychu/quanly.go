@@ -11,6 +11,9 @@ import (
 
 const loaiXLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
+// PhienBan là số bản hiện ở góc trang giáo viên, để biết máy đang chạy bản nào. Đặt khi chương trình khởi động.
+var PhienBan string
+
 func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 	x.Handle("GET /api/toi", ham(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		n, ok := m.nguoi(r)
@@ -22,6 +25,7 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 				k["thu_muc"] = m.thuMuc
 			}
 			k["quan_tri"], k["ten"], k["id"], k["ten_dang_nhap"], k["vai_tro"] = n.QuanTri(), n.Ten, n.ID, n.TaiKhoan.DangNhap, n.Vai
+			k["phien_ban"] = PhienBan
 			k["truong"], k["ten_truong"], k["phai_xin"], k["cho"] = n.TaiKhoan.Truong, n.TH.Ten, n.phaiXin(), ch.viecCho(n)
 		}
 		return k, nil

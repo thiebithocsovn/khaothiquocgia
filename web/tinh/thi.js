@@ -524,7 +524,10 @@ function veCau(c, dem = true) {
 
 const tepCho = new Map(); // câu -> các tệp đang gửi. Chỉ ở trong bộ nhớ: tải lại trang thì phải chọn lại.
 const dangGuiTep = () => [...tepCho.values()].flat().filter(t => !t.hong).length;
-const TEP_TO = 10 * 1048576, TEP_NHIEU = 5, LK_NHIEU = 5;
+const TEP_NHIEU = 5, LK_NHIEU = 5;
+// Máy chủ từ bản 3.8 nhận tệp tới 1 GB và nhận từng phần. Máy chủ cũ hơn chỉ nhận một lượt, tới 10 MB.
+const tepTo = () => b.ca.tep_to || 10 * 1048576, chuTo = () => tepTo() >= 1073741824 ? '1 GB' : '10 MB';
+const GUI_NOT = 14.5 * 60000; // tệp chọn trước giờ nộp được gửi nốt; máy chủ nhận trong 15 phút
 const lienKet = c => giaTri(c.so).split('\n').filter(x => /^https?:\/\//.test(x));
 
 // Trả về địa chỉ đầy đủ, hoặc chuỗi rỗng khi không phải liên kết.
@@ -556,46 +559,133 @@ function veTep(c) {
   const da = b.tep?.[c.so] || [], dang = tepCho.get(c.so) || [], oTep = h('input', { type: 'file', multiple: true, hidden: true, accept: loai?.[1], onchange: () => { chonTep(c, [...oTep.files]); oTep.value = ''; } });
   const loi = e.dataset.loi;
   thay(e, h('ul.ds-tep', da.map(t => h('li', h('span.ten-tep', t.ten), h('span.mo', coTep(t.co)), h('b.xong-tep', 'Đã nộp'), !khoaBai && h('button.nut-chu', { type: 'button', onclick: () => boTep(c, t) }, 'Bỏ'))),
-    dang.map(t => h('li', h('span.ten-tep', t.tep.name), h('span.mo', coTep(t.tep.size)), t.hong ? [h('span.hong-tep', t.hong), h('button.nut-chu', { type: 'button', onclick: () => guiTep(c, t) }, 'Gửi lại'), h('button.nut-chu', { type: 'button', onclick: () => { tepCho.set(c.so, tepCho.get(c.so).filter(x => x !== t)); veTep(c); } }, 'Bỏ')] : h('span', { role: 'status' }, 'Đang gửi…')))),
+    dang.map(t => h('li', h('span.ten-tep', t.tep.name), h('span.mo', coTep(t.tep.size)), t.hong ? [h('span.hong-tep', { role: 'alert' }, t.hong), h('button.nut-chu', { type: 'button', onclick: () => guiTep(c, t) }, 'Gửi lại'), h('button.nut-chu', { type: 'button', onclick: () => huyTep(c, t) }, 'Bỏ')]
+      : [t.oChu = h('span.dang-tep', chuTien(t)), h('button.nut-chu', { type: 'button', onclick: () => huyTep(c, t) }, 'Hủy'), t.oThanh = h('progress', { max: 1, value: (t.toi || 0) / t.tep.size, 'aria-label': 'Đã gửi ' + t.tep.name })]))),
   loi && h('p.bao.loi', { role: 'alert' }, loi), oTep,
-  h('div.hang', h('button.nut.chinh', { type: 'button', disabled: da.length + dang.length >= TEP_NHIEU, onclick: () => oTep.click() }, da.length ? 'Nộp thêm tệp' : 'Chọn tệp để nộp'), h('span.mo.nho', `${loai ? `Nhận tệp ${loai[0]}. ` : ''}Nhiều nhất ${TEP_NHIEU} tệp, mỗi tệp tới 10 MB. Nộp nhầm thì bấm Bỏ rồi nộp lại.`)),
+  h('div.hang', h('button.nut.chinh', { type: 'button', disabled: da.length + dang.length >= TEP_NHIEU, onclick: () => oTep.click() }, da.length ? 'Nộp thêm tệp' : 'Chọn tệp để nộp'), h('span.mo.nho', `${loai ? `Nhận tệp ${loai[0]}. ` : ''}Nhiều nhất ${TEP_NHIEU} tệp, mỗi tệp tới ${chuTo()}. Nộp nhầm thì bấm Bỏ rồi nộp lại.`)),
   phanLK && [h('p.mo.nho.hoac', 'Hoặc nộp liên kết thay cho tệp:'), phanLK]);
 }
 function chonTep(c, ds) {
   const e = $('#tep' + c.so), con = TEP_NHIEU - (b.tep?.[c.so]?.length || 0) - (tepCho.get(c.so)?.length || 0);
   const loai = LOAI_TEP[c.loai_tep], dung = f => !loai || loai[1].split(',').some(d => f.name.toLowerCase().endsWith(d)), sai = ds.filter(f => !dung(f));
   ds = ds.filter(dung);
-  const to = ds.filter(f => f.size > TEP_TO), rong = ds.filter(f => !f.size);
-  const nhan = ds.filter(f => f.size && f.size <= TEP_TO);
-  e.dataset.loi = sai.length ? `Câu này chỉ nhận tệp ${loai[0]}. Em mở “${sai[0].name}”, lưu lại đúng loại rồi nộp.` : to.length ? `Tệp “${to[0].name}” lớn quá 10 MB.` : rong.length ? `Tệp “${rong[0].name}” trống. Em lưu bài rồi nộp lại.` : nhan.length > con ? `Chỉ nộp thêm được ${con} tệp.` : '';
+  const to = ds.filter(f => f.size > tepTo()), rong = ds.filter(f => !f.size);
+  const nhan = ds.filter(f => f.size && f.size <= tepTo());
+  e.dataset.loi = sai.length ? `Câu này chỉ nhận tệp ${loai[0]}. Em mở “${sai[0].name}”, lưu lại đúng loại rồi nộp.` : to.length ? `Tệp “${to[0].name}” lớn quá ${chuTo()}.` : rong.length ? `Tệp “${rong[0].name}” trống. Em lưu bài rồi nộp lại.` : nhan.length > con ? `Chỉ nộp thêm được ${con} tệp.` : '';
   for (const tep of nhan.slice(0, con)) guiTep(c, { tep });
   veTep(c);
 }
+// Chữ báo tiến độ của một tệp. Thời gian còn lại tính theo tốc độ vài giây gần nhất.
+function chuTien(t) {
+  if (!t.dangGui) return t.matMang ? 'Mất mạng, sẽ tự gửi khi có mạng' : 'Chờ gửi…';
+  const phan = Math.min(99, Math.floor((t.toi || 0) / t.tep.size * 100)) + '%';
+  if (t.matMang) return `Mất mạng ở ${phan}, sẽ tự gửi tiếp`;
+  const giay = t.nhanh ? (t.tep.size - t.toi) / t.nhanh : 0;
+  return `Đang gửi ${phan}` + (giay > 8 ? ', còn khoảng ' + (giay < 55 ? Math.ceil(giay / 5) * 5 + ' giây' : Math.ceil(giay / 60) + ' phút') : '');
+}
+function tienTep(t, toi) {
+  const luc = performance.now();
+  if (!t.moc || toi < t.moc[1]) t.moc = [luc, toi];
+  else if (luc - t.moc[0] > 2000) { const v = (toi - t.moc[1]) / (luc - t.moc[0]) * 1000; t.nhanh = t.nhanh ? t.nhanh * .6 + v * .4 : v; t.moc = [luc, toi]; }
+  t.toi = toi;
+  veTien(t);
+}
+function veTien(t) {
+  const chu = chuTien(t);
+  if (t.oThanh) t.oThanh.value = (t.toi || 0) / t.tep.size;
+  if (t.oChu && t.oChu.textContent !== chu) t.oChu.textContent = chu;
+  const e = $('#che-tep'); if (e && t.dangGui) e.textContent = `${t.tep.name}: ${chu}.`;
+}
+
+// Gửi một phần. Không đặt giờ cho cả lượt, chỉ cắt khi đứng yên quá lâu, vì mạng chậm vẫn là đang gửi.
+function guiThan(t, duong, than, tien) {
+  return new Promise((duoc, hong) => {
+    const x = t.xhr = new XMLHttpRequest(); let het;
+    const cho1 = ms => { clearTimeout(het); het = setTimeout(() => x.abort(), ms); };
+    x.open('POST', b.url + duong);
+    x.setRequestHeader('Content-Type', 'application/octet-stream'); x.setRequestHeader('Authorization', 'Bearer ' + b.phien);
+    x.upload.onprogress = ev => { cho1(ev.loaded < ev.total ? 45000 : 120000); tien?.(ev.loaded); };
+    x.onload = () => { let k = null; try { k = JSON.parse(x.responseText); } catch { /* trang báo lỗi của đường hầm */ } if (x.status === 200 && k) duoc(k); else hong(new Loi(x.status === 200 ? 0 : x.status, k)); };
+    x.onerror = x.onabort = () => hong(new Loi(0));
+    x.onloadend = () => clearTimeout(het);
+    cho1(45000); x.send(than);
+  });
+}
+const thuLaiDuoc = e => !e.ma || e.ma >= 500 || e.ma === 429 || e.k.ly_do === 'dang_ghi';
+
+// Mạng hỏng thì chờ rồi thử tiếp, không giới hạn số lần; tệp trên máy đã đổi thì dừng hẳn.
+async function choThu(t, e, lan) {
+  if (!thuLaiDuoc(e)) throw e;
+  try { await t.tep.slice(0, 1).arrayBuffer(); } catch { throw new Loi(1, { loi: 'Tệp vừa được sửa, đổi tên hoặc xóa khỏi máy. Em chọn lại tệp.' }); }
+  t.matMang = !e.ma; veTien(t);
+  await cho(Math.min(8000, 1000 + 1000 * lan) * ngau(.8, 1.2));
+}
+
+// Xin gửi ngay khi chọn tệp, nhờ vậy tệp chọn trước giờ nộp vẫn được nhận nốt.
+async function xinGui(c, t, con) {
+  for (let lan = 0; con(); lan++) {
+    try {
+      const k = await goi(b.url, `/api/ts/tep?mo=1&c=${c.so}&co=${t.tep.size}&dau=${t.tep.size}-${t.tep.lastModified}&ten=${encodeURIComponent(t.tep.name)}`, {}, 15000);
+      t.ma = k.ma; t.toi = t.da = k.da; t.matMang = false;
+      if (t.huy) boPhanGui(t); // em vừa bấm Hủy trong lúc chờ trả lời
+      return;
+    } catch (e) { if (con()) await choThu(t, e, lan); }
+  }
+}
+async function guiTungPhan(c, t, con) {
+  let lan = 0, hoi = t.da >= t.tep.size, lamLai = 0;
+  while (con()) {
+    try {
+      const k = await guiThan(t, `/api/ts/tep?ma=${t.ma}&tu=${hoi ? -1 : t.da}`, hoi ? '' : t.tep.slice(t.da, t.da + b.ca.tep_phan), hoi ? null : n => { t.matMang = false; tienTep(t, Math.min(t.tep.size, t.da + n)); });
+      if (k.tep) return k.tep;
+      if (!hoi && k.da <= t.da) throw new Loi(0);
+      if (k.da > t.da) lan = 0;
+      t.da = k.da; hoi = false; t.matMang = false; tienTep(t, t.da);
+    } catch (e) {
+      if (!con()) return;
+      if (e.k?.ly_do === 'gui_lai' && lamLai++ < 5) { t.da = 0; await xinGui(c, t, con); hoi = false; continue; } // máy chủ vừa khởi động lại
+      await choThu(t, e, lan++);
+      hoi = true; // chưa biết máy chủ nhận tới đâu, hỏi lại trước khi gửi tiếp
+    }
+  }
+}
+async function guiMotLuot(c, t, con) {
+  for (let lan = 0; con(); lan++) {
+    try { return await guiThan(t, `/api/ts/tep?c=${c.so}&ten=${encodeURIComponent(t.tep.name)}`, t.tep, n => tienTep(t, n)); }
+    catch (e) { if (!con()) return; if (lan >= 3) throw e.ma ? e : new Loi(1, { loi: 'Chưa gửi được. Kiểm tra mạng rồi bấm Gửi lại.' }); await choThu(t, e, lan); }
+  }
+}
+
+let hangGui = Promise.resolve(); // mỗi lúc chỉ gửi một tệp, để việc lưu bài không bị chậm
 async function guiTep(c, t) {
   const ds = tepCho.get(c.so) || [];
   if (!ds.includes(t)) tepCho.set(c.so, [...ds, t]);
-  delete t.hong; veTep(c);
-  const phien = b.phien;
-  for (let lan = 0; ; lan++) {
-    try {
-      const huy = new AbortController(), het = setTimeout(() => huy.abort(), 180000);
-      let k, r;
-      try {
-        r = await fetch(`${b.url}/api/ts/tep?c=${c.so}&ten=${encodeURIComponent(t.tep.name)}`, { method: 'POST', credentials: 'omit', cache: 'no-store', signal: huy.signal, headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + b.phien }, body: t.tep });
-        k = await r.json();
-      } finally { clearTimeout(het); }
-      if (b?.phien !== phien) return;
-      if (!r.ok) throw new Loi(r.status, k);
-      b.tep = { ...b.tep, [c.so]: [...(b.tep?.[c.so] || []), k] };
-      break;
-    } catch (e) {
-      if (b?.phien !== phien) return;
-      if (e instanceof Loi || lan >= 3) { t.hong = e instanceof Loi ? e.message : 'Chưa gửi được. Kiểm tra mạng, hoặc chọn lại tệp nếu vừa sửa tệp.'; return veTep(c); }
-      await cho(1500 * (lan + 1));
-    }
-  }
+  Object.assign(t, { hong: '', ma: '', da: 0, toi: 0, nhanh: 0, moc: null, dangGui: false, matMang: false });
+  veTep(c);
+  const phien = b.phien, con = () => b?.phien === phien && !t.huy;
+  let tha, k;
+  try {
+    const truoc = hangGui; hangGui = Promise.all([truoc, new Promise(r => { tha = r; })]);
+    if (b.ca.tep_phan) await xinGui(c, t, con);
+    await truoc;
+    if (!con()) return;
+    t.dangGui = true; veTien(t);
+    k = await (b.ca.tep_phan ? guiTungPhan : guiMotLuot)(c, t, con);
+    if (!k || !con()) return;
+  } catch (e) {
+    if (!con()) return;
+    t.hong = e.message; t.dangGui = false;
+    boPhanGui(t);
+    return veTep(c);
+  } finally { tha(); }
+  b.tep = { ...b.tep, [c.so]: [...(b.tep?.[c.so] || []).filter(x => x.id !== k.id), k] };
   tepCho.set(c.so, tepCho.get(c.so).filter(x => x !== t));
   ghiTep(c);
+}
+const boPhanGui = t => { if (t.ma) goi(b.url, '/api/ts/tep?huy=' + t.ma, {}).catch(() => {}); t.ma = ''; };
+function huyTep(c, t) {
+  t.huy = true; t.xhr?.abort(); boPhanGui(t);
+  tepCho.set(c.so, tepCho.get(c.so).filter(x => x !== t)); veTep(c);
 }
 async function boTep(c, t) {
   if (!await hop({ ten: 'Bỏ tệp này?', nut: 'Bỏ tệp', noiDung: [h('p', t.ten)] })) return;
@@ -627,11 +717,11 @@ function hetGio() {
   khoaBai = true;
   document.querySelectorAll('dialog').forEach(d => d.close());
   $('#de').classList.add('khoa'); $('#nop').disabled = true;
-  che(h('h1', 'Hết giờ làm bài'), h('p', 'Bài đã khóa và đang được gửi. Em không tắt máy, không tải lại trang.'));
+  che(h('h1', 'Hết giờ làm bài'), h('p', 'Bài đã khóa và đang được gửi. Em không tắt máy, không tải lại trang.'), dangGuiTep() > 0 && h('p.bao', { id: 'che-tep', role: 'status' }, 'Tệp đang gửi sẽ được gửi nốt.'));
   if (chuaLuu() || suKien.length) henNhip(0); // tránh cả phòng gửi một nhịp trống cùng lúc
   const nopCuoi = lan => setTimeout(() => {
     if (!khoaBai || nhip.nop_luc) return;
-    if (dangGuiTep() && lan < 15) return nopCuoi(lan + 1); // tệp đang gửi dở: chờ thêm tối đa 30 giây, máy chủ vẫn nhận trong 1 phút
+    if (dangGuiTep() && gioMay() < nhip.han_nop + (b.ca.tep_phan ? GUI_NOT : 50000)) return nopCuoi(lan + 1); // chờ tệp đang gửi dở
     canNop = 'het_gio'; henNhip(0);
   }, lan ? 2000 : ngau(1000, 25000));
   nopCuoi(0);
@@ -645,7 +735,7 @@ function moKhoa() {
 }
 
 async function hoiNop() {
-  if (dangGuiTep()) return hop({ ten: 'Tệp đang gửi', nut: null, huy: 'Đã hiểu', noiDung: [h('p', 'Chờ tệp gửi xong rồi nộp bài.')] });
+  if (dangGuiTep()) return hop({ ten: 'Tệp đang gửi', nut: null, huy: 'Đã hiểu', noiDung: [h('p', 'Chờ tệp gửi xong rồi nộp bài. Không muốn nộp tệp đó nữa thì bấm Hủy ở cạnh tên tệp.')] });
   const hong = [...tepCho].filter(([, ds]) => ds.length).map(([c]) => c);
   const thieu = de.cau.filter(c => !daLam(c)).map(c => c.so), xem = de.cau.filter(c => danhDau.has(c.so)).map(c => c.so);
   const k = await hop({

@@ -122,7 +122,9 @@ type bai struct {
 	tep            map[int][]TepNop
 	tay            map[int]diemTay
 	inLuc          int64
-	nopTep         sync.Mutex // giữ trước mu
+	nopTep         sync.Mutex   // giữ trước mu
+	dangNop        []*phanNop   // các tệp gửi dở, giữ nopTep khi đọc ghi
+	guiLuc         atomic.Int64 // lần gần nhất nhận được một phần tệp; 0 khi không gửi gì
 	xinMay         string
 	xinIP          string
 	xinLuc         int64
@@ -203,7 +205,14 @@ func TaoCa(f string, g *goi.Goi) error {
 	return os.Rename(tam, f)
 }
 
+// XoaFileCa bỏ cả file của ca lẫn các tệp học sinh đã nộp.
 func XoaFileCa(f string) {
+	XoaCSDL(f)
+	os.RemoveAll(thuMucTep(f))
+}
+
+// XoaCSDL chỉ bỏ file SQLite, để chép lại bản mới mà không phải chép lại các tệp đã nộp.
+func XoaCSDL(f string) {
 	for _, d := range []string{"", "-wal", "-shm", "-journal"} {
 		os.Remove(f + d)
 	}
@@ -223,6 +232,8 @@ func MoCa(f string, gio func() int64) (*Ca, error) {
 	}
 	c := &Ca{kho: k, gio: gio, bai: map[string]*bai{}, de: map[string][]byte{}, theoPhien: map[string]*bai{}, soGon: map[string]string{}}
 	c.nhip.Store(5000)
+	k.boTam = true
+	k.donTep()
 	if err := c.nap(); err != nil {
 		k.dong()
 		return nil, err
@@ -511,7 +522,7 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	k := &KetQuaDangNhap{Phien: phien, PhienSo: so, ThiSinh: b.ts, Ca: map[string]any{
-		"ky_thi": c.vo.KyThi, "ten": c.vo.Ten, "mon": c.vo.Mon, "truong": c.vo.TenTruong, "thoi_luong": c.vo.ThoiLuong, "loai_hinh": c.vo.CaiDat.LoaiHinh,
+		"ky_thi": c.vo.KyThi, "ten": c.vo.Ten, "mon": c.vo.Mon, "truong": c.vo.TenTruong, "thoi_luong": c.vo.ThoiLuong, "loai_hinh": c.vo.CaiDat.LoaiHinh, "tep_to": TepLonNhat, "tep_phan": PhanLonNhat,
 	}}
 	k.ThiSinh.MaRieng = ""
 	for _, ds := range b.tep {
@@ -875,14 +886,14 @@ func (c *Ca) XuLyMuon(sbd string, nhan bool, nguoi string) error {
 	return nil
 }
 
-// ConDangLam đếm số em đã vào thi, chưa nộp và còn giờ.
+// ConDangLam đếm số em đã vào thi, chưa nộp và còn giờ, hoặc hết giờ mà tệp còn đang gửi nốt.
 func (c *Ca) ConDangLam() (n int) {
 	luc := c.gio()
 	for _, s := range c.thuTu {
 		b := c.bai[s]
 		b.mu.Lock()
 		c.mu.RLock()
-		if b.phienSo > 0 && b.nopLuc == 0 && luc <= c.hanNop(b)+anHan {
+		if g := b.guiLuc.Load(); b.phienSo > 0 && b.nopLuc == 0 && (luc <= c.hanNop(b)+anHan || g != 0 && luc-g < conGui) {
 			n++
 		}
 		c.mu.RUnlock()
@@ -898,10 +909,10 @@ func (c *Ca) KetThuc(ep bool, nguoi string) error {
 		return errors.New("ca thi chưa bắt đầu hoặc đã kết thúc")
 	}
 	if n := c.ConDangLam(); n > 0 && !ep {
-		return fmt.Errorf("còn %d em chưa nộp và chưa hết giờ", n)
+		return fmt.Errorf("còn %d em chưa nộp và chưa hết giờ, hoặc đang gửi nốt tệp", n)
 	}
 	luc := c.gio()
-	return <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
+	if err := <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
 		if _, err := tx.Exec("UPDATE ca_thi SET trang_thai=?, ket_thuc=?, rev=?", KetThuc, luc, rev); err != nil {
 			return err
 		}
@@ -920,7 +931,11 @@ func (c *Ca) KetThuc(ep bool, nguoi string) error {
 			}
 			b.mu.Unlock()
 		}
-	})
+	}); err != nil {
+		return err
+	}
+	c.boMoiPhan()
+	return nil
 }
 
 // MoDapAn dùng mã trung tâm cấp sau ca thi để mở đáp án và chấm mọi bài.

@@ -266,7 +266,7 @@ func (m *MayChu) khoiDongVai() error {
 				m.banSao[ky] = b
 			} else {
 				log.Printf("Bản sao %s hỏng, sẽ chép lại: %v", ky, err)
-				truong.XoaFileCa(f)
+				truong.XoaCSDL(f)
 			}
 			continue
 		}

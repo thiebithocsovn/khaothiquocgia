@@ -44,6 +44,7 @@ var CacLoaiTep = []LoaiTep{
 	{"powerpoint", "PowerPoint (.pptx)", []string{".pptx"}, regexp.MustCompile(`(?i)power\s*point|pptx|trình chiếu`)},
 	{"pdf", "PDF (.pdf)", []string{".pdf"}, regexp.MustCompile(`(?i)\bpdf\b`)},
 	{"anh", "Hình ảnh (.png, .jpg)", []string{".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp"}, regexp.MustCompile(`(?i)\bhình|\bảnh|\.?png|\.?jpe?g`)},
+	{"video", "Video (.mp4, .webm, .mov)", []string{".mp4", ".webm", ".mov", ".m4v"}, regexp.MustCompile(`(?i)\bvideo\b|\bphim\b|\.?mp4|webm`)},
 	{"scratch", "Scratch (.sb3)", []string{".sb3"}, regexp.MustCompile(`(?i)scratch|\.?sb3`)},
 	{"python", "Python (.py)", []string{".py"}, regexp.MustCompile(`(?i)python|\.py\b`)},
 }
@@ -83,7 +84,8 @@ func DocNopBai(s string) (nop, loaiTep string, ok bool) {
 var (
 	reDauTC  = regexp.MustCompile(`^\s*(?:[-–•*+]\s*)?`)
 	reYTC    = regexp.MustCompile(`^(?:ý\s*)?([a-jA-J])\s*[).:]\s*`)
-	reSoTC   = regexp.MustCompile(`(?i)^(?:ý\s*|tiêu\s*chí\s*)?\d{1,2}\s*[).:]\s+`)
+	reSoTC   = regexp.MustCompile(`(?i)^(?:tiêu\s*chí\s*)?\d{1,2}\s*[).:]\s+`)
+	reManh   = regexp.MustCompile(`^\s*(.+?)[\s:,–-]+[(\[]?` + soTC + `\s*(?:điểm|đ)?\s*[)\]]?\s*(?:[.;\n]+|$)`)
 	soTC     = `(\d+(?:[.,]\d+)?)`
 	reVachTC = regexp.MustCompile(`(?i)^(.*?)\s*(?:\||\t)\s*` + soTC + `\s*(?:điểm|đ)?\s*\.?\s*$`)
 	reDonTC  = regexp.MustCompile(`(?i)^(.*?)\s*[:;,–-]?\s*[(\[]?\s*` + soTC + `\s*(?:điểm|đ)\s*[)\]]?\s*\.?\s*$`)
@@ -115,6 +117,46 @@ func DocTieuChi(s string) (t TieuChi, coDiem bool) {
 	return
 }
 
+// TachHuongDan đổi hướng dẫn chấm viết liền, như “Đặt ẩn 0,5. Lập phương trình 1.”, thành từng ý có điểm.
+// chac: điểm của câu do người soạn ghi rõ. Chỉ tách khi mọi phần đều có điểm và cộng lại khớp điểm của câu; không thì trả về nil.
+func TachHuongDan(s string, diem float64, chac bool) []TieuChi {
+	dung := func(ds []TieuChi) bool {
+		for _, t := range ds {
+			if t.Ten == "" || !(t.Diem > 0) || !DungBuoc(t.Diem) {
+				return false
+			}
+		}
+		return len(ds) > 1 && len(ds) <= SoTieuChiToiDa
+	}
+	var ds []TieuChi
+	ro := true
+	for _, d := range strings.Split(s, "\n") {
+		if strings.TrimSpace(d) == "" {
+			continue
+		}
+		t, co := DocTieuChi(d)
+		ro = ro && co
+		ds = append(ds, t)
+	}
+	if ro && dung(ds) && (!chac || TongTieuChi(ds) == diem) {
+		return ds
+	}
+	ds = nil
+	for strings.TrimSpace(s) != "" {
+		m := reManh.FindStringSubmatchIndex(s)
+		if m == nil {
+			return nil
+		}
+		t := TieuChi{Ten: strings.Join(strings.Fields(s[m[2]:m[3]]), " ")}
+		t.Diem, _ = strconv.ParseFloat(strings.ReplaceAll(s[m[4]:m[5]], ",", "."), 64)
+		ds, s = append(ds, t), s[m[1]:]
+	}
+	if dung(ds) && TongTieuChi(ds) == diem {
+		return ds
+	}
+	return nil
+}
+
 // TongTieuChi cộng điểm các tiêu chí.
 func TongTieuChi(ds []TieuChi) float64 {
 	t := 0.0
@@ -143,6 +185,7 @@ func CacLienKet(s string) (ds []string) {
 
 // gonTay chỉnh phần riêng của câu tự luận, thực hành; câu loại khác thì bỏ hết phần này.
 func gonTay(c *CauHoi, gon func([]LuaChon) []LuaChon) {
+	c.Tach = nil
 	if c.Loai != ThucHanh {
 		c.Y, c.Nop, c.LoaiTep = nil, "", ""
 	}
@@ -160,6 +203,9 @@ func gonTay(c *CauHoi, gon func([]LuaChon) []LuaChon) {
 	var ds []TieuChi
 	for _, t := range c.TieuChi {
 		t.Ten = strings.Join(strings.Fields(t.Ten), " ")
+		if c.Loai == TuLuan && t.Y > 0 && t.Y <= SoYToiDa { // câu tự luận có các ý a, b nằm trong nội dung: giữ chữ a) ở tên ý chấm
+			t.Ten = fmt.Sprintf("%c) %s", 'a'+t.Y-1, t.Ten)
+		}
 		if t.Y < 0 || t.Y > len(c.Y) {
 			t.Y = 0
 		}

@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
 	"sync"
 	"time"
 
@@ -75,14 +77,18 @@ var (
 )
 
 // BanSao là ca thi trên máy dự phòng: chỉ nhận thay đổi, chưa phục vụ ai.
-type BanSao struct{ k *kho }
+type BanSao struct {
+	k  *kho
+	du map[string]bool // các tệp nộp đã chép đủ, để khỏi hỏi ổ đĩa mỗi lượt
+}
 
 func MoBanSao(f string) (*BanSao, error) {
 	k, err := moKho(f)
 	if err != nil {
 		return nil, err
 	}
-	return &BanSao{k}, nil
+	k.donTep() // phần đang chép dở thì giữ để chép tiếp
+	return &BanSao{k: k}, nil
 }
 
 func (b *BanSao) Rev() int64                { return b.k.revHienTai() }
@@ -107,6 +113,9 @@ type kho struct {
 	xong chan struct{}
 	het  bool
 	rev  int64 // chỉ goroutine ghi (hoặc máy dự phòng) thay đổi
+
+	dirTep string // nơi giữ tệp học sinh nộp
+	boTam  bool   // các phần gửi dở không dùng tiếp được sau khi mở lại
 }
 
 func moDB(f string, toiDa int) (*sql.DB, error) {
@@ -126,7 +135,7 @@ func moKho(f string) (*kho, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &kho{ghi: g, co: make(chan struct{}, 1), tat: make(chan struct{}), xong: make(chan struct{})}
+	k := &kho{dirTep: thuMucTep(f), ghi: g, co: make(chan struct{}, 1), tat: make(chan struct{}), xong: make(chan struct{})}
 	if _, err = g.Exec(luocDo); err == nil {
 		err = themCot(g, "diem_tay", "dat", "TEXT NOT NULL DEFAULT ''") // ca tạo từ bản 3.6
 	}
@@ -370,6 +379,12 @@ func (k *kho) apDung(g GoiThayDoi) error {
 		return err
 	}
 	k.rev = g.Den
+	for _, h := range g.Dong["tep_nop"] { // id, sbd, cau, ten, co, luc, bo, rev
+		if id, ok := h[0].(string); ok && maTepHopLe(id) && fmt.Sprint(h[6]) == "1" {
+			os.Remove(k.tepDia(id))
+			os.Remove(k.tepDia(id) + duoiTam)
+		}
+	}
 	return nil
 }
 

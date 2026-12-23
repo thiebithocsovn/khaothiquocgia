@@ -289,6 +289,11 @@ func (b *bang) docCau() (ds []CauHoi, loi []string) {
 					c.TieuChi = append(c.TieuChi, t)
 				}
 			}
+			if len(c.TieuChi) == 0 {
+				if ds := TachHuongDan(c.DapAn, c.Diem, b.chu(h, "diem") != ""); ds != nil {
+					c.TieuChi, c.DapAn, c.Diem = ds, "", TongTieuChi(ds)
+				}
+			}
 		}
 		if nop := b.chu(h, "nop"); c.Loai == ThucHanh && (nop != "" || len(c.Y) > 0 || len(c.TieuChi) > 0) {
 			var ro bool
