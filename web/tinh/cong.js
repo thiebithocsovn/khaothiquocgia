@@ -58,18 +58,17 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
     document.title = (hocSinh ? 'Học sinh vào thi' : 'Đăng nhập giáo viên') + ' · ' + ten.textContent;
   };
   const hs = trenGitHub ? new URL('../../hoc-sinh/', import.meta.url).href : '/hoc-sinh';
-  const gv = trenGitHub ? new URL('../../', import.meta.url).href : '/giao-vien';
   const troGiup = () => xem('Hướng dẫn', huongDan);
   const gioiThieu = () => xem('Giới thiệu', [h('p', loiDan[0]), h('p', 'Nhà trường quản lý tài khoản, duyệt kỳ thi và tổng hợp điểm. Dữ liệu thi được lưu trên máy chủ của trường.')]);
-  const nutVai = (noiDung, lop = '') => h('a' + lop, { href: hocSinh ? gv : hs }, noiDung);
-  const doi = doiVai && !WEB;
+  const nutHocSinh = (noiDung, lop = '') => h('a' + lop, { href: hs }, noiDung);
+  const hienLoiVaoThi = !hocSinh && doiVai && !WEB;
   const khung = h('div.cong',
     h('header', h('div.gioi-han',
       h('div.hieu', h('i', hinh('sach')), h('span', ten, h('small', 'Hệ thống khảo thí'))),
       h('nav', { 'aria-label': 'Điều hướng chính' },
         trenGitHub ? h('a.gioi-thieu', { href: new URL('../../gioi-thieu.html', import.meta.url).href }, 'Giới thiệu') : bam('Giới thiệu', gioiThieu, '.gioi-thieu'),
         bam('Hướng dẫn', troGiup, '.tro-giup'),
-        doi && nutVai([hinh(hocSinh ? 'nguoi' : 'mu'), hocSinh ? 'Giáo viên' : 'Học sinh', hinh('dong')], '.tim')))),
+        hienLoiVaoThi && nutHocSinh([hinh('mu'), 'Học sinh', hinh('dong')], '.tim')))),
     h('main', h('div.gioi-han',
       h('div.loi-chao',
         h('span.nhan', hinh(hocSinh ? 'mu' : 'truong'), hocSinh ? 'Cổng học sinh' : 'Cổng giáo viên'),
@@ -83,7 +82,7 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
         !hocSinh && !trenGitHub && h('div.chon-muc', { role: 'group', 'aria-label': 'Tài khoản giáo viên' },
           bam('Đăng nhập', dangNhap, dangMoKy ? '' : '.chon'), bam('Đăng ký', dangKy, dangMoKy ? '.chon' : '')),
         bao, than, hoTro,
-        doi && !hocSinh && h('div.doi-vai', nutVai([hinh(hocSinh ? 'nguoi' : 'nhom'), hocSinh ? 'Giáo viên đăng nhập' : 'Học sinh vào thi']))))));
+        hienLoiVaoThi && h('div.doi-vai', nutHocSinh([hinh('nhom'), 'Học sinh vào thi']))))));
   if (docTen) { dat(truongDaNho()); docTruong().then(t => { if (khung.isConnected) dat(t); }); }
   return khung;
 }
