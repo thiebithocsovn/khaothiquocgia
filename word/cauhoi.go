@@ -20,14 +20,16 @@ import (
 var (
 	reCau     = regexp.MustCompile(`(?i)^\s*(?:câu|bài)\s*(?:hỏi\s*)?(\d{1,3})\s*(?:[.:)\-–]|\s|$)\s*`)
 	reDiem    = regexp.MustCompile(`(?i)^\s*[(\[]\s*(\d+(?:[.,]\d+)?)\s*(?:điểm|đ)\s*[)\]]\s*[.:]?\s*`)
-	reThe     = regexp.MustCompile(`(?i)^\s*\[(TN|DS|ĐS|TLN|GN|TL|TH)\]\s*`)
+	reThe     = regexp.MustCompile(`(?i)^\s*\[\s*(TN|DS|ĐS|TLN|GN|TL|TH|trắc nghiệm|đúng\s*[/ ]\s*sai|trả lời ngắn|ghép nối|tự luận|thực hành)\s*\]\s*[.:]?\s*`)
 	rePhan    = regexp.MustCompile(`(?i)^\s*(?:phần|part)\s+([IVX]+|\d+|[A-D])\b`)
 	rePhanTen = regexp.MustCompile(`^\s*(?:[IVX]+|[A-D])\s*[.:)\-–]\s*(?:PHẦN\s+)?(TRẮC NGHIỆM|TỰ LUẬN|THỰC HÀNH|GHÉP NỐI|TRẢ LỜI NGẮN|ĐÚNG[ /-]*SAI)`)
 	reMoiCau  = regexp.MustCompile(`(?i)mỗi câu[^\d]{0,40}?(\d+(?:[.,]\d+)?)\s*(?:điểm|đ)`)
 	reLua     = regexp.MustCompile(`(?:^|\s)(\*?)([A-H])\s*[.)]`)
 	reY       = regexp.MustCompile(`^\s*(\*?)([a-h])\s*[.)]\s*`)
 	reDapAn   = regexp.MustCompile(`(?i)^\s*(?:đáp\s*án|đáp\s*số|trả\s*lời|chọn)\s*(?:đúng)?\s*(?:là)?\s*[:.]?\s+(.+?)\s*$|^\s*(?:đáp\s*án|đáp\s*số|trả\s*lời)\s*(?:đúng)?\s*:\s*(.+?)\s*$`)
-	reHuong   = regexp.MustCompile(`(?i)^\s*(?:hướng\s*dẫn\s*(?:chấm|giải)?|lời\s*giải|gợi\s*ý\s*chấm)\s*[:.]?\s*`)
+	reHuong   = regexp.MustCompile(`(?i)^\s*(?:hướng\s*dẫn\s*(?:chấm|giải)?|lời\s*giải|gợi\s*ý\s*(?:chấm|đáp\s*án))\s*[:.]?\s*`)
+	reNopBai  = regexp.MustCompile(`(?i)^\s*(?:cách\s*)?(?:nộp|nhận)\s*bài\s*:\s*(.*?)\s*$`)
+	reTieuChi = regexp.MustCompile(`(?i)^\s*(?:(?:các\s*)?tiêu\s*chí(?:\s*chấm)?|(?:các\s*)?ý\s*chấm)\s*(?:\([^)]*\)\s*)?:\s*`)
 	reNoi     = regexp.MustCompile(`\s*(?:=>|⇒|→|⟶)\s*`)
 	reSoDau   = regexp.MustCompile(`^\s*(\d{1,2})\s*[.)]\s*`)
 	reChuDau  = regexp.MustCompile(`^\s*([a-lA-L])\s*[.)]\s*`)
@@ -60,6 +62,12 @@ type cauTho struct {
 	huong   []dong
 	coHuong bool
 	hoi     int
+	nop     string // chữ sau “Nộp bài:”
+	coNop   bool
+	tc      []string // các dòng tiêu chí
+	coTC    bool     // đang đọc các dòng tiêu chí
+
+	chacDiem bool // điểm ghi ngay ở câu, không phải điểm chung của phần
 }
 
 func docSo(s string) float64 {
@@ -96,6 +104,9 @@ func the(s string) Loai {
 	if s == "ĐS" {
 		return DungSai
 	}
+	if l := loaiPhan(s, ""); l != "" {
+		return l
+	}
 	return Loai(s)
 }
 
@@ -128,6 +139,10 @@ func Doc(b []byte) (ds []CauHoi, ghiChu []string, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	return docKhoi(ks)
+}
+
+func docKhoi(ks []khoi) (ds []CauHoi, ghiChu []string, err error) {
 	var cs []*cauTho
 	var c *cauTho
 	phan, loaiNay, diemNay := 0, Loai(""), 0.0
@@ -183,7 +198,7 @@ func Doc(b []byte) (ds []CauHoi, ghiChu []string, err error) {
 					d = d[d.viTri(m[1]):]
 				}
 				if m := reDiem.FindStringSubmatchIndex(d.chu()); m != nil {
-					c.diem = docSo(d.chu()[m[2]:m[3]])
+					c.diem, c.chacDiem = docSo(d.chu()[m[2]:m[3]]), true
 					d = d[d.viTri(m[1]):]
 				}
 			}
@@ -204,8 +219,21 @@ func Doc(b []byte) (ds []CauHoi, ghiChu []string, err error) {
 		if reHet.MatchString(s) {
 			return
 		}
+		if m := reNopBai.FindStringSubmatch(d.chu()); m != nil && (c.loai == "" || c.loai == ThucHanh) {
+			c.nop, c.coNop, c.coTC = m[1], true, false
+			return
+		}
+		if m := reTieuChi.FindStringIndex(d.chu()); m != nil && (c.loai == "" || c.loai.ChamTay()) {
+			c.coTC = true
+			for _, x := range strings.Split(d[d.viTri(m[1]):].thuan(), ";") {
+				if strings.TrimSpace(x) != "" {
+					c.tc = append(c.tc, x)
+				}
+			}
+			return
+		}
 		if m := reHuong.FindStringIndex(d.chu()); m != nil {
-			c.coHuong = true
+			c.coHuong, c.coTC = true, false
 			if x := d[d.viTri(m[1]):].gon(); len(x) > 0 {
 				c.huong = append(c.huong, x)
 			}
@@ -217,6 +245,10 @@ func Doc(b []byte) (ds []CauHoi, ghiChu []string, err error) {
 				i, j = m[4], m[5]
 			}
 			c.dapAn = d[d.viTri(i):d.viTri(j)].thuan()
+			return
+		}
+		if c.coTC {
+			c.tc = append(c.tc, d.dongTieuChi())
 			return
 		}
 		if c.coHuong {
@@ -248,7 +280,7 @@ func Doc(b []byte) (ds []CauHoi, ghiChu []string, err error) {
 				return
 			}
 		}
-		if (c.loai == "" || c.loai == DungSai) && len(c.lua) == 0 {
+		if (c.loai == "" || c.loai == DungSai || c.loai == ThucHanh) && len(c.lua) == 0 {
 			if m := reY.FindStringSubmatchIndex(d.chu()); m != nil && int(d.chu()[m[4]]-'a') == len(c.y) {
 				c.y = append(c.y, luaTho{sao: m[3] > m[2], dau: d[d.viTri(m[4])].k, d: d[d.viTri(m[1]):].gon()})
 				return
@@ -312,6 +344,22 @@ func (d dong) thuan() string {
 		}
 	}
 	return strings.Join(strings.Fields(b.String()), " ")
+}
+
+// dongTieuChi giữ dấu tab, vì điểm hay được căn sang phải bằng tab.
+func (d dong) dongTieuChi() string {
+	i := len(d) - 1
+	for i >= 0 && d[i].r != '\t' {
+		i--
+	}
+	if i < 0 {
+		return d.thuan()
+	}
+	return d[:i].thuan() + "\t" + d[i+1:].thuan()
+}
+
+func soViet(x float64) string {
+	return strings.ReplaceAll(strconv.FormatFloat(x, 'f', -1, 64), ".", ",")
 }
 
 func boDau(d dong, res ...*regexp.Regexp) dong {
@@ -476,6 +524,10 @@ func (c *cauTho) dung(bang map[[2]int]string) (q CauHoi, gc []string) {
 	switch {
 	case c.chac:
 		q.Loai = c.loai
+	case c.coNop || len(c.tc) > 0:
+		if q.Loai = c.loai; !q.Loai.ChamTay() {
+			q.Loai = map[bool]Loai{true: ThucHanh, false: TuLuan}[c.coNop]
+		}
 	case len(c.lua) >= 2:
 		q.Loai = TracNghiem
 	case c.loai == GhepNoi && (len(c.noi) >= 2 || len(c.trai) >= 2):
@@ -489,7 +541,7 @@ func (c *cauTho) dung(bang map[[2]int]string) (q CauHoi, gc []string) {
 	default:
 		q.Loai = TuLuan
 	}
-	if q.Loai != DungSai { // các ý a, b, c của câu tự luận là nội dung câu
+	if q.Loai != DungSai && q.Loai != ThucHanh { // các ý a, b, c của câu tự luận là nội dung câu
 		for i, x := range c.y {
 			d := append(dong{}, chuThuong(string(rune('a'+i))+") ")...)
 			c.nd = append(append(c.nd, append(d, x.d...)), x.kem...)
@@ -594,6 +646,19 @@ func (c *cauTho) dung(bang map[[2]int]string) (q CauHoi, gc []string) {
 			s = append(s, d.thuan())
 		}
 		q.DapAn = strings.Join(s, "\n")
+		if q.Loai == ThucHanh {
+			q.Y = lua(c.y)
+			if len(q.Y) > 0 || len(c.tc) > 0 || c.coNop {
+				var ro bool
+				if q.Nop, q.LoaiTep, ro = DocNopBai(c.nop); c.coNop && !ro {
+					gc = append(gc, fmt.Sprintf("chưa rõ cách nộp bài “%s”, tạm để nộp tệp hoặc liên kết.", c.nop))
+				}
+			}
+		}
+		for _, x := range c.tc {
+			t, _ := DocTieuChi(x)
+			q.TieuChi = append(q.TieuChi, t)
+		}
 	}
 	if canDapAn && q.DapAn == "" {
 		gc = append(gc, "chưa thấy đáp án. Gạch chân phương án đúng, hoặc thêm dòng “Đáp án: …”.")
@@ -601,6 +666,12 @@ func (c *cauTho) dung(bang map[[2]int]string) (q CauHoi, gc []string) {
 	q.Diem = c.diem
 	if q.Diem == 0 {
 		q.Diem = map[Loai]float64{TracNghiem: 0.25, DungSai: 1, TraLoiNgan: 0.5, GhepNoi: 1, TuLuan: 1, ThucHanh: 2}[q.Loai]
+	}
+	if tong := TongTieuChi(q.TieuChi); len(q.TieuChi) > 0 {
+		if c.chacDiem && tong != q.Diem {
+			gc = append(gc, fmt.Sprintf("đề ghi %s điểm nhưng các tiêu chí cộng lại là %s. Lấy theo tiêu chí.", soViet(q.Diem), soViet(tong)))
+		}
+		q.Diem = tong
 	}
 	if c.hoi > 0 {
 		gc = append(gc, "có công thức MathType hoặc hình vẽ của Word chưa đọc được. Chụp lại thành hình, hoặc gõ bằng Equation của Word.")

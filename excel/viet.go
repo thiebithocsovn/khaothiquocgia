@@ -97,21 +97,21 @@ func MauCauHoi() []byte {
 	them := [][]any{
 		{1, "GN", "Nối mỗi nước với thủ đô của nước đó.", "Việt Nam => Hà Nội", "Lào => Viêng Chăn", "Nhật Bản => Tokyo", "", "Bắc Kinh | Seoul", 1, "", "", "", ""},
 		{2, "TL", "Giải bài toán bằng cách lập phương trình. Tìm hai số biết tổng bằng 20 và hiệu bằng 4.", "", "", "", "", "Lập hệ 1. Giải ra 12 và 8: 1.", 2, "", "", "", ""},
-		{3, "TH", "Tạo bảng tính tính điểm trung bình của lớp rồi nộp tệp.", "", "", "", "", "Có dữ liệu 1. Công thức đúng 1.", 2, "", "", "", ""},
+		{3, "TH", "Tạo bảng tính tính điểm trung bình của lớp rồi nộp tệp.", "Nhập điểm của năm bạn.", "Tính điểm trung bình bằng hàm AVERAGE.", "", "", "Công thức ở cột E dạng =AVERAGE(B2:D2)", 2, "", "", "", "", "Excel (.xlsx)", "a) Đủ dữ liệu của năm bạn | 0,5\nb) Công thức đúng | 1\nLưu tệp đúng tên | 0,5"},
 	}
 	return viet(func(f *excelize.File) {
 		f.SetRowHeight("Câu hỏi", 4, 96)
 		f.AddPictureFromBytes("Câu hỏi", "J4", &excelize.Picture{Extension: ".png", File: hinhTamGiac(), Format: &excelize.GraphicOptions{ScaleX: 0.28, ScaleY: 0.28, OffsetX: 4, OffsetY: 4, AltText: "Tam giác ABC vuông tại A"}})
 	}, Trang{
 		Ten:    "Câu hỏi",
-		TieuDe: []string{"Câu", "Loại", "Nội dung", "A", "B", "C", "D", "Đáp án", "Điểm", "Hình ảnh", "Nhóm", "Đoạn dẫn chung", "Không đảo"},
-		Rong:   []float64{6, 8, 52, 22, 22, 22, 22, 11, 8, 18, 14, 40, 11},
+		TieuDe: []string{"Câu", "Loại", "Nội dung", "A", "B", "C", "D", "Đáp án", "Điểm", "Hình ảnh", "Nhóm", "Đoạn dẫn chung", "Không đảo", "Nộp bài", "Tiêu chí chấm"},
+		Rong:   []float64{6, 8, 52, 22, 22, 22, 22, 11, 8, 18, 14, 40, 11, 16, 44},
 		Hang:   h,
 	}, Trang{
 		Ten:    "Ghép nối, tự luận, thực hành",
 		Dau:    []string{"Chép các dòng cần dùng sang trang “Câu hỏi”"},
-		TieuDe: []string{"Câu", "Loại", "Nội dung", "A", "B", "C", "D", "Đáp án", "Điểm", "Hình ảnh", "Nhóm", "Đoạn dẫn chung", "Không đảo"},
-		Rong:   []float64{6, 8, 52, 22, 22, 22, 22, 28, 8, 18, 14, 40, 11},
+		TieuDe: []string{"Câu", "Loại", "Nội dung", "A", "B", "C", "D", "Đáp án", "Điểm", "Hình ảnh", "Nhóm", "Đoạn dẫn chung", "Không đảo", "Nộp bài", "Tiêu chí chấm"},
+		Rong:   []float64{6, 8, 52, 22, 22, 22, 22, 28, 8, 18, 14, 40, 11, 16, 44},
 		Hang:   them,
 	}, Trang{
 		Ten: "Hướng dẫn",
@@ -119,7 +119,9 @@ func MauCauHoi() []byte {
 			"Loại: TN là chọn một phương án; DS là đúng/sai từng ý; TLN là trả lời ngắn; GN là ghép nối; TL là tự luận; TH là thực hành nộp tệp.",
 			"Đáp án: TN ghi chữ cái (B). DS ghi lần lượt từng ý (Đ,S,Đ,S). TLN ghi đáp số; nếu chấp nhận nhiều cách viết thì ngăn bằng dấu |.",
 			"Ghép nối: mỗi ô A, B, C, D ghi một cặp dạng “vế trái => vế phải”. Cột Đáp án ghi thêm các ý nhiễu của cột phải, ngăn bằng dấu |.",
-			"Tự luận, thực hành: cột Đáp án ghi hướng dẫn chấm, học sinh không thấy. Giáo viên chấm ở bước Kết quả.",
+			"Tự luận, thực hành: cột Đáp án ghi gợi ý đáp án, học sinh không thấy. Giáo viên chấm ở bước Kết quả.",
+			"Thực hành: các cột A, B, C, D là các ý a, b, c, d. Cột Nộp bài ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Scratch, Python, Liên kết hoặc Chấm trực tiếp.",
+			"Tiêu chí chấm (câu tự luận, thực hành): mỗi dòng trong ô một tiêu chí, điểm đứng sau dấu |, ví dụ: a) Có chữ in đậm | 0,5. Xuống dòng trong ô bằng Alt+Enter. Có tiêu chí thì điểm của câu bằng tổng các tiêu chí.",
 			"Công thức: gõ LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. Chữ đậm, nghiêng, gạch chân, chỉ số trên/dưới định dạng ngay trong ô.",
 			"Hình ảnh: dán hình vào ô cột Hình ảnh của câu đó. Phương án là hình thì dán vào ô A, B, C, D.",
 			"Nhóm: các câu cùng tên nhóm luôn đi liền nhau và dùng chung đoạn dẫn. Chỉ cần ghi đoạn dẫn ở câu đầu nhóm.",

@@ -59,6 +59,7 @@ func Mau() []byte {
 	p(giua, "*MẪU SOẠN ĐỀ THI TRONG WORD*")
 	p("", "Mỗi câu bắt đầu bằng “Câu” và số câu. Phương án đúng: gạch chân chữ cái A, B, C, D, hoặc thêm dòng Đáp án.")
 	p("", "Điểm của câu ghi trong ngoặc ngay sau số câu. Công thức gõ bằng Equation (Alt và dấu =), hoặc LaTeX giữa hai dấu $.")
+	p("", "Câu thực hành, tự luận: ghi mỗi tiêu chí chấm một dòng, điểm đứng sau dấu |. Điểm của câu bằng tổng các tiêu chí.")
 	p("", "Hình dán thẳng vào câu. Xóa các dòng hướng dẫn này hay để lại đều được.")
 	p(tieu, "*PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn*")
 	p("", "*Câu 1* (0,5 điểm). Nghiệm của phương trình ⟦"+mr("2x-6=0")+"⟧ là")
@@ -91,7 +92,14 @@ func Mau() []byte {
 	p("", "Hướng dẫn chấm: Đặt ẩn và điều kiện 0,5. Lập phương trình 1. Giải đúng 55 km/h và 45 km/h 1. Thử lại 0,5.")
 	p(tieu, "*PHẦN VI. Thực hành*")
 	p("", "*Câu 1* (3 điểm). Tạo bảng tính tính điểm trung bình của lớp, lưu tệp với tên của em rồi nộp tệp.")
-	p("", "Hướng dẫn chấm: Có dữ liệu 1. Công thức AVERAGE đúng 1,5. Trình bày 0,5.")
+	p("", "a) Nhập họ tên và điểm ba môn của năm bạn.")
+	p("", "b) Tính điểm trung bình bằng hàm AVERAGE.")
+	p("", "Nộp bài: Excel (.xlsx)")
+	p("", "Tiêu chí chấm:")
+	p("", "a) Đủ dữ liệu của năm bạn | 1")
+	p("", "b) Công thức AVERAGE đúng | 1,5")
+	p("", "Trình bày rõ, lưu tệp đúng tên | 0,5")
+	p("", "Gợi ý đáp án: Có dữ liệu ở A2:D6, công thức ở cột E dạng =AVERAGE(B2:D2).")
 
 	var z bytes.Buffer
 	w := zip.NewWriter(&z)

@@ -57,6 +57,7 @@ type bang struct {
 	cot  map[string]int
 	dau  int // dòng tiêu đề, tính từ 0
 	anh  map[string][]byte
+	o2   [][]string // HTML từng ô, khi bảng được dán vào chứ không đọc từ file
 }
 
 // moBang mở sheet đầu tiên có dòng tiêu đề chứa đủ các cột bắt buộc.
@@ -125,6 +126,12 @@ func (b *bang) chu(hang int, cot string) string {
 
 // html giữ lại chữ đậm, nghiêng, gạch chân, chỉ số trên/dưới đã định dạng trong ô.
 func (b *bang) html(hang int, cot string) string {
+	if b.o2 != nil {
+		if j, co := b.cot[cot]; co && j < len(b.o2[hang]) {
+			return b.o2[hang][j]
+		}
+		return ""
+	}
 	doan, err := b.f.GetCellRichText(b.ten, b.o(hang, cot))
 	coKieu := false
 	for _, d := range doan {
@@ -206,6 +213,7 @@ var cotCauHoi = map[string]string{
 	"a": "a", "b": "b", "c": "c", "d": "d", "e": "e", "f": "f",
 	"phuong an a": "a", "phuong an b": "b", "phuong an c": "c", "phuong an d": "d",
 	"dap an": "dap an", "dap an dung": "dap an", "diem": "diem", "hinh": "hinh", "hinh anh": "hinh",
+	"nop bai": "nop", "cach nop bai": "nop", "cach nhan bai": "nop", "tieu chi": "tieu chi", "tieu chi cham": "tieu chi", "cac y cham": "tieu chi",
 	"nhom": "nhom", "doan dan": "dan", "doan dan chung": "dan", "khong dao": "khong dao",
 }
 
@@ -217,8 +225,12 @@ func DocCauHoi(r io.Reader) ([]CauHoi, error) {
 		}
 		return nil, errors.New("không tìm thấy dòng tiêu đề có cột “Nội dung” và “Đáp án”. Hãy dùng file mẫu")
 	}
-	var ds []CauHoi
-	var loi []string
+	ds, loi := b.docCau()
+	return ds, gop(loi)
+}
+
+func (b *bang) docCau() (ds []CauHoi, loi []string) {
+	var err error
 	for h := b.dau + 1; h < len(b.hang); h++ {
 		_, coHinh := b.anh[b.o(h, "noi dung")]
 		_, coHinh2 := b.anh[b.o(h, "hinh")]
@@ -264,15 +276,32 @@ func DocCauHoi(r io.Reader) ([]CauHoi, error) {
 				loi = append(loi, fmt.Sprintf("Dòng %d: điểm “%s” không phải là số", h+1, s))
 			}
 		}
+		if c.Loai == ThucHanh { // các cột A, B, C, D là các ý a, b, c, d
+			c.Y = c.PhuongAn
+		}
 		if c.Loai == TraLoiNgan || c.Loai.ChamTay() {
 			c.PhuongAn = nil
+		}
+		if c.Loai.ChamTay() {
+			for _, d := range strings.Split(b.chu(h, "tieu chi"), "\n") {
+				if strings.TrimSpace(d) != "" {
+					t, _ := DocTieuChi(d)
+					c.TieuChi = append(c.TieuChi, t)
+				}
+			}
+		}
+		if nop := b.chu(h, "nop"); c.Loai == ThucHanh && (nop != "" || len(c.Y) > 0 || len(c.TieuChi) > 0) {
+			var ro bool
+			if c.Nop, c.LoaiTep, ro = DocNopBai(nop); nop != "" && !ro {
+				loi = append(loi, fmt.Sprintf("Dòng %d: chưa rõ cách nộp bài “%s”. Ghi như: Word, Excel, liên kết, chấm trực tiếp", h+1, nop))
+			}
 		}
 		ds = append(ds, c)
 	}
 	if len(ds) == 0 {
 		loi = append(loi, "file không có câu hỏi nào dưới dòng tiêu đề")
 	}
-	return ds, gop(loi)
+	return ds, loi
 }
 
 // docCap đọc một ô “vế trái => vế phải” của câu ghép nối.
