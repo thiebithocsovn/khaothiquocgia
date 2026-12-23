@@ -1,6 +1,6 @@
 // Khung chung của trang chủ, đăng nhập giáo viên và lối vào thi.
 // GitHub Pages chỉ kết nối máy chủ. Biểu mẫu có mật khẩu nằm trên máy chủ của trường.
-import { h, hop, truongDaNho, docTruong, WEB } from './chung.js';
+import { h, thay, hop, truongDaNho, docTruong, WEB } from './chung.js';
 
 const net = {
   sach: 'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
@@ -31,8 +31,8 @@ export function oNhap(ten, bieuTuong, o, nut) {
 const bam = (ten, onclick, lop = '') => h('button' + lop, { type: 'button', onclick }, ten);
 const xem = (ten, noiDung) => hop({ ten, noiDung, nut: null, huy: 'Đóng' });
 const loiDan = [
-  'Giáo viên chuẩn bị đề, mở kỳ thi và theo dõi bài làm. Học sinh nhập số báo danh, kiểm tra họ tên và vào thi.',
-  'Nhập số báo danh trên phiếu dự thi. Khi thấy đúng họ tên và môn thi của mình, em bấm “Vào thi”.',
+  'Giáo viên chuẩn bị đề, mở kỳ thi và theo dõi bài làm. Học sinh nhập số báo danh và mã kỳ thi, kiểm tra họ tên rồi vào thi.',
+  'Nhập số báo danh và mã kỳ thi. Khi thấy đúng họ tên và lớp của mình, em bấm “Vào thi”.',
 ];
 
 export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, dangNhap, dangMoKy = false,
@@ -51,7 +51,7 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
   const gioiThieu = () => xem('Giới thiệu', [h('p', loiDan[0]), h('p', 'Nhà trường quản lý tài khoản, duyệt kỳ thi và tổng hợp điểm. Dữ liệu thi được lưu trên máy chủ của trường.')]);
   const nutVai = (noiDung, lop = '') => h('a' + lop, { href: hocSinh ? gv : hs }, noiDung);
   const doi = doiVai && !WEB;
-  const so = hocSinh ? [['01', 'Nhập số báo danh'], ['02', 'Kiểm tra họ tên'], ['03', 'Vào thi']]
+  const so = hocSinh ? [['01', 'Nhập số báo danh và mã kỳ thi'], ['02', 'Kiểm tra họ tên, lớp'], ['03', 'Vào thi']]
     : [['01', 'Soạn đề thi'], ['02', 'Tổ chức thi'], ['03', 'Chấm và trả điểm']];
   const khung = h('div.cong',
     h('header', h('div.gioi-han',
@@ -78,18 +78,28 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
   return khung;
 }
 
-export function thongTinThi(sbd = '') {
+// Hai ô và tờ xác nhận, dùng cho cả trang chưa biết máy chủ lẫn trang đã kết nối.
+export function thongTinThi(sbd = '', ma = '') {
   const oSbd = h('input', { name: 'sbd', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true,
-    maxlength: 20, value: sbd, placeholder: 'Nhập đầy đủ số báo danh', pattern: '.*\\S.*', 'aria-describedby': 'goi-y-sbd' });
-  const theSbd = h('label.o', 'Số báo danh', oSbd, h('small', { id: 'goi-y-sbd' }, 'Nhập cả các số 0 ở đầu như trên phiếu dự thi.'));
-  return { oSbd, theSbd };
+    maxlength: 20, value: sbd, placeholder: 'Nhập số báo danh', pattern: '.*\\S.*' });
+  const oMa = h('input.o-ma-ca', { name: 'ma_ca', autocomplete: 'off', inputmode: 'numeric', required: true, maxlength: 7,
+    pattern: '[0-9]{6}', title: 'Mã kỳ thi gồm 6 chữ số', value: ma, placeholder: 'Nhập 6 chữ số' });
+  oMa.addEventListener('input', () => { oMa.value = oMa.value.replace(/\D/g, '').slice(0, 6); });
+  const phieu = h('div.xac-nhan-em', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+  // k: thông tin máy chủ trả về. Không có k thì chỉ hiện một dòng nhắc.
+  const hien = (chu, k) => {
+    phieu.className = 'xac-nhan-em' + (k ? ' dung' : '');
+    const kyThi = k && [k.ten, k.mon && 'môn ' + k.mon, k.thoi_luong && Math.round(k.thoi_luong / 60) + ' phút'].filter(Boolean).join(', ');
+    thay(phieu, k && h('dl', [['Họ và tên', k.ho_ten], ['Lớp', k.lop], ['Kỳ thi', kyThi]].filter(x => x[1]).map(([a, v]) => h('div', h('dt', a), h('dd', v)))), h('p', chu));
+  };
+  return { oSbd, oMa, phieu, hien, cacO: [h('label.o', 'Số báo danh', oSbd), h('label.o', 'Mã kỳ thi', oMa)] };
 }
 
 export function congThi(mau, trenGitHub, docTen = true) {
-  const huongDan = [h('p', 'Khi thầy cô mở ca, em nhập đầy đủ số báo danh. Họ tên và môn thi sẽ tự hiện.'),
-    h('p', 'Nếu đúng thông tin, bấm “Vào thi”. Nếu sai hoặc có nhiều ca trùng số báo danh, em báo giám thị. Chỉ ca có yêu cầu bảo mật riêng mới cần mã trên phiếu.'),
+  const huongDan = [h('p', 'Nhập đầy đủ số báo danh, gồm cả các số 0 ở đầu, và mã kỳ thi 6 chữ số do thầy cô đưa. Họ tên, lớp và kỳ thi của em sẽ tự hiện.'),
+    h('p', 'Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô vừa nhập hoặc báo giám thị. Nếu được yêu cầu, nhập thêm mã riêng in trên phiếu dự thi.'),
     h('p', 'Sau khi vào phòng, chờ đề tự mở. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại.')];
-  return cong({ hocSinh: true, trenGitHub, docTen, tieuDe: 'Cổng học sinh', moTa: 'Thông tin dự thi của em', huongDan,
+  return cong({ hocSinh: true, trenGitHub, docTen, tieuDe: 'Học sinh vào thi', moTa: 'Nhập thông tin trên phiếu dự thi', huongDan,
     than: [mau, h('p.phu-cong', bam('Hướng dẫn vào thi', () => xem('Trước khi vào thi', huongDan), '.nut-chu'),
       trenGitHub && [' · ', h('a', { href: '../thu/' }, 'Làm thử 5 câu')])] });
 }

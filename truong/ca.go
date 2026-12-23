@@ -396,26 +396,26 @@ func (b *bai) kiemTraVao(y VaoThi, luc int64) error {
 	return nil
 }
 
-// TenTruocKhiVao không tạo phiên, xin đổi máy hay đánh dấu học sinh có mặt.
-func (c *Ca) TenTruocKhiVao(y VaoThi) (string, error) {
+// TenTruocKhiVao trả họ tên và lớp để em tự kiểm tra. Không tạo phiên, xin đổi máy hay đánh dấu học sinh có mặt.
+func (c *Ca) TenTruocKhiVao(y VaoThi) (hoTen, lop string, err error) {
 	b := c.bai[y.SBD]
 	if b == nil {
-		return "", ErrSaiSBD
+		return "", "", ErrSaiSBD
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	luc := c.gio()
 	if err := b.kiemTraVao(y, luc); err != nil {
-		return "", err
+		return "", "", err
 	}
 	tt, bd := c.TrangThai()
 	if tt != Cho && tt != DangThi || bd > 0 && luc >= bd+c.vo.ThoiLuong*1000+b.congGio {
-		return "", ErrHetCa
+		return "", "", ErrHetCa
 	}
 	if b.nopLuc != 0 {
-		return "", ErrDaNop
+		return "", "", ErrDaNop
 	}
-	return b.ts.HoTen, nil
+	return b.ts.HoTen, b.ts.Lop, nil
 }
 
 // Vao cấp phiên mới cho một em; phiên cũ của em đó hết hiệu lực ngay.

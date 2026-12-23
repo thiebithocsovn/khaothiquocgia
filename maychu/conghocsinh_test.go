@@ -11,26 +11,34 @@ func TestCongHocSinhTraTenRoiVao(t *testing.T) {
 	em := x.trinhDuyetMoi()
 	const tra = "/api/ts/tra-cuu"
 	const vao = "/api/ts/dang-nhap"
-	y := map[string]string{"sbd": "000001"}
+	y := map[string]string{"sbd": "000001", "ma_ca": "123456"}
 	if m, k, _ := em.goi("POST", tra, y, ""); m != 404 || k["ho_ten"] != nil {
 		t.Fatal("chưa mở ca", m, k)
 	}
 	id, ma := x.moCaMau()
 	_, c, _, _ := x.m.caTheoMa(ma)
-	if m, k, _ := em.goi("POST", tra, map[string]string{"sbd": "1"}, ""); m != 404 || k["ho_ten"] != nil {
-		t.Fatal("khớp khi chưa gõ đủ số", m, k)
-	}
-	k, _ := em.ok("POST", tra, y, "")
-	ten := ""
-	for _, s := range c.Phieu() {
-		if s.SBD == y["sbd"] {
-			ten = s.HoTen
+	y["ma_ca"] = ma
+	for ten, y := range map[string]map[string]string{
+		"thiếu mã kỳ thi":        {"sbd": "000001"},
+		"mã kỳ thi chưa đủ số":   {"sbd": "000001", "ma_ca": ma[:5]},
+		"thiếu số báo danh":      {"sbd": " ", "ma_ca": ma},
+		"số báo danh chưa đủ số": {"sbd": "1", "ma_ca": ma},
+	} {
+		if m, k, _ := em.goi("POST", tra, y, ""); m != 400 && m != 404 || k["ho_ten"] != nil || k["loi"] == nil {
+			t.Fatal(ten, m, k)
 		}
 	}
-	if ten == "" || k["ho_ten"] != ten || k["ca"] != id || k["mon"] == nil || c.SoPhien() != 0 {
-		t.Fatal("tra họ tên phải khớp và chưa ghi nhận vào phòng", k)
+	k, _ := em.ok("POST", tra, y, "")
+	ten, lop := "", ""
+	for _, s := range c.Phieu() {
+		if s.SBD == y["sbd"] {
+			ten, lop = s.HoTen, s.Lop
+		}
 	}
-	for _, p := range []string{"phien", "ma", "ma_de", "ma_rieng", "ngay_sinh", "anh", "lop", "thi_sinh"} {
+	if ten == "" || lop == "" || k["ho_ten"] != ten || k["lop"] != lop || k["ca"] != id || k["mon"] == nil || k["thoi_luong"] == nil || c.SoPhien() != 0 {
+		t.Fatal("phải hiện đúng họ tên, lớp và chưa ghi nhận vào phòng", k)
+	}
+	for _, p := range []string{"phien", "ma", "ma_de", "ma_rieng", "ngay_sinh", "anh", "thi_sinh"} {
 		if _, co := k[p]; co {
 			t.Fatal("thừa thông tin", p)
 		}
@@ -49,20 +57,20 @@ func TestCongHocSinhTraTenRoiVao(t *testing.T) {
 	em.ok("POST", "/api/ts/nhip", map[string]any{}, k["phien"].(string))
 	lenh := "/api/ca/" + id + "/lenh"
 	x.ok("POST", lenh, map[string]string{"lenh": "mo_de"}, "")
-	em.ok("POST", tra, map[string]string{"sbd": "000002"}, "")
+	em.ok("POST", tra, map[string]string{"sbd": "000002", "ma_ca": ma}, "")
 	x.ok("POST", lenh, map[string]any{"lenh": "ket_thuc", "ep": true}, "")
-	if m, k, _ := em.goi("POST", tra, y, ""); m != 404 || k["ho_ten"] != nil {
+	if m, k, _ := em.goi("POST", tra, y, ""); m != 409 || k["ho_ten"] != nil {
 		t.Fatal("vẫn hiện tên sau khi kết thúc ca", m, k)
 	}
 }
 
 func TestCongHocSinhBaoVeVaTrungCa(t *testing.T) {
 	x := dungTruong(t)
-	id, _ := x.moCaMau()
+	id, ma := x.moCaMau()
 	em := x.trinhDuyetMoi()
 	const tra = "/api/ts/tra-cuu"
 	duong := "/api/ca/" + id
-	y := map[string]string{"sbd": "000001"}
+	y := map[string]string{"sbd": "000001", "ma_ca": ma}
 	x.ok("POST", duong+"/lenh", map[string]any{"lenh": "can_ma_rieng", "bat": true}, "")
 	k, _ := em.ok("POST", tra, y, "")
 	if k["ho_ten"] != nil || k["can_ma_rieng"] != true {
@@ -81,13 +89,16 @@ func TestCongHocSinhBaoVeVaTrungCa(t *testing.T) {
 	}
 	k, _ = em.ok("POST", tra, y, "")
 	y["ca"], y["ho_ten"] = id, k["ho_ten"].(string)
-	id2, _ := x.moCaMau()
-	for _, d := range []string{tra, "/api/ts/dang-nhap"} {
-		if m, k, _ := em.goi("POST", d, y, ""); m != 409 || k["ly_do"] != "trung_ca" || k["ho_ten"] != nil {
-			t.Fatal("chọn nhầm ca khi trùng số báo danh", d, m, k)
-		}
+	// Ca khác cùng lúc có trùng số báo danh: mã kỳ thi cho biết em thuộc ca nào, không em nào bị chặn.
+	id2, ma2 := x.moCaMau()
+	k, _ = em.ok("POST", tra, map[string]string{"sbd": "000001", "ma_ca": ma2}, "")
+	if k["ca"] != id2 || k["ho_ten"] == nil {
+		t.Fatal("không vào được ca thứ hai", k)
 	}
-	x.ok("POST", "/api/ca/"+id2+"/lenh", map[string]string{"lenh": "dong"}, "")
+	// Đã xem tên ở ca này thì không vào nhầm sang ca kia được.
+	if m, _, _ := em.goi("POST", "/api/ts/dang-nhap", map[string]string{"sbd": "000001", "ma_ca": ma2, "ca": id, "ho_ten": y["ho_ten"]}, ""); m != 409 {
+		t.Fatal("vào nhầm ca", m)
+	}
 	em.ok("POST", "/api/ts/dang-nhap", y, "")
 }
 
@@ -101,10 +112,23 @@ func TestCongHocSinhGioiHan(t *testing.T) {
 	if w.Code != 403 || w.Header().Get("Access-Control-Allow-Origin") != "" {
 		t.Fatal("cho phép trang khác đọc tên")
 	}
-	for i := 1; i <= 25; i++ {
-		m, _, _ := x.goi("POST", d, map[string]string{"sbd": "111111"}, "")
-		if i < 25 && m != 404 || i == 25 && m != 429 {
+	// Cả phòng máy có thể ra mạng chung một địa chỉ, nên một lớp tra cùng lúc phải lọt hết.
+	_, ma := x.moCaMau()
+	for i := 1; i <= luotTraTrongTruong+1; i++ {
+		m, _, _ := x.goi("POST", d, map[string]string{"sbd": "000001", "ma_ca": ma}, "")
+		if i <= luotTraTrongTruong && m != 200 || i > luotTraTrongTruong && m != 429 {
 			t.Fatal("giới hạn tra cứu", i, m)
+		}
+	}
+}
+
+// Dò mã kỳ thi bằng đường tra cứu cũng bị chặn như khi vào thi.
+func TestTraCuuChanDoMa(t *testing.T) {
+	x := dungTruong(t)
+	for i := 1; i <= 61; i++ {
+		m, _, _ := x.goi("POST", "/api/ts/tra-cuu", map[string]string{"sbd": "000001", "ma_ca": "111111"}, "")
+		if i <= 60 && m != 404 || i > 60 && m != 429 {
+			t.Fatal("chặn dò mã", i, m)
 		}
 	}
 }

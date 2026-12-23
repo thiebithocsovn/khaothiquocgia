@@ -23,7 +23,8 @@ func TestMotNghinThiSinhCungCa(t *testing.T) {
 	x := dungTruong(t)
 	k, _ := x.ok("POST", "/api/tt/mau", map[string]int{"so_em": n}, "")
 	id := k["id"].(string)
-	x.ok("POST", "/api/tt/ky/"+id+"/mo-ca", map[string]string{}, "")
+	k, _ = x.ok("POST", "/api/tt/ky/"+id+"/mo-ca", map[string]string{}, "")
+	ma := k["ma"].(string)
 	c, _, err := x.m.caTen(id)
 	if err != nil || c.SoEm() != n {
 		t.Fatal("chưa đủ thí sinh", err)
@@ -81,15 +82,15 @@ func TestMotNghinThiSinhCungCa(t *testing.T) {
 		}
 	}
 	dot("tra họ tên và vào phòng", func(i int) error {
-		y := map[string]string{"sbd": ds[i].SBD}
+		y := map[string]string{"sbd": ds[i].SBD, "ma_ca": ma}
 		var p yeuCauVao
 		if err := goi(i, "tra-cuu", y, &p); err != nil {
 			return err
 		}
-		if p.Ca != id || p.HoTen != ds[i].HoTen {
-			return fmt.Errorf("sai họ tên hoặc sai ca")
+		if p.Ca != id || p.HoTen != ds[i].HoTen || p.Lop != ds[i].Lop {
+			return fmt.Errorf("sai họ tên, lớp hoặc sai ca")
 		}
-		p.SBD, p.May = ds[i].SBD, "may-"+ds[i].SBD
+		p.SBD, p.MaCa, p.May = ds[i].SBD, ma, "may-"+ds[i].SBD
 		var k truong.KetQuaDangNhap
 		if err := goi(i, "dang-nhap", p, &k); err != nil {
 			return err

@@ -1,5 +1,5 @@
 // Hai bước cuối của một ca thi: tổ chức thi (mở ca, bắt đầu, theo dõi, kết thúc, chấm) và kết quả.
-import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, diem, WEB } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, diem, chep, WEB } from './chung.js';
 import { phoDiem, bangDiem } from './de-thi.js';
 
 const TT = [['da_nop', 'Đã nộp'], ['dang_lam', 'Đang làm'], ['san_sang', 'Sẵn sàng'], ['roi_man_hinh', 'Rời màn hình'], ['mat_ket_noi', 'Mất kết nối'], ['chua_vao', 'Chưa vào'], ['vang', 'Vắng']];
@@ -10,13 +10,13 @@ const oMa = nhan => h('label.o', nhan, h('input.o-ma', { name: 'ma', required: t
 function veMoCa(noi, { id, k, moLai }) {
   const chuaTron = !k.da_tron && h('p.bao.canh', 'Chưa trộn đề. Làm xong ba bước trước rồi quay lại đây.');
   const mo = chu => h('div', h('button.nut.chinh', { disabled: !k.da_tron || !!k.chua_co, onclick: ev => lam(ev.target, async () => { await api(`/api/tt/ky/${id}/mo-ca`, {}); moLai(); }, 'Đã mở ca thi') }, chu));
-  if (k.de_chung && k.mo_chung) return thay(noi, h('section.to.xep', h('h2', `Mở ca thi cho ${k.phan.length} trường`), chuaTron || h('p', 'Mỗi trường nhận một ca riêng, cùng đề, khác mã ca thi. Trường trông coi học sinh của mình và không xem được đề. Bạn theo dõi tất cả ở một chỗ và nhận kết quả gộp.'),
+  if (k.de_chung && k.mo_chung) return thay(noi, h('section.to.xep', h('h2', `Mở ca thi cho ${k.phan.length} trường`), chuaTron || h('p', 'Mỗi trường nhận một ca riêng, cùng đề, khác mã kỳ thi. Trường trông coi học sinh của mình và không xem được đề. Bạn theo dõi tất cả ở một chỗ và nhận kết quả gộp.'),
     k.chua_co && h('p.bao.loi', `Chưa khớp được: ${k.chua_co.join(', ')}. Ghi đúng mã trường (ở mục Các trường) vào cột “Mã trường” trong file danh sách, hoặc thêm trường đó vào hệ thống.`),
     h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trong danh sách'), h('th', 'Trường trên hệ thống'), h('th.p', 'Số em'))), h('tbody', k.phan.map(p => h('tr', h('td', p.ten_ds), h('td' + (p.truong ? '' : '.do'), p.ten_truong || 'Chưa có'), h('td.p', p.so_em)))))), mo(k.phan.length > 1 ? `Mở ca thi cho ${k.phan.length} trường` : 'Mở ca thi')));
   const nhieu = k.truong.length > 1, p = k.duyet?.trang_thai;
   if (k.phai_xin && p !== 'duoc') return thay(noi, h('section.to.xep', h('h2', 'Xin mở ca thi'), chuaTron || (p === 'cho' ? h('p', 'Đã gửi. Quản trị trường cho phép xong thì nút “Mở ca thi” hiện ở đây.') : h('p', 'Trường yêu cầu quản trị xem đề và danh sách trước khi mở ca thi. Gửi duyệt rồi thì đừng sửa đề nữa, sửa là phải gửi lại.')),
     p === 'cho' ? h('div', h('button.nut', { onclick: () => moLai() }, 'Xem đã duyệt chưa')) : h('div', h('button.nut.chinh', { disabled: !k.da_tron, onclick: ev => lam(ev.target, async () => { await api(`/api/tt/ky/${id}/xin-duyet`, {}); moLai(); }, 'Đã gửi duyệt') }, p === 'tra_lai' ? 'Gửi duyệt lại' : 'Gửi duyệt'))));
-  thay(noi, h('section.to.xep', h('h2', 'Mở ca thi'), chuaTron || (nhieu ? h('p.bao.canh', 'Danh sách học sinh có nhiều trường. Xem hướng dẫn ở bước Học sinh.') : h('p', 'Học sinh có thể vào phòng chờ ngay bằng số báo danh. Khi đủ học sinh, bạn bấm “Bắt đầu tính giờ” để mở đề.')), mo('Mở ca thi')));
+  thay(noi, h('section.to.xep', h('h2', 'Mở ca thi'), chuaTron || (nhieu ? h('p.bao.canh', 'Danh sách học sinh có nhiều trường. Xem hướng dẫn ở bước Học sinh.') : h('p', 'Mở ca thì máy chủ cấp một mã kỳ thi 6 chữ số. Học sinh nhập số báo danh và mã đó để vào phòng chờ. Khi đủ học sinh, bạn bấm “Bắt đầu tính giờ” để mở đề.')), mo('Mở ca thi')));
 }
 
 export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
@@ -36,13 +36,13 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
 
   function veCong() {
     if (['ket_thuc', 'da_cham'].includes(d.trang_thai)) return null;
-    return h('section.to.xep.the-ca', h('h2', 'Cổng học sinh'),
-      h('p.bao.duoc', 'Đã mở ca. Học sinh nhập số báo danh, kiểm tra họ tên và bấm “Vào thi”.'),
-      d.can_ma_rieng ? h('p', 'Ca này cần thêm mã riêng trên phiếu dự thi.') : !d.vao_bang_sbd && h('p', 'Ca cũ cần xác nhận thêm lớp.'),
+    return h('section.to.xep.the-ca', h('h2', 'Mã kỳ thi'), h('div.ma-to', { 'aria-label': d.ma.split('').join(' ') }, d.ma.split('').map(x => h('span', { 'aria-hidden': 'true' }, x))),
+      h('p', 'Học sinh nhập số báo danh và mã này. Họ tên, lớp tự hiện, đúng thì bấm “Vào thi”.'),
+      d.can_ma_rieng ? h('p', 'Ca này cần thêm mã riêng trên phiếu dự thi thì họ tên mới hiện.') : !d.vao_bang_sbd && h('p', 'Ca cũ cần xác nhận thêm lớp.'),
       WEB ? h('div', h('a.nut.gon.chinh', { href: WEB.webHocSinh(d.ma), target: 'web-hoc-sinh' }, 'Mở Cổng học sinh dùng thử'))
         : !d.dia_chi.length && !d.dia_chi_ngoai && h('p.bao.loi', 'Máy tổ chức thi chưa nối mạng. Hãy kiểm tra kết nối của phòng máy.'),
-      h('div.hang', h('button.nut.gon', { onclick: chieu }, 'Chiếu hướng dẫn'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')),
-      h('details', h('summary', 'Thông tin cho giám thị'), h('p', 'Mã ca thi dành cho giám thị ', h('b', maDep(d.ma)), '. Học sinh không cần nhập mã này.')));
+      !WEB && d.link && h('p.nho', 'Gửi link thì mã đã điền sẵn, học sinh chỉ còn nhập số báo danh.'),
+      h('div.hang', !WEB && d.link && h('button.nut.gon.chinh', { onclick: () => chep(d.link) }, 'Chép link'), h('button.nut.gon', { onclick: chieu }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
   }
 
   function veGiao() { // đề chung: quản trị trường giao ca cho một giáo viên trông coi
@@ -51,9 +51,10 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
   }
 
   function chieu() {
+    const diaChi = (d.dia_chi[0] || d.dia_chi_ngoai || '').replace(/^https?:\/\//, '');
     const dem = h('p.dem-chieu'), e = h('div.chieu', { role: 'dialog', 'aria-label': 'Hướng dẫn vào thi' },
-      h('div', h('p.ten-chieu', d.thong_tin.ten), h('p.dc-chieu', 'Cổng học sinh'),
-        h('p', '1. Nhập số báo danh trên phiếu'), h('p', '2. Kiểm tra họ tên và môn thi'), h('p', '3. Bấm “Vào thi”'),
+      h('div', h('p.ten-chieu', d.thong_tin.ten), h('p', 'Mở Cổng học sinh', !WEB && diaChi && [' hoặc vào địa chỉ ', h('b', diaChi)]),
+        h('p', 'Nhập số báo danh và mã kỳ thi'), h('div.ma-chieu', d.ma.split('').map(x => h('span', x))), h('p', 'Đúng họ tên và lớp thì bấm “Vào thi”'),
         d.can_ma_rieng && h('p', 'Ca này cần mã riêng trên phiếu.'), dem), h('button.nut', { onclick: () => dong() }, 'Đóng'));
     const t = setInterval(() => {
       if (!laLuot() || !['cho', 'dang_thi'].includes(d.trang_thai)) return dong();
@@ -100,7 +101,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
 
   function vePhong() {
     const co = TT.filter(([t]) => d.phong.some(p => p.dem[t]));
-    return h('section.to', h('div.tieu', h('h2', d.phong.length > 1 ? `${d.phong.length} phòng thi` : 'Phòng thi'), h('span.mo.nho', 'Nhờ đồng nghiệp coi một phòng: đưa mã ca thi và mã phòng')),
+    return h('section.to', h('div.tieu', h('h2', d.phong.length > 1 ? `${d.phong.length} phòng thi` : 'Phòng thi'), h('span.mo.nho', 'Nhờ đồng nghiệp coi một phòng: đưa mã kỳ thi và mã phòng')),
       h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Phòng'), h('th', 'Mã phòng'), h('th.p', 'Số em'), h('th', { style: 'width:45%' }, 'Tình trạng'), h('th'))),
         h('tbody', d.phong.map(p => h('tr', h('td', h('b', p.ten)), h('td.ma', p.ma), h('td.p', p.so_em), h('td', h('div.thanh-tt', { role: 'img', 'aria-label': TT.filter(([t]) => p.dem[t]).map(([t, x]) => `${p.dem[t]} ${x.toLowerCase()}`).join(', ') }, TT.map(([t, x]) => p.dem[t] && h('i.t-' + t, { style: `width:${100 * p.dem[t] / p.so_em}%`, title: `${x}: ${p.dem[t]}` }))), h('div.nho.mo', TT.filter(([t]) => p.dem[t]).map(([t, x]) => `${p.dem[t]} ${x.toLowerCase()}`).join(', '))), h('td', h('a', { href: `/giam-thi?ca=${id}&phong=${encodeURIComponent(p.ten)}` }, 'Xem'))))))),
       h('div.chu-giai', co.map(([t, x]) => h('span', h('i.t-' + t), x))));
@@ -111,8 +112,8 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
     return h('section.to.xep', h('h2', 'Tùy chọn ca thi'),
       h('label', { style: 'display:flex;gap:10px' }, h('input', { type: 'checkbox', checked: d.can_ma_rieng, style: 'width:18px;height:18px;flex:none;margin-top:2px', onchange: ev => { const bat = ev.target.checked; lam(ev.target, async () => { await lenh('can_ma_rieng', 'Đã lưu', { bat }); chuKy = ''; await tai(); }); } }), h('span', 'Đòi thêm mã riêng của từng em', h('span.mo.nho', { style: 'display:block' }, 'Dùng cho kỳ thi quan trọng: bạn cùng lớp biết số báo danh cũng không vào thay được. Mã riêng in trên phiếu dự thi.'))),
       d.de_chung && d.quyen.chu && d.trang_thai === 'cho' && h('label', { style: 'display:flex;gap:10px' }, h('input', { type: 'checkbox', checked: d.tu_bat_dau, style: 'width:18px;height:18px;flex:none;margin-top:2px', onchange: ev => { const bat = ev.target.checked; lam(ev.target, async () => { await lenh('cho_bat_dau', 'Đã lưu', { bat }); chuKy = ''; await tai(); }); } }), h('span', 'Cho trường tự bắt đầu', h('span.mo.nho', { style: 'display:block' }, 'Trường bấm bắt đầu khi học sinh đã vào đủ. Không bật thì chỉ bạn bắt đầu được.'))),
-      h('div.hang', h('button.nut.gon', { onclick: () => hop({ ten: 'Đổi mã ca thi?', nut: 'Đổi mã', noiDung: [h('p', 'Mã cũ hết dùng ngay. Các em đã vào phòng không bị ảnh hưởng.')], luu: async () => { await lenh('doi_ma', 'Đã đổi mã ca thi'); chuKy = ''; setTimeout(tai, 50); } }) }, 'Đổi mã ca cho giám thị'),
-        d.trang_thai === 'cho' && k && d.quyen.chu && h('button.nut.gon', { onclick: () => hop({ ten: 'Đóng ca thi để sửa đề?', nut: 'Đóng ca thi', noiDung: [d.da_vao > 0 && h('p.bao.canh', `${d.da_vao} em đang ở phòng chờ sẽ bị đưa ra và phải vào lại.`), h('p', 'Sửa xong thì mở lại, mã ca thi giữ nguyên.')], luu: async () => { await lenh('dong', 'Đã đóng ca thi'); setTimeout(() => moLai(0), 50); } }) }, 'Đóng ca để sửa đề')));
+      h('div.hang', h('button.nut.gon', { onclick: () => hop({ ten: 'Đổi mã kỳ thi?', nut: 'Đổi mã', noiDung: [h('p', 'Mã cũ hết dùng ngay. Các em đã vào phòng không bị ảnh hưởng.')], luu: async () => { await lenh('doi_ma', 'Đã đổi mã kỳ thi'); chuKy = ''; setTimeout(tai, 50); } }) }, 'Đổi mã kỳ thi'),
+        d.trang_thai === 'cho' && k && d.quyen.chu && h('button.nut.gon', { onclick: () => hop({ ten: 'Đóng ca thi để sửa đề?', nut: 'Đóng ca thi', noiDung: [d.da_vao > 0 && h('p.bao.canh', `${d.da_vao} em đang ở phòng chờ sẽ bị đưa ra và phải vào lại.`), h('p', 'Sửa xong thì mở lại, mã kỳ thi giữ nguyên.')], luu: async () => { await lenh('dong', 'Đã đóng ca thi'); setTimeout(() => moLai(0), 50); } }) }, 'Đóng ca để sửa đề')));
   }
 
   function ve1giay() { const e = $('#dong-ho'); if (!e) return; const x = hanChung() - Date.now() - lech; e.textContent = x > 0 ? dongHo(x) : 'Hết giờ'; }
@@ -158,7 +159,7 @@ export function veCaChung(noi, { id, k, moLai, lap }) {
         thi > 0 && h('button.nut.nguy', { onclick: () => hop({ ten: `Kết thúc ca thi ở ${thi} trường?`, nut: 'Kết thúc', noiDung: [h('p.bao.loi', 'Em nào chưa nộp thì bài bị khóa ngay và không mở lại được.')], luu: () => lenhMoi('ket_thuc', 'Đã kết thúc', { ep: true }) }) }, 'Kết thúc mọi trường'),
         xong > 0 && h('button.nut.chinh', { onclick: ev => lam(ev.target, async () => { await lenhMoi('mo_dap_an', 'Đã chấm xong'); setTimeout(() => moLai(), 100); }) }, `Chấm bài ${xong} trường`),
         cho === d.cac_ca.length && h('button.nut', { onclick: () => hop({ ten: 'Đóng ca thi ở mọi trường để sửa đề?', nut: 'Đóng ca thi', noiDung: [h('p', 'Em nào đang ở phòng chờ sẽ phải vào lại. Mã ca của từng trường giữ nguyên khi mở lại.')], luu: async () => { await lenhMoi('dong', 'Đã đóng ca thi'); setTimeout(() => moLai(0), 80); } }) }, 'Đóng ca để sửa đề'))),
-    h('section.to.cuon', h('table.b', h('thead', h('tr', h('th', 'Trường'), h('th', 'Mã ca thi'), h('th', 'Tình trạng'), h('th.p', 'Đã vào'), h('th.p', 'Đã nộp'), h('th'))),
+    h('section.to.cuon', h('table.b', h('thead', h('tr', h('th', 'Trường'), h('th', 'Mã kỳ thi'), h('th', 'Tình trạng'), h('th.p', 'Đã vào'), h('th.p', 'Đã nộp'), h('th'))),
       h('tbody', d.cac_ca.map(c => h('tr', h('td', h('b', c.ten_truong)), h('td.ma', maDep(c.ma)), h('td', c.trang_thai === 'dang_thi' ? `Đang thi, từ ${gioGiay(c.bat_dau)}` : TT_CA[c.trang_thai], c.trang_thai === 'cho' && c.tu_bat_dau && h('div.mo.nho', 'Trường tự bắt đầu')), h('td.p', `${c.da_vao}/${c.so_em}`), h('td.p', c.da_nop), h('td.p', h('a', { href: '#/thi/' + c.ky }, 'Mở'))))))));
   };
   const tai = async () => { d = { ...await api('/api/tt/ky/' + id) }; ve(); };

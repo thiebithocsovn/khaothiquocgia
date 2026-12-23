@@ -31,7 +31,7 @@ function ve(ky) {
   };
   const den = duong(m || 'localhost') + (ky ? location.hash === '#dang-ky-truong' ? '#dang-ky-truong' : '#dang-ky' : '');
   const huongDan = [h('p', 'Mở KhaoThi.exe trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
-    h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh, kiểm tra họ tên rồi vào phòng.'),
+    h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
     h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt')];
   const mau = h('div.xep',
     h('p.mo.nho', m ? 'Tiếp tục trên cổng của trường tại ' + m + '.' : 'Mở KhaoThi.exe trên máy này để đăng nhập và tổ chức thi.'),

@@ -170,87 +170,86 @@ function khung(...con) { document.body.classList.remove('lam'); boChe(); return 
 
 let maTrenDuong = (new URLSearchParams(location.search).get('ca') || '').replace(/\D/g, '').slice(0, 6);
 
+// Nhập đủ số báo danh và mã kỳ thi thì họ tên, lớp tự hiện. Đúng người thì nút “Vào thi” mới bấm được.
 function manVao(baoTruoc) {
   man = 'vao';
-  const url = b?.url || GOC, maCu = b?.ca?.ma || maTrenDuong;
-  const { oSbd, theSbd } = thongTinThi(b?.em?.sbd || '');
+  const url = b?.url || GOC;
+  const { oSbd, oMa, phieu: the, hien, cacO } = thongTinThi(b?.em?.sbd || globalThis.KT_SBD || '', b?.ca?.ma || maTrenDuong);
+  delete globalThis.KT_SBD;
   const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', maxlength: 20, value: b?.em?.lop || '' });
-  const theLop = h('label.o', { hidden: true }, 'Lớp', oLop, h('small', 'Ca thi cũ cần xác nhận thêm lớp.'));
+  const theLop = h('label.o', { hidden: true }, 'Lớp', oLop, h('small', 'Kỳ thi này cần xác nhận thêm lớp.'));
   const oRieng = h('input', { name: 'ma_rieng', type: 'password', autocomplete: 'off', inputmode: 'numeric', maxlength: 6 });
-  const theRieng = h('label.o', { hidden: true }, 'Mã riêng trên phiếu', oRieng);
+  const theRieng = h('label.o', { hidden: true }, 'Mã riêng', oRieng, h('small', '6 chữ số in trên phiếu dự thi của em'));
   const bao = h('div', { role: 'alert', hidden: true });
-  const ten = h('strong'), mon = h('span'), trangThai = h('small');
-  const theTen = h('div.xac-nhan-em', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' },
-    h('span', 'Họ và tên'), ten, mon, trangThai);
   const nut = h('button.nut.chinh.lon', { disabled: true }, 'Vào thi');
+  const cacNhap = [oSbd, oMa, oLop, oRieng];
   let phieu = null, luot = 0, henTra, dangVao = false;
-  const hien = (chu, k) => {
-    theTen.className = 'xac-nhan-em' + (k ? ' dung' : '');
-    ten.textContent = k?.ho_ten || '';
-    mon.textContent = k ? [k.ten, k.mon && 'Môn ' + k.mon].filter(Boolean).join(' · ') : '';
-    trangThai.textContent = chu;
-  };
-  const duLieu = () => ({ sbd: oSbd.value.trim(), ...(maCu && { ma_ca: maCu }),
+  const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value,
     ...(!theRieng.hidden && { ma_rieng: oRieng.value.trim() }), ...(!theLop.hidden && { lop: oLop.value.trim() }) });
-  const loi = (chu, thu) => {
-    thay(bao, h('p.bao.loi', chu, thu && [' ', h('button.nut-chu', { type: 'button', onclick: () => datLich(false, 0) }, 'Thử lại')]));
-    bao.hidden = false;
-  };
+  const loi = (chu, nutThem) => { thay(bao, h('p.bao.loi', chu, nutThem && [' ', nutThem])); bao.hidden = false; };
+  const con = so => so === luot && man === 'vao' && mau.isConnected;
+
   async function tra(so) {
-    if (so !== luot || man !== 'vao' || !mau.isConnected) return;
+    if (!con(so)) return;
     const y = duLieu();
-    hien('Đang tìm trong các ca thi đang mở…');
+    hien('Đang kiểm tra…');
     try {
       const k = await goi(url, '/api/ts/tra-cuu', y);
-      if (so !== luot || man !== 'vao' || !mau.isConnected) return;
+      if (!con(so)) return;
+      bao.hidden = true;
       theRieng.hidden = !k.can_ma_rieng; oRieng.required = !!k.can_ma_rieng;
       theLop.hidden = !k.can_lop; oLop.required = !!k.can_lop;
-      if (!k.ho_ten || !k.ca) {
-        hien(k.can_ma_rieng ? 'Nhập mã riêng để xem họ tên.' : 'Nhập lớp để xem họ tên.');
-        return;
-      }
+      if (!k.ho_ten || !k.ca) return hien(k.can_ma_rieng ? 'Nhập thêm mã riêng để xem họ tên.' : 'Nhập thêm lớp để xem họ tên.');
       phieu = { ...y, ca: k.ca, ho_ten: k.ho_ten };
-      hien('Nếu đúng thông tin của em, bấm “Vào thi”.', k);
+      hien('Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô ở trên.', k);
       nut.disabled = false;
     } catch (e) {
-      if (so !== luot || man !== 'vao' || !mau.isConnected) return;
-      hien('Chưa xác nhận được họ tên.');
-      loi(e.ma ? e.message : 'Chưa kết nối được với trường. Em kiểm tra mạng rồi thử lại.', e.ma !== 429);
+      if (!con(so)) return;
+      hien('Chưa xác nhận được họ tên và lớp.');
+      if (e.ma) return loi(e.message);
+      // Mất mạng hoặc máy chủ chưa bật: báo cho em biết và tự thử lại.
+      const cu = MAY_CHU && await goi(url, '/api/ts/ca').then(() => true, () => false); // máy chủ còn sống mà không có đường tra cứu
+      if (!con(so)) return;
+      loi(cu ? 'Máy chủ của trường đang dùng bản cũ. Em báo thầy cô tải bản KhaoThi mới.' : MAY_CHU ? 'Chưa liên lạc được máy chủ của trường. Có thể thầy cô chưa bật máy, hoặc mạng đang chậm. Trang sẽ tự thử lại.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.',
+        globalThis.KT_DOI_MAY && h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: globalThis.KT_DOI_MAY }, 'Đổi máy chủ'));
+      henTra = setTimeout(() => tra(so), 4000);
     }
   }
-  function datLich(doiSbd, sau = 460) {
+  function datLich(doiEm, sau = 460) {
     if (dangVao) return;
     const so = ++luot;
     clearTimeout(henTra); phieu = null; nut.disabled = true; bao.hidden = true;
-    if (doiSbd) {
+    if (doiEm) {
       oRieng.value = oLop.value = '';
       theRieng.hidden = theLop.hidden = true; oRieng.required = oLop.required = false;
     }
-    if (!oSbd.value.trim()) return hien('Họ tên sẽ tự hiện khi em nhập số báo danh.');
-    if (!theRieng.hidden && oRieng.value.trim().length !== 6) return hien('Nhập đủ 6 chữ số trên phiếu dự thi.');
-    if (!theLop.hidden && !oLop.value.trim()) return hien('Nhập lớp để xem họ tên.');
-    hien('Đang kiểm tra số báo danh…');
+    if (!oSbd.value.trim() || oMa.value.length !== 6) return hien('Nhập đủ số báo danh và mã kỳ thi, họ tên và lớp của em sẽ tự hiện ở đây.');
+    if (!theRieng.hidden && oRieng.value.trim().length !== 6) return hien('Nhập đủ 6 chữ số của mã riêng.');
+    if (!theLop.hidden && !oLop.value.trim()) return hien('Nhập thêm lớp để xem họ tên.');
+    hien('Đang kiểm tra…');
     henTra = setTimeout(() => tra(so), sau);
   }
-  for (const o of [oSbd, oLop, oRieng]) o.addEventListener('input', () => datLich(o === oSbd));
+  for (const o of cacNhap) o.addEventListener('input', () => datLich(o === oSbd || o === oMa));
   const viec = async ev => {
     ev.preventDefault();
     if (dangVao || nut.disabled || !phieu) return;
     if (Object.entries(duLieu()).some(([k, v]) => phieu[k] !== v)) return datLich(true, 0);
     const y = { ...phieu, may };
-    dangVao = nut.disabled = oSbd.disabled = oLop.disabled = oRieng.disabled = true;
+    dangVao = nut.disabled = true; for (const o of cacNhap) o.disabled = true;
     bao.hidden = true; nut.textContent = 'Đang vào phòng…';
     try { nhanPhien(url, await goi(url, '/api/ts/dang-nhap', y, 12000)); }
     catch (e) {
       if (e.k.ly_do === 'cho_doi_may') return choDoiMay(url, y);
-      dangVao = oSbd.disabled = oLop.disabled = oRieng.disabled = false;
-      nut.textContent = 'Vào thi'; phieu = null;
-      hien('Em kiểm tra lại thông tin trước khi vào thi.'); loi(e.message, e.ma !== 429);
+      dangVao = false; for (const o of cacNhap) o.disabled = false;
+      nut.textContent = 'Vào thi'; nut.disabled = !!e.ma; // chỉ rớt mạng thì bấm lại được ngay
+      if (e.ma) { phieu = null; hien('Em kiểm tra lại thông tin trước khi vào thi.'); }
+      loi(e.message, e.ma && e.ma !== 429 && h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: () => datLich(false, 0) }, 'Kiểm tra lại'));
     }
   };
-  const mau = h('form.xep', { onsubmit: viec }, baoTruoc && h('p.bao', baoTruoc), theSbd, theLop, theRieng, theTen, bao, nut);
+  const mau = h('form.xep', { onsubmit: viec }, baoTruoc && h('p.bao', baoTruoc), cacO, theLop, theRieng, the, bao, nut);
   document.body.classList.remove('lam'); boChe();
   thay(goc, congThi(mau, !!MAY_CHU));
+  (!oSbd.value ? oSbd : oMa).focus({ preventScroll: true });
   datLich(false, 0);
 }
 

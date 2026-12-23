@@ -67,7 +67,7 @@ func (m *MayChu) caCuaEm(r *http.Request, ma string) (string, *truong.Ca, TheCa,
 	ky, c, the, co := m.caTheoMa(ma)
 	if !co {
 		m.chanDo.sai(k)
-		return "", nil, the, loiHTTP{ma: 404, loi: "Không có ca thi nào mang mã này. Em xem lại mã giáo viên đưa.", them: map[string]any{"ly_do": "sai_ma_ca"}}
+		return "", nil, the, loiHTTP{ma: 404, loi: "Không có kỳ thi nào đang mở mang mã này. Em xem lại mã thầy cô đưa.", them: map[string]any{"ly_do": "sai_ma_ca"}}
 	}
 	return ky, c, the, nil
 }
@@ -85,21 +85,21 @@ func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error)
 	var the TheCa
 	var err error
 	if y.Ca != "" {
-		toiDa := 120
+		toiDa := luotTraTrongTruong
 		if quaInternet(r) {
-			toiDa = 1200
+			toiDa = luotTraQuaInternet
 		}
 		if !m.chanDo.nhanLuot("xacnhan:"+ipKhach(r), toiDa) {
 			return nil, errThuNhieu
 		}
 		// Kiểm tra lại đúng ca và đúng học sinh đã hiện trước khi bấm nút.
-		ky, c, the, err = m.caTheoSBD(r, &y)
+		ky, c, the, err = m.caCuaPhieu(r, &y)
 		if err == nil && ky != y.Ca {
 			err = loi(409, "Ca thi đã thay đổi. Em kiểm tra lại số báo danh.")
 		}
 		if err == nil {
 			var ten string
-			ten, err = c.TenTruocKhiVao(y.thongTin(the, ipKhach(r)))
+			ten, _, err = c.TenTruocKhiVao(y.thongTin(the, ipKhach(r)))
 			if err != nil || ten == "" || ten != y.HoTen {
 				err = loi(409, "Thông tin dự thi đã thay đổi. Em kiểm tra lại số báo danh.")
 			}
