@@ -119,3 +119,24 @@ func TestNgaySinhKieuNgay(t *testing.T) {
 		t.Fatalf("%v %+v", err, ts)
 	}
 }
+
+func TestDocBaLoaiCauMoi(t *testing.T) {
+	b := Viet(Trang{Ten: "Câu hỏi", TieuDe: []string{"Câu", "Loại", "Nội dung", "A", "B", "C", "D", "Đáp án", "Điểm"}, Hang: [][]any{
+		{1, "GN", "Nối", "Việt Nam => Hà Nội", "Lào → Viêng Chăn", "", "", "Bắc Kinh | Seoul", 1.5},
+		{2, "Tự luận", "Viết đoạn văn", "", "", "", "", "Đủ ý 1 điểm", ""},
+		{3, "TH", "Vẽ hình", "", "", "", "", "", 2},
+	}})
+	ds, err := DocCauHoi(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := KiemTra(ds); l != nil {
+		t.Fatal(l)
+	}
+	if c := ds[0]; c.DapAn != "AB" || len(c.Phai) != 4 || c.PhuongAn[1].NoiDung != "Lào" || c.Phai[1].NoiDung != "Viêng Chăn" || c.Diem != 1.5 {
+		t.Errorf("%+v", c)
+	}
+	if ds[1].Loai != TuLuan || ds[1].DapAn != "Đủ ý 1 điểm" || ds[1].Diem != 1 || ds[2].Loai != ThucHanh {
+		t.Errorf("%+v", ds[1:])
+	}
+}

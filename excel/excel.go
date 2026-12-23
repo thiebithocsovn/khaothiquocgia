@@ -233,7 +233,12 @@ func DocCauHoi(r io.Reader) ([]CauHoi, error) {
 				}
 			}
 		}
+		loai := docLoai(b.chu(h, "loai"), "", 0)
 		for _, k := range []string{"a", "b", "c", "d", "e", "f"} {
+			if loai == GhepNoi {
+				b.docCap(h, k, &c)
+				continue
+			}
 			l := LuaChon{NoiDung: b.html(h, k)}
 			if l.Anh, err = b.hinh(h, k, 700); err != nil {
 				loi = append(loi, fmt.Sprintf("Dòng %d: %v", h+1, err))
@@ -244,14 +249,22 @@ func DocCauHoi(r io.Reader) ([]CauHoi, error) {
 			c.PhuongAn = append(c.PhuongAn, l)
 		}
 		c.Loai = docLoai(b.chu(h, "loai"), b.chu(h, "dap an"), len(c.PhuongAn))
-		c.DapAn = docDapAn(c.Loai, b.chu(h, "dap an"))
-		c.Diem = map[Loai]float64{TracNghiem: 0.25, DungSai: 1, TraLoiNgan: 0.5}[c.Loai]
+		if c.Loai == GhepNoi {
+			for _, x := range strings.Split(b.chu(h, "dap an"), "|") { // ý nhiễu thêm vào cột phải
+				if x = strings.TrimSpace(x); x != "" {
+					c.Phai = append(c.Phai, LuaChon{NoiDung: html.EscapeString(x)})
+				}
+			}
+		} else {
+			c.DapAn = docDapAn(c.Loai, b.chu(h, "dap an"))
+		}
+		c.Diem = map[Loai]float64{TracNghiem: 0.25, DungSai: 1, TraLoiNgan: 0.5, GhepNoi: 1, TuLuan: 1, ThucHanh: 2}[c.Loai]
 		if s := b.chu(h, "diem"); s != "" {
 			if c.Diem, err = strconv.ParseFloat(strings.ReplaceAll(s, ",", "."), 64); err != nil {
 				loi = append(loi, fmt.Sprintf("Dòng %d: điểm “%s” không phải là số", h+1, s))
 			}
 		}
-		if c.Loai == TraLoiNgan {
+		if c.Loai == TraLoiNgan || c.Loai.ChamTay() {
 			c.PhuongAn = nil
 		}
 		ds = append(ds, c)
@@ -260,6 +273,25 @@ func DocCauHoi(r io.Reader) ([]CauHoi, error) {
 		loi = append(loi, "file không có câu hỏi nào dưới dòng tiêu đề")
 	}
 	return ds, gop(loi)
+}
+
+// docCap đọc một ô “vế trái => vế phải” của câu ghép nối.
+func (b *bang) docCap(h int, k string, c *CauHoi) {
+	s := b.html(h, k)
+	for _, d := range []string{"=&gt;", "→", "⇒"} {
+		if t, p, co := strings.Cut(s, d); co {
+			t, p = strings.TrimSpace(t), strings.TrimSpace(p)
+			if t != "" {
+				c.PhuongAn = append(c.PhuongAn, LuaChon{NoiDung: t})
+				c.DapAn += string(rune('A' + len(c.Phai)))
+			}
+			c.Phai = append(c.Phai, LuaChon{NoiDung: p})
+			return
+		}
+	}
+	if s != "" { // thiếu dấu => thì để lỗi hiện ở khung kiểm tra, không đoán
+		c.PhuongAn = append(c.PhuongAn, LuaChon{NoiDung: s})
+	}
 }
 
 func gop(loi []string) error {
@@ -280,6 +312,12 @@ func docLoai(s, dapAn string, soPA int) Loai {
 		return DungSai
 	case "tln", "tra loi ngan", "ngan", "iii", "3":
 		return TraLoiNgan
+	case "gn", "ghep noi", "ghep", "noi", "iv", "4":
+		return GhepNoi
+	case "tl", "tu luan", "v", "5":
+		return TuLuan
+	case "th", "thuc hanh", "vi", "6":
+		return ThucHanh
 	case "":
 		if soPA == 0 {
 			return TraLoiNgan
@@ -379,4 +417,13 @@ func (b *bang) ngay(h int, cot string) string {
 		return t.Format("02/01/2006")
 	}
 	return s
+}
+
+// AnhNho đưa một hình về khung cho phép và trả ra dạng data URL để nằm ngay trong đề.
+func AnhNho(b []byte, rong int) (string, error) {
+	loai, du, err := thuNho(b, rong, rong)
+	if err != nil {
+		return "", err
+	}
+	return "data:" + loai + ";base64," + base64.StdEncoding.EncodeToString(du), nil
 }

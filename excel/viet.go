@@ -94,6 +94,11 @@ func MauCauHoi() []byte {
 		{9, "TLN", "Tính $\\dfrac{3}{4} + \\dfrac{7}{4}$. Viết kết quả ở dạng số thập phân.", "", "", "", "", "2,5", 1, "", "", "", ""},
 		{10, "TLN", "Số nguyên tố chẵn duy nhất là số nào?", "", "", "", "", "2", 1, "", "", "", ""},
 	}
+	them := [][]any{
+		{1, "GN", "Nối mỗi nước với thủ đô của nước đó.", "Việt Nam => Hà Nội", "Lào => Viêng Chăn", "Nhật Bản => Tokyo", "", "Bắc Kinh | Seoul", 1, "", "", "", ""},
+		{2, "TL", "Giải bài toán bằng cách lập phương trình. Tìm hai số biết tổng bằng 20 và hiệu bằng 4.", "", "", "", "", "Lập hệ 1. Giải ra 12 và 8: 1.", 2, "", "", "", ""},
+		{3, "TH", "Tạo bảng tính tính điểm trung bình của lớp rồi nộp tệp.", "", "", "", "", "Có dữ liệu 1. Công thức đúng 1.", 2, "", "", "", ""},
+	}
 	return viet(func(f *excelize.File) {
 		f.SetRowHeight("Câu hỏi", 4, 96)
 		f.AddPictureFromBytes("Câu hỏi", "J4", &excelize.Picture{Extension: ".png", File: hinhTamGiac(), Format: &excelize.GraphicOptions{ScaleX: 0.28, ScaleY: 0.28, OffsetX: 4, OffsetY: 4, AltText: "Tam giác ABC vuông tại A"}})
@@ -103,15 +108,23 @@ func MauCauHoi() []byte {
 		Rong:   []float64{6, 8, 52, 22, 22, 22, 22, 11, 8, 18, 14, 40, 11},
 		Hang:   h,
 	}, Trang{
+		Ten:    "Ghép nối, tự luận, thực hành",
+		Dau:    []string{"Chép các dòng cần dùng sang trang “Câu hỏi”"},
+		TieuDe: []string{"Câu", "Loại", "Nội dung", "A", "B", "C", "D", "Đáp án", "Điểm", "Hình ảnh", "Nhóm", "Đoạn dẫn chung", "Không đảo"},
+		Rong:   []float64{6, 8, 52, 22, 22, 22, 22, 28, 8, 18, 14, 40, 11},
+		Hang:   them,
+	}, Trang{
 		Ten: "Hướng dẫn",
 		Dau: []string{"Cách điền",
-			"Loại: TN là chọn một phương án; DS là đúng/sai từng ý; TLN là trả lời ngắn.",
+			"Loại: TN là chọn một phương án; DS là đúng/sai từng ý; TLN là trả lời ngắn; GN là ghép nối; TL là tự luận; TH là thực hành nộp tệp.",
 			"Đáp án: TN ghi chữ cái (B). DS ghi lần lượt từng ý (Đ,S,Đ,S). TLN ghi đáp số; nếu chấp nhận nhiều cách viết thì ngăn bằng dấu |.",
+			"Ghép nối: mỗi ô A, B, C, D ghi một cặp dạng “vế trái => vế phải”. Cột Đáp án ghi thêm các ý nhiễu của cột phải, ngăn bằng dấu |.",
+			"Tự luận, thực hành: cột Đáp án ghi hướng dẫn chấm, học sinh không thấy. Giáo viên chấm ở bước Kết quả.",
 			"Công thức: gõ LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. Chữ đậm, nghiêng, gạch chân, chỉ số trên/dưới định dạng ngay trong ô.",
 			"Hình ảnh: dán hình vào ô cột Hình ảnh của câu đó. Phương án là hình thì dán vào ô A, B, C, D.",
 			"Nhóm: các câu cùng tên nhóm luôn đi liền nhau và dùng chung đoạn dẫn. Chỉ cần ghi đoạn dẫn ở câu đầu nhóm.",
 			"Không đảo: ghi x nếu phương án phải giữ nguyên thứ tự (ví dụ “Cả A và B đều đúng”).",
-			"Điểm: để trống thì TN 0,25; DS 1; TLN 0,5. Câu DS bốn ý: đúng 1 ý được 10%, 2 ý 25%, 3 ý 50%, 4 ý 100% điểm của câu.",
+			"Điểm: theo bước 0,25. Để trống thì TN 0,25; DS 1; TLN 0,5; GN 1; TL 1; TH 2. Câu DS bốn ý: đúng 1 ý được 10%, 2 ý 25%, 3 ý 50%, 4 ý 100% điểm của câu.",
 		},
 	})
 }
