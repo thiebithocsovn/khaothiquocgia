@@ -113,3 +113,6 @@ body:has(.luu-y) .cong main { min-height: calc(100svh - 116px); }
   .loi-chao { padding-bottom:clamp(175px,18.5vw,334px); }
 }
 @media(max-width:850px) { .cong main { min-height:calc(100svh - 63px); } }
+.noi-may { display: flex; align-items: baseline; gap: 9px; font-size: 14px; line-height: 1.5; text-align: left; }
+.noi-may .cham { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #c98a2b; }
+.noi-may .cham.xanh { background: #1c9a62; }

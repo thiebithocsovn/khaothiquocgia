@@ -1,6 +1,8 @@
 // Hai bước cuối của một ca thi: tổ chức thi (mở ca, bắt đầu, theo dõi, kết thúc, chấm) và kết quả.
 import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, diem, chep, WEB } from './chung.js';
 import { phoDiem, bangDiem } from './de-thi.js';
+import { moCaThi } from './soan.js';
+import { veChamTay, dungTramIn, bangPhieu, linkPhieu } from './cham.js';
 
 const TT = [['da_nop', 'Đã nộp'], ['dang_lam', 'Đang làm'], ['san_sang', 'Đã vào phòng'], ['roi_man_hinh', 'Rời màn hình'], ['mat_ket_noi', 'Mất kết nối'], ['chua_vao', 'Chưa vào'], ['vang', 'Vắng']];
 const maDep = m => m.slice(0, 3) + ' ' + m.slice(3);
@@ -8,8 +10,8 @@ const oMa = nhan => h('label.o', nhan, h('input.o-ma', { name: 'ma', required: t
 
 // Chưa mở ca: mở ngay, xin duyệt, hoặc (đề chung) xếp danh sách vào các trường rồi mở cho từng trường.
 function veMoCa(noi, { id, k, moLai }) {
-  const chuaTron = !k.da_tron && h('p.bao.canh', 'Chưa trộn đề. Làm xong ba bước trước rồi quay lại đây.');
-  const mo = chu => h('div', h('button.nut.chinh', { disabled: !k.da_tron || !!k.chua_co, onclick: ev => lam(ev.target, async () => { await api(`/api/tt/ky/${id}/mo-ca`, {}); moLai(); }, 'Đã mở ca thi') }, chu));
+  const chuaTron = !k.da_tron && h('div.bao.canh', h('b', 'Chưa mở được ca thi.'), h('ul.ds-canh', k.san_sang.filter(x => x.kieu === 'loi').map(x => h('li', x.chu))));
+  const mo = chu => h('div', h('button.nut.chinh', { disabled: !k.da_tron || !!k.chua_co, onclick: ev => lam(ev.target, async () => { if (!await moCaThi(id)) return; mach('Đã mở ca thi'); moLai(); }) }, chu));
   if (k.de_chung && k.mo_chung) return thay(noi, h('section.to.xep', h('h2', `Mở ca thi cho ${k.phan.length} trường`), chuaTron || h('p', 'Mỗi trường nhận một ca riêng, cùng đề, khác mã kỳ thi. Trường trông coi học sinh của mình và không xem được đề. Bạn theo dõi tất cả ở một chỗ và nhận kết quả gộp.'),
     k.chua_co && h('p.bao.loi', `Chưa khớp được: ${k.chua_co.join(', ')}. Ghi đúng mã trường (ở mục Các trường) vào cột “Mã trường” trong file danh sách, hoặc thêm trường đó vào hệ thống.`),
     h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trong danh sách'), h('th', 'Trường trên hệ thống'), h('th.p', 'Số em'))), h('tbody', k.phan.map(p => h('tr', h('td', p.ten_ds), h('td' + (p.truong ? '' : '.do'), p.ten_truong || 'Chưa có'), h('td.p', p.so_em)))))), mo(k.phan.length > 1 ? `Mở ca thi cho ${k.phan.length} trường` : 'Mở ca thi')));
@@ -32,7 +34,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
     if (ky === chuKy || $('dialog[open]') || document.activeElement?.matches('#noi-dung input:not([type=checkbox])')) return;
     chuKy = ky;
     const cuon = $('.ds-phong .cuon', con), x = cuon?.scrollLeft, y = cuon?.scrollTop;
-    thay(con, tienDo(), h('div.cot.dieu-khien', h('div', veViec(), vePhong()), h('div', veCong(), veGiao(), veCaiDat())));
+    thay(con, tienDo(), h('div.cot.dieu-khien', h('div', veViec(), vePhong()), h('div', veCong(), d.trang_thai !== 'da_cham' && dungTramIn(id, (k || d.thong_tin).cai_dat?.phieu?.tu_in), veGiao(), veCaiDat())));
     const moi = $('.ds-phong .cuon', con);
     if (cuon && moi) moi.scrollTo(x, y);
     ve1giay();
@@ -142,21 +144,33 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
   lap(tai, 3000);
 }
 
-const VIEC = { dang_nhap: 'Đăng nhập', doi_may: 'Đăng nhập ở máy khác', cho_doi_may: 'Cho đổi máy', cong_gio: 'Cộng giờ', nop_bai: 'Nộp bài', thu_bai: 'Thu bài', mo_lai_bai: 'Mở lại bài', roi_man_hinh: 'Rời màn hình', quay_lai: 'Quay lại màn hình thi', thoat_toan_man_hinh: 'Thoát toàn màn hình', bat_dau: 'Bắt đầu ca thi', ket_thuc: 'Kết thúc ca thi', cham_bai: 'Chấm bài', nhan_bai_muon: 'Nhận bài muộn', bo_bai_muon: 'Bỏ bài muộn', chuyen_may_chu: 'Chuyển sang máy dự phòng', khong_mo_duoc_de: 'Máy không mở được đề' };
+const VIEC = { dang_nhap: 'Đăng nhập', doi_may: 'Đăng nhập ở máy khác', cho_doi_may: 'Cho đổi máy', cong_gio: 'Cộng giờ', nop_bai: 'Nộp bài', thu_bai: 'Thu bài', mo_lai_bai: 'Mở lại bài', roi_man_hinh: 'Rời màn hình', quay_lai: 'Quay lại màn hình thi', thoat_toan_man_hinh: 'Thoát toàn màn hình', bat_dau: 'Bắt đầu ca thi', ket_thuc: 'Kết thúc ca thi', cham_bai: 'Chấm bài', nhan_bai_muon: 'Nhận bài muộn', bo_bai_muon: 'Bỏ bài muộn', chuyen_may_chu: 'Chuyển sang máy dự phòng', khong_mo_duoc_de: 'Máy không mở được đề', nop_tep: 'Nộp tệp', xoa_tep: 'Bỏ tệp', cham_tay: 'Chấm tay' };
 const CT = { tu_nop: 'tự nộp', het_gio: 'hết giờ' };
 
-export async function veKetQuaCa(noi, { id, k, c }) {
-  if (c?.trang_thai !== 'da_cham') return thay(noi, h('section.to', h('p.bao', !c ? 'Chưa mở ca thi.' : c.trang_thai === 'ket_thuc' ? 'Ca thi đã kết thúc. Bấm “Chấm bài” ở bước Tổ chức thi để có điểm.' : 'Có điểm sau khi ca thi kết thúc và được chấm.')));
-  const ds = (await api(`/api/ca/${id}/ket-qua`)).bai.map(x => ({ ...x, vang: x.trang_thai === 'vang' }));
-  const lop = [...new Set(ds.map(x => x.lop))].sort(), than = h('div');
-  const ve = l => { const x = l ? ds.filter(y => y.lop === l) : ds; thay(than, phoDiem(x, k?.tong_diem), h('section.to', { style: 'margin-top:16px' }, h('h2', { style: 'margin-bottom:10px' }, 'Bảng điểm'), bangDiem(x))); };
+export async function veKetQuaCa(noi, { id, k, c, lap }) {
+  if (!c || c.trang_thai === 'cho') return thay(noi, h('section.to', h('p.bao', !c ? 'Chưa mở ca thi.' : 'Có phiếu nộp bài khi học sinh nộp, và có điểm sau khi ca thi kết thúc và được chấm.')));
+  const tay = h('div'), than = h('div'), docDS = async () => (await api(`/api/ca/${id}/ket-qua`)).bai.map(x => ({ ...x, vang: x.trang_thai === 'vang' }));
+  let ds = await docDS(), lopChon = '', hen;
+  // Chấm tay xong một bài thì bảng điểm bên dưới tính lại.
+  const doi = () => { clearTimeout(hen); hen = setTimeout(async () => { if (!noi.isConnected) return; ds = await docDS().catch(() => ds); ve(lopChon); }, 600); };
+  const chamTay = c.quyen.chu ? veChamTay(tay, { id, doi }).catch(() => -1) : -1; // gói đề từ nơi khác: chưa mở được đáp án thì chưa chấm tay
+  if (c.trang_thai !== 'da_cham') {
+    const ve1 = () => thay(than, h('p.bao', c.trang_thai === 'ket_thuc' ? 'Ca thi đã kết thúc. Bấm “Chấm bài” ở bước Tổ chức thi để có bảng điểm.' : 'Có bảng điểm sau khi ca thi kết thúc và được chấm.'), bangPhieu(id, ds));
+    ve1(); thay(noi, than, tay);
+    if (c.trang_thai === 'dang_thi') lap(async () => { ds = await docDS(); ve1(); }, 5000);
+    await chamTay; return;
+  }
+  const lop = [...new Set(ds.map(x => x.lop))].sort();
+  const tongDiem = c.thong_tin.cai_dat?.thang_10 ? 10 : k?.tong_diem;
+  const ve = l => { lopChon = l; const x = l ? ds.filter(y => y.lop === l) : ds, cho = ds.filter(y => y.cho_cham > 0).length; thay(than, cho > 0 && h('p.bao.canh', `${cho} em còn câu tự luận hoặc thực hành chờ chấm. Điểm của các em này là điểm tạm tính.`), phoDiem(x, tongDiem), h('section.to', { style: 'margin-top:16px' }, h('h2', { style: 'margin-bottom:10px' }, 'Bảng điểm'), bangDiem(x, false, ['Phiếu nộp bài', y => linkPhieu(id, y)]))); };
   const nhatKy = async ev => {
     const d = await lam(ev.target, () => api(`/api/ca/${id}/nhat-ky`)); if (!d) return;
     hop({ ten: 'Nhật ký ca thi (500 dòng mới nhất)', nut: null, huy: 'Đóng', rong: true, noiDung: [h('div.cuon', h('table.b', h('thead', h('tr', ['Lúc', 'SBD', 'Việc', 'Chi tiết', 'Người làm'].map(x => h('th', x)))), h('tbody', d.map(x => h('tr', h('td.so', gioGiay(x.luc)), h('td.so', x.sbd), h('td', VIEC[x.loai] || x.loai), h('td', CT[x.chi_tiet] || x.chi_tiet), h('td', x.nguoi))))))] });
   };
-  thay(noi, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: k ? `/api/tt/ky/${id}/file-bang-diem.xlsx` : `/api/ca/${id}/bang-diem.xlsx` }, 'Tải bảng điểm Excel'), !k && h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'), h('button.nut', { onclick: nhatKy }, 'Nhật ký'),
-    lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp')))))), h('div', { style: 'margin-top:16px' }, than));
+  thay(noi, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: k ? `/api/tt/ky/${id}/file-bang-diem.xlsx` : `/api/ca/${id}/bang-diem.xlsx` }, 'Tải bảng điểm Excel'), !k && h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'), h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, 'In mọi phiếu nộp bài'), h('button.nut', { onclick: nhatKy }, 'Nhật ký'),
+    lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp')))))), h('div.cach', tay), h('div', { style: 'margin-top:16px' }, than));
   ve('');
+  await chamTay;
 }
 
 // ---------- Một đề, nhiều trường ----------

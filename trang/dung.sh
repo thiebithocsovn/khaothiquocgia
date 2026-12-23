@@ -10,7 +10,7 @@ cp web/tinh/thu-vien/katex.min.js web/tinh/thu-vien/katex.min.css web/tinh/thu-v
 cp web/tinh/thu-vien/fonts/* "$dich/katex/fonts/"
 pm="$dich/phan-mem"
 cp -r web/tinh "$pm/tinh"; mkdir -p "$pm/m"
-for t in thi giam-thi giao-vien thiet-lap phieu; do
+for t in thi giam-thi giao-vien thiet-lap phieu phieu-nop; do
   sed -e 's#"/tinh/#"../tinh/#g' -e 's#<meta charset="utf-8">#&<script src="../nen.js"></script>#' "web/trang/$t.html" > "$pm/m/$t.html"
 done
 # Trang học sinh thật, nối với máy chủ thi của trường. Chỉ chạy mã của chính trang này, dù máy chủ gửi về gì.

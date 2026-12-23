@@ -23,7 +23,7 @@ export async function veTheoDoi(khung, lap, toi) {
       d.truong.length > 1 && h('section.to', h('h2', { style: 'margin-bottom:8px' }, 'Theo trường'), h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trường'), h('th.p', 'Ca đang thi'), h('th.p', 'Ca đang chờ'), h('th.p', 'Đã vào'), h('th.p', 'Đã nộp'), h('th.p', 'Mất kết nối'), h('th.p', 'Rời màn hình'))),
         h('tbody', d.truong.map(t => h('tr', h('td', h('b', t.ten || 'Không thuộc trường nào')), h('td.p', t.ca_thi), h('td.p', t.ca_cho), h('td.p', `${t.da_vao}/${t.em}`), h('td.p', t.da_nop), h('td.p' + (t.mat_ket_noi ? '.do' : ''), t.mat_ket_noi), h('td.p', t.roi_man_hinh))))))),
       d.ca.length > 0 && h('section.to.bang-ca', d.ca.map(c => h('div.dong-td',
-        h('div.ten', h('a', { href: '#/thi/' + c.id }, c.ten), h('span.mo.nho', [`Môn ${c.mon}`, c.ten_truong, c.chu_ten].filter(Boolean).join(', '))),
+        h('div.ten', h('a', { href: '#/thi/' + c.id }, c.ten), h('span.mo.nho', [c.mon && `Môn ${c.mon}`, c.ten_truong, c.chu_ten].filter(Boolean).join(', '))),
         h('div.tien', thanh(c.dem, c.so_em), h('span.nho.mo', chuDem(c.dem))),
         h('div.gio', c.trang_thai === 'dang_thi' ? h('b.dem-gio', { 'data-het': c.bat_dau + c.thoi_luong * 1000 }) : h('b.nho', c.trang_thai === 'cho' ? 'Chờ bắt đầu' : 'Chờ chấm'), h('span.ma-nho', c.ma)),
         h('a.nut.gon', { href: '/giam-thi?ca=' + c.id }, 'Giám sát')))));
@@ -48,7 +48,7 @@ export async function veDuyet(khung, taiLai, toi) {
     truong.length > 0 && h('section.to', h('h2', `${truong.length} trường xin vào hệ thống`), h('p.mo', 'Gọi theo số liên hệ để chắc đúng là trường đó rồi mới duyệt. Duyệt xong, người đăng ký thành quản trị của trường.'),
       truong.map(t => h('div.ky', h('div', h('b', t.ten), h('div.mo.nho', [t.noi, `liên hệ ${t.lien_he}`, t.nguoi_qt, ngayGio(t.tao_luc)].filter(Boolean).join('. '))), nut('Duyệt', () => lenhT(t.id, 'duyet'), 'Đã duyệt ' + t.ten, true), nut('Từ chối', () => lenhT(t.id, 'tu_choi'), 'Đã từ chối')))),
     ca.length > 0 && h('section.to', h('h2', `${ca.length} ca thi xin mở`), h('p.mo', 'Mở ca thi để xem đề, danh sách học sinh, rồi cho phép hoặc trả lại.'),
-      ca.map(x => h('div.ky', h('div', h('a', { href: '#/thi/' + x.id }, h('b', x.ten)), h('div.mo.nho', [`Môn ${x.mon}`, `${x.so_em} em`, `thi lúc ${ngayGio(x.gio_du_kien)}`, x.chu_ten, toi.quan_tri && x.ten_truong].filter(Boolean).join(', '))), h('a.nut.gon', { href: '#/thi/' + x.id }, 'Xem đề'), nut('Cho phép mở', () => api(`/api/tt/ky/${x.id}/duyet`, { duoc: true }), 'Đã cho phép mở ' + x.ten, true)))),
+      ca.map(x => h('div.ky', h('div', h('a', { href: '#/thi/' + x.id }, h('b', x.ten)), h('div.mo.nho', [x.mon && `Môn ${x.mon}`, `${x.so_em} em`, `thi lúc ${ngayGio(x.gio_du_kien)}`, x.chu_ten, toi.quan_tri && x.ten_truong].filter(Boolean).join(', '))), h('a.nut.gon', { href: '#/thi/' + x.id }, 'Xem đề'), nut('Cho phép mở', () => api(`/api/tt/ky/${x.id}/duyet`, { duoc: true }), 'Đã cho phép mở ' + x.ten, true)))),
     nguoi.length > 0 && h('section.to', h('h2', `${nguoi.length} giáo viên xin tài khoản`), h('p.mo', 'Chỉ duyệt người bạn biết là giáo viên của trường: tài khoản này soạn đề và trông coi được ca thi.'),
       nguoi.map(t => h('div.ky', h('div', h('b', t.ten), h('div.mo.nho', [t.dang_nhap, t.don_vi, toi.quan_tri && t.ten_truong].filter(Boolean).join(', '))), nut('Duyệt', () => lenhN(t.id, 'duyet'), 'Đã duyệt ' + t.ten, true), nut('Từ chối', () => lenhN(t.id, 'tu_choi'), 'Đã từ chối')))));
 }
@@ -108,7 +108,7 @@ export async function veTongHop(khung, toi) {
   }
   khung('tong-hop', h('div.tieu', h('h1', 'Tổng hợp điểm'), v.length > 0 && nut),
     !v.length ? h('section.to.trong', h('h2', 'Chưa có ca thi nào đã chấm'), h('p', 'Chấm xong từ một ca trở lên thì gộp được điểm các môn của từng em vào một bảng ở đây.'))
-      : h('section.to.bang-ca', v.map(x => h('label.dong-ca', h('input', { type: 'checkbox', onchange: ev => { ev.target.checked ? chon.add(x.id) : chon.delete(x.id); nhan(); } }), h('span.ten', h('b', x.ten), h('span.mo.nho', [`Môn ${x.mon}`, ngay(x.gio_du_kien), `${x.ca.da_vao} em dự thi`, x.chu_ten, toi.quan_tri && (x.ca.ky.length > 1 ? `${x.ca.ky.length} trường` : x.ten_truong)].filter(Boolean).join(', ')))))), h('div', { style: 'margin-top:16px' }, kq));
+      : h('section.to.bang-ca', v.map(x => h('label.dong-ca', h('input', { type: 'checkbox', onchange: ev => { ev.target.checked ? chon.add(x.id) : chon.delete(x.id); nhan(); } }), h('span.ten', h('b', x.ten), h('span.mo.nho', [x.mon && `Môn ${x.mon}`, ngay(x.gio_du_kien), `${x.ca.da_vao} em dự thi`, x.chu_ten, toi.quan_tri && (x.ca.ky.length > 1 ? `${x.ca.ky.length} trường` : x.ten_truong)].filter(Boolean).join(', ')))))), h('div', { style: 'margin-top:16px' }, kq));
 }
 
 // ---------- Nhật ký ----------

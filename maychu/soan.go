@@ -382,6 +382,10 @@ func (m *MayChu) duongCham(ca func(string, hamCa)) {
 			return nil, c.DanhDauIn(y.SBD)
 		case "nhan":
 			moDapAnDeCham(c, t)
+			k, err := m.phieuNop(n, ky, c, t, nil)
+			if err != nil || k["tu_in"] != true { // giáo viên đã tắt tự động in: để dành bài, không đánh dấu
+				return k, err
+			}
 			s, con, err := c.NhanIn()
 			if err != nil {
 				return nil, err
@@ -390,8 +394,7 @@ func (m *MayChu) duongCham(ca func(string, hamCa)) {
 			if s != "" {
 				ds = append(ds, s)
 			}
-			k, err := m.phieuNop(n, ky, c, t, ds)
-			if err == nil {
+			if k, err = m.phieuNop(n, ky, c, t, ds); err == nil {
 				k["con"] = con
 			}
 			return k, err

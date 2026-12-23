@@ -3,7 +3,8 @@
 import { $, h, thay, api, mach, lam, hop, ngayGio, den, chonFile, WEB } from './chung.js';
 import { hinh, oNhap } from './cong.js';
 import { congGv } from './cong-gv.js';
-import { cacBuocSoan, suaThongTin } from './de-thi.js';
+import { cacBuocSoan } from './de-thi.js';
+import { choLuu, moCaThi, taoNhap } from './soan.js';
 import { veToChuc, veKetQuaCa, veCaChung, veKetQuaChung } from './ca-thi.js';
 import { veTaiKhoan, veMayChu, doiMatKhau } from './quan-ly.js';
 import { VAI, veTheoDoi, veDuyet, daiDuyet, veTruong, veTongHop, veNhatKy } from './he-thong.js';
@@ -163,7 +164,7 @@ async function trangDanhSach() {
   const muc = h('select.chon-lop', { 'aria-label': 'Trạng thái ca thi', onchange: () => ve() },
     h('option', { value: '' }, 'Tất cả trạng thái'), NHOM.map(([ten]) => h('option', { value: ten }, ten)));
   khung('', h('div.tieu.dau-ca', h('div', h('span.nhan-dau', 'Tổ chức thi'), h('h1', toi.quan_tri ? 'Quản lý ca thi' : toi.vai_tro === 'qt_truong' ? 'Ca thi của trường' : 'Ca thi của bạn')),
-    h('div.hang', soan && thu, soan && h('button.nut.chinh', { onclick: () => suaThongTin(null, id => di('thi/' + id)) }, hinh('them'), 'Tạo ca thi'), toi.vai === 'chinh' && h('button.nut.chinh', { onclick: napGoi }, 'Nạp gói đề'))),
+    h('div.hang', soan && thu, soan && h('button.nut.chinh', { onclick: ev => lam(ev.currentTarget, async () => di('thi/' + await taoNhap())) }, hinh('them'), 'Tạo ca thi'), toi.vai === 'chinh' && h('button.nut.chinh', { onclick: napGoi }, 'Nạp gói đề'))),
     bao, soLieu, h('div.hang.loc-ca', h('label.tim-ca', hinh('tim'), tim), muc, locTruong, viTriDuLieu()), ds);
   let d = [], con1 = 0, dangMo = false, lan = 0, cu = '';
   const moNhanh = x => {
@@ -174,9 +175,10 @@ async function trangDanhSach() {
       dangMo = true;
       try {
         await lam(ev.currentTarget, async () => {
-          await api('/api/tt/ky/' + x.id + '/mo-ca', {});
+          if (!await moCaThi(x.id)) return;
+          mach('Đã mở ca thi');
           if (l === luot) di('thi/' + x.id);
-        }, 'Đã mở ca thi');
+        });
       } finally { dangMo = false; }
     } }, 'Mở ca thi');
   };
@@ -246,26 +248,36 @@ async function trangThi(id, chon) {
   const l = luot;
   let cam = ''; // đề chung: trường trông coi ca của mình mà không xem được phần soạn đề
   const boQua = e => { if (e.ma === 403) cam = e.message; else if (e.ma !== 404) throw e; return null; };
+  await choLuu(); // trường vừa sửa phải nằm trên máy chủ rồi mới đọc lại
   const [k, c] = await Promise.all([api('/api/tt/ky/' + id).catch(boQua), api('/api/ca/' + id).catch(boQua)]);
   if (l !== luot) return;
   if (!k && !c && cam) return khung('', h('p.bao.loi', cam), h('p', { style: 'margin-top:14px' }, h('a', { href: '#/' }, 'Về danh sách')));
   if (!k && !c) return khung('', h('p.bao.loi', 'Không có ca thi này. Có thể ca thi đã bị xóa.'), h('p', { style: 'margin-top:14px' }, h('a', { href: '#/' }, 'Về danh sách')));
-  const moLai = b => { luot++; trangThi(id, b); };
+  const moLai = b => { luot++; trangThi(id, b).catch(loiTrang); };
+  const loiTrang = e => { if (e.ma === 401) batDau(); else mach(e.message, true); };
   const tt = c?.thong_tin || k, trungTam = toi.vai === 'trung_tam', chung = k?.cac_ca.length > 1 && k.cac_ca;
   const buoc = [
-    ...(k ? cacBuocSoan(k, { moLai, khoa: !!c || !!chung, trungTam }) : []),
+    ...(k ? cacBuocSoan(k, { moLai, khoa: !!c || !!chung, trungTam, laLuot: () => l === luot, lap, capDau: x => capDau(x), quanTri: toi.quan_tri }) : []),
     ...(chung ? [{ ten: 'Tổ chức thi', xong: chung.every(x => ['ket_thuc', 'da_cham'].includes(x.trang_thai)), ve: noi => veCaChung(noi, { id, k, moLai, lap }) }, { ten: 'Kết quả', xong: chung.every(x => x.trang_thai === 'da_cham'), ve: noi => veKetQuaChung(noi, { id, k }) }]
       : !trungTam ? [{ ten: 'Tổ chức thi', xong: ['ket_thuc', 'da_cham'].includes(c?.trang_thai), ve: noi => veToChuc(noi, { id, k, c, moLai, lap, laLuot: () => l === luot }) },
-      { ten: 'Kết quả', xong: c?.trang_thai === 'da_cham', ve: noi => veKetQuaCa(noi, { id, k, c, moLai }) }] : []),
+      { ten: 'Kết quả', xong: c?.trang_thai === 'da_cham', ve: noi => veKetQuaCa(noi, { id, k, c, moLai, lap }) }] : []),
   ];
   let i = chon ?? (chung ? buoc.findIndex(b => b.ten === (chung.every(x => x.trang_thai === 'da_cham') ? 'Kết quả' : 'Tổ chức thi')) : c ? buoc.findIndex(b => b.ten === (c.trang_thai === 'da_cham' ? 'Kết quả' : 'Tổ chức thi')) : buoc.findIndex(b => !b.xong));
   if (i < 0) i = buoc.length - 1;
   const xoa = () => hop({ ten: 'Xóa ca thi này?', nut: 'Xóa hẳn', noiDung: [h('p.bao.loi', `Đề, đáp án, danh sách học sinh và mọi bài làm của “${tt.ten}” sẽ bị xóa khỏi máy chủ, không lấy lại được.`), h('label.o', 'Gõ XOA để xác nhận', h('input', { name: 'xn', required: true, pattern: 'XOA|xoa|XÓA|xóa', autocomplete: 'off' }))], luu: async () => { if (k) await api('/api/tt/ky/' + id, undefined, 'DELETE'); else await api(`/api/ca/${id}/lenh`, { lenh: 'xoa' }); di(''); } });
-  const noi = h('div', { id: 'noi-dung' });
-  khung('', h('div.tieu', h('div', h('a', { href: '#/' }, 'Tất cả ca thi'), h('h1', tt.ten), h('p.mo', [`Môn ${tt.mon}`, `${tt.thoi_luong / 60} phút`, ngayGio(tt.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '))),
-    h('div.hang', k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), k && !c && !chung && h('button.nut.gon', { onclick: () => suaThongTin(k, () => moLai(i)) }, 'Sửa thông tin'), (k || c.quyen.chu) && c?.trang_thai !== 'dang_thi' && !(chung && chung.some(x => x.trang_thai === 'dang_thi')) && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
+  const noi = h('div', { id: 'noi-dung' }), tenCa = h('h1'), motDong = h('p.mo');
+  // Trang soạn sửa tên, môn, giờ ngay tại chỗ thì dòng đầu trang đổi theo.
+  const capDau = x => { tenCa.textContent = x.ten; motDong.textContent = [x.mon && `Môn ${x.mon}`, `${x.thoi_luong / 60} phút`, ngayGio(x.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '); };
+  capDau(tt);
+  khung('', h('div.tieu', h('div', h('a', { href: '#/' }, 'Tất cả ca thi'), tenCa, motDong),
+    h('div.hang', k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), (k || c.quyen.chu) && c?.trang_thai !== 'dang_thi' && !(chung && chung.some(x => x.trang_thai === 'dang_thi')) && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
   k && daiDuyet(k, () => moLai(i)), buoc.length > 1 && h('ol.buoc', buoc.map((b, j) => h(b.xong ? 'li.xong' : 'li', { 'aria-current': j === i && 'step' }, h('button', { onclick: () => moLai(j) }, h('span.tron', j + 1), b.ten)))), noi);
   await buoc[i].ve(noi);
+  // Các bước chưa tổ chức thi: cửa sổ khác sửa đề, trộn lại hay mở ca thì trang này đọc lại. Trang soạn tự lo phần của nó.
+  if (k && l === luot && i > 0 && (i < 3 || !c && !chung)) lap(async () => {
+    const r = await api(`/api/tt/ky/${id}/dau`);
+    if (l === luot && r.dau !== k.dau && !document.querySelector('dialog[open]') && !document.activeElement?.matches('#noi-dung input')) moLai(['Tổ chức thi', 'Kết quả'].includes(buoc[i].ten) ? undefined : i);
+  }, 3000);
 }
 
 // ---------- Coi thi hộ ----------

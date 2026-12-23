@@ -6,7 +6,7 @@ try {
   let phong = null;
   for (const s of d.thi_sinh) {
     if (s.phong !== phong) con.push(h('h2.phong-in', `Phòng ${phong = s.phong}`));
-    con.push(h('div.phieu-em', h('h2', 'Phiếu dự thi'), h('div', `${d.ten}, môn ${d.mon}`), h('div.mo', d.truong || ''), h('dl',
+    con.push(h('div.phieu-em', h('h2', 'Phiếu dự thi'), h('div', d.mon ? `${d.ten}, môn ${d.mon}` : d.ten), h('div.mo', d.truong || ''), h('dl',
       [['Họ và tên', s.ho_ten], ['Ngày sinh', s.ngay_sinh], ['Lớp', s.lop], ['Giờ thi', ngayGio(d.gio_du_kien)], ['Phòng', s.phong]].filter(x => x[1]).map(([a, b]) => [h('dt', a), h('dd', b)]),
       h('dt', 'Số báo danh'), h('dd.lon', s.sbd), d.ma_ca && [h('dt', 'Mã kỳ thi'), h('dd.lon', d.ma_ca)], s.ma_rieng && [h('dt', 'Mã riêng'), h('dd.lon', s.ma_rieng)])));
   }

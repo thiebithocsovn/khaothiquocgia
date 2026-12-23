@@ -3,7 +3,9 @@ package trungtam
 
 import (
 	crand "crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -66,6 +68,7 @@ type KyThi struct {
 	SoLoai    map[Loai]int     `json:"so_loai"`
 	DiemLoai  map[Loai]float64 `json:"diem_loai"`
 	LechBuoc  []int            `json:"lech_buoc"` // các câu có điểm không theo bước 0,25
+	VanDe     string           `json:"van_de"`    // vân tay của phần câu hỏi, để trang biết có phải tải lại đề không
 	TongDiem  float64          `json:"tong_diem"`
 	LoiCauHoi []string         `json:"loi_cau_hoi"`
 	Truong    []Truong         `json:"truong"`
@@ -353,13 +356,16 @@ func (t *TrungTam) Ky(id string) (*KyThi, error) {
 		return nil, err
 	}
 	k.SoCau, k.TongDiem = len(ds), TongDiem(ds)
+	v := sha256.New()
 	for _, c := range ds {
+		fmt.Fprintf(v, "%s.%d.%d|", c.ID, c.Lan, c.So)
 		k.SoLoai[c.Loai]++
 		k.DiemLoai[c.Loai] += c.Diem
 		if !DungBuoc(c.Diem) {
 			k.LechBuoc = append(k.LechBuoc, c.So)
 		}
 	}
+	k.VanDe = hex.EncodeToString(v.Sum(nil)[:8])
 	if l := KiemTra(ds); l != nil {
 		k.LoiCauHoi = l
 	}

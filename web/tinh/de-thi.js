@@ -1,27 +1,22 @@
 // Các bước soạn đề: câu hỏi, danh sách học sinh, trộn đề. Máy trung tâm có thêm gửi trường và gộp kết quả.
-import { h, thay, api, mach, lam, hop, ngayGio, hai, diem, chonFile, deCau, phuongAn, congThuc } from './chung.js';
+import { h, thay, api, mach, lam, hop, ngayGio, diem, chonFile, deCau, phuongAn, congThuc } from './chung.js';
+import { veSoan } from './soan.js';
 
-export function suaThongTin(x, xong) {
-  const g = x ? new Date(x.gio_du_kien) : new Date(Date.now() + 864e5);
-  if (!x) g.setHours(7, 30, 0, 0);
-  const luc = `${g.getFullYear()}-${hai(g.getMonth() + 1)}-${hai(g.getDate())}T${hai(g.getHours())}:${hai(g.getMinutes())}`;
-  const o = (ten, n, v, t = {}, chu) => h('label.o' + (t.het ? '.het' : ''), ten, h('input', { name: n, value: v, required: true, ...t, het: null }), chu && h('small', chu));
-  return hop({ ten: x ? 'Sửa thông tin ca thi' : 'Tạo ca thi', nut: x ? 'Lưu' : 'Tạo ca thi', noiDung: [h('div.luoi-o', o('Tên ca thi', 'ten', x?.ten || '', { het: true, placeholder: 'Kiểm tra giữa học kỳ II, khối 9' }), o('Môn', 'mon', x?.mon || ''), o('Thời gian làm bài (phút)', 'phut', x ? x.thoi_luong / 60 : 45, { type: 'number', min: 1, max: 360 }), o('Giờ thi dự kiến', 'gio', luc, { type: 'datetime-local', het: true }), o('Số mã đề', 'so', x?.so_ma_de || 4, { type: 'number', min: 1, max: 48 }), o('Mã đề đầu tiên', 'dau', x?.ma_de_dau || 101, { type: 'number', min: 1, max: 9000 })), x?.da_tron && h('p.bao.canh', 'Đề đã trộn. Đổi số mã đề thì phải trộn lại.')],
-    luu: async f => {
-      const b = { ten: f.ten.value, mon: f.mon.value, phut: +f.phut.value, gio_du_kien: new Date(f.gio.value).toISOString(), so_ma_de: +f.so.value, ma_de_dau: +f.dau.value };
-      xong(x ? (await api('/api/tt/ky/' + x.id, b, 'PUT'), x.id) : (await api('/api/tt/ky', b)).id);
-    } });
-}
-
-function cauXem(c, truoc, dung) {
-  const d = String(dung ?? c.dap_an);
-  return h('div.cau', deCau(c, truoc), c.pa && h('ol', c.pa.map((p, i) => c.loai === 'DS'
-    ? h('li', { 'data-k': String.fromCharCode(97 + i) + ')' }, h('span', phuongAn(p), h('b', d[i] === 'D' ? '  Đúng' : '  Sai')))
-    : h('li' + (d === String.fromCharCode(65 + i) ? '.dung' : ''), { 'data-k': String.fromCharCode(65 + i) + '.' }, h('span', phuongAn(p))))), c.loai === 'TLN' && h('p', 'Đáp án: ', h('b', d)), h('p.mo', { style: 'font:400 13px var(--chu);margin-top:6px' }, `${diem(c.diem)} điểm`));
+const chuCai = i => String.fromCharCode(65 + i);
+// Một câu kèm đáp án, cho người ra đề soát lại.
+export function cauXem(c, truoc, dung) {
+  const d = String(dung ?? c.dap_an ?? '');
+  const than = c.loai === 'DS' ? h('ol', c.pa?.map((p, i) => h('li', { 'data-k': String.fromCharCode(97 + i) + ')' }, h('span', phuongAn(p), h('b.dap', d[i] === 'D' ? '  Đúng' : '  Sai')))))
+    : c.loai === 'GN' ? h('ol.cap-noi', c.pa?.map((p, i) => { const j = d.charCodeAt(i) - 65; return h('li', { 'data-k': i + 1 + '.' }, h('span', phuongAn(p)), h('span.noi', '→'), h('b.dap', dung != null && chuCai(j) + '. ', c.phai?.[j] ? phuongAn(c.phai[j]) : 'chưa nối')); }),
+      c.phai?.map((p, j) => !d.includes(chuCai(j)) && h('li.mo', { 'data-k': '•' }, h('span', 'Ý nhiễu: ', phuongAn(p)))))
+    : c.pa ? h('ol', c.pa.map((p, i) => h('li' + (d === chuCai(i) ? '.dung' : ''), { 'data-k': chuCai(i) + '.' }, h('span', phuongAn(p)))))
+    : c.loai === 'TLN' ? h('p', 'Đáp án: ', h('b', d.split('|').map(x => x.trim()).join(' hoặc ')))
+    : h('p.huong-dan', h('b', 'Hướng dẫn chấm: '), d || 'chưa có');
+  return h('div.cau', deCau(c, truoc), than, dung != null && h('p.mo', { style: 'font:400 13px var(--chu);margin-top:6px' }, `${diem(c.diem)} điểm`));
 }
 
 // k: kỳ thi. khoa: ca thi đang mở nên chỉ xem, không sửa.
-export function cacBuocSoan(k, { moLai, khoa, trungTam }) {
+export function cacBuocSoan(k, { moLai, khoa, trungTam, ...them }) {
   const T = d => '/api/tt/ky/' + k.id + d;
   const tongEm = k.truong.reduce((s, t) => s + t.so_em, 0);
   const banKhoa = () => khoa && h('p.bao', 'Ca thi đang mở nên phần này chỉ xem. Muốn sửa thì đóng ca thi ở bước Tổ chức thi trước.');
@@ -34,17 +29,6 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam }) {
     ev.target.disabled = true;
     try { const r = await api(T(duong), b); mach(`Đã nhập ${r.so} ${chu}`); moLai(buoc); }
     catch (e) { ev.target.disabled = false; hop({ ten: 'File chưa nhập được', nut: null, huy: 'Đóng', noiDung: [h('p.bao.loi', e.message), h('p', 'Sửa trong Excel rồi nhập lại.')] }); }
-  }
-
-  function veCauHoi(noi) {
-    const xem = h('div');
-    if (k.so_cau) api(T('/cau-hoi')).then(d => thay(xem, congThuc(h('div.xem-de', d.map((c, i) => cauXem(c, d[i - 1])))))).catch(e => thay(xem, h('p.bao.loi', e.message)));
-    thay(noi, h('section.to.xep', banKhoa(), h('div.tieu', h('h2', k.so_cau ? `${k.so_cau} câu, tổng ${diem(k.tong_diem)} điểm` : 'Nhập câu hỏi từ Excel'), !khoa && h('div.hang', h('a.nut', { href: '/api/tt/mau/cau-hoi.xlsx' }, 'Tải file mẫu'), h('button.nut' + (k.so_cau ? '' : '.chinh'), { onclick: ev => nhap(ev, '/cau-hoi', 'câu hỏi', 0) }, k.so_cau ? 'Nhập file khác' : 'Chọn file Excel'))),
-      !k.so_cau && h('p', 'File mẫu có sẵn ví dụ cho cả ba loại câu: nhiều lựa chọn, đúng sai, trả lời ngắn; có công thức, hình ảnh và nhóm câu dùng chung đoạn dẫn.'),
-      k.loi_cau_hoi.length > 0 && h('div.bao.loi', h('b', `${k.loi_cau_hoi.length} chỗ cần sửa trong file Excel`), h('ul', { style: 'padding-left:20px' }, k.loi_cau_hoi.slice(0, 30).map(x => h('li', x)))),
-      k.so_cau > 0 && k.tong_diem !== 10 && h('p.bao.canh', `Tổng điểm đang là ${diem(k.tong_diem)}, không phải 10. Nếu đúng ý thì bỏ qua dòng này.`),
-      k.so_cau > 0 && h('p.mo', 'Soát lại đề và đáp án dưới đây. Học sinh sẽ thấy câu hỏi đúng như thế này.'), xem,
-      hoanTat[0] && !khoa && h('div', h('button.nut.chinh', { onclick: () => moLai(1) }, 'Tiếp: danh sách học sinh'))));
   }
 
   function veHocSinh(noi) {
@@ -63,7 +47,7 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam }) {
     const ma = Array.from({ length: k.so_ma_de }, (_, i) => String(k.ma_de_dau + i));
     thay(noi, h('section.to.xep', banKhoa(), h('h2', 'Trộn đề'),
       h('p', `Tạo ${k.so_ma_de} mã đề, từ ${ma[0]} đến ${ma.at(-1)}. Câu hỏi đảo trong từng phần, phương án đảo trong từng câu; các em ngồi liền số báo danh nhận mã đề khác nhau.`),
-      !san && h('p.bao.canh', !k.so_cau ? 'Chưa có câu hỏi. Quay lại bước 1.' : k.loi_cau_hoi.length ? 'File câu hỏi còn lỗi. Quay lại bước 1.' : 'Chưa có danh sách học sinh. Quay lại bước 2.'),
+      !san && h('p.bao.canh', !k.so_cau ? 'Chưa có câu hỏi. Quay lại bước 1.' : k.loi_cau_hoi.length ? 'Đề còn chỗ cần sửa. Quay lại bước 1.' : 'Chưa có danh sách học sinh. Quay lại bước 2.'),
       k.da_tron && h('p.bao.duoc', 'Đã trộn xong. Chọn một mã đề để soát lại.'),
       h('div.hang', !khoa && h('button.nut' + (k.da_tron ? '' : '.chinh'), { disabled: !san, onclick: async ev => { const n = ev.target; if (k.da_tron && !await hop({ ten: 'Trộn lại?', nut: 'Trộn lại', noiDung: [h('p', trungTam ? 'Mọi mã mở sẽ đổi. Gói đề đã gửi cho các trường không dùng được nữa, phải gửi lại.' : 'Các mã đề sẽ được sinh lại từ đầu.')] })) return; lam(n, async () => { await api(T('/tron'), {}); moLai(2); }, 'Đã trộn đề'); } }, k.da_tron ? 'Trộn lại' : 'Trộn đề'), k.da_tron && ma.map(m => h('button.nut.gon', { onclick: () => xemDe(m) }, 'Mã ' + m)), k.da_tron && h('a.nut.gon', { href: T('/file-dap-an.xlsx') }, 'Tải bảng đáp án')), xem,
       k.da_tron && !khoa && h('div', h('button.nut.chinh', { onclick: () => moLai(3) }, trungTam ? 'Tiếp: gửi cho trường' : 'Tiếp: mở ca thi'))));
@@ -102,7 +86,7 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam }) {
   }
 
   return [
-    { ten: 'Câu hỏi', xong: hoanTat[0], ve: veCauHoi }, { ten: 'Học sinh', xong: hoanTat[1], ve: veHocSinh }, { ten: 'Trộn đề', xong: hoanTat[2], ve: veTron },
+    { ten: 'Soạn đề', xong: hoanTat[0], ve: noi => veSoan(noi, { k, khoa, moLai, cauXem, ...them }) }, { ten: 'Học sinh', xong: hoanTat[1], ve: veHocSinh }, { ten: 'Trộn đề', xong: hoanTat[2], ve: veTron },
     ...(trungTam ? [{ ten: 'Gửi trường', xong: k.da_tron, ve: veGui }, { ten: 'Kết quả', xong: k.truong.some(t => t.nhap_luc), ve: veKetQua }] : []),
   ];
 }
@@ -117,7 +101,8 @@ export function phoDiem(ds, tong) {
     h('div.pho', { role: 'img', 'aria-label': 'Số em theo khoảng điểm: ' + o.map((n, i) => `${diem(i * cao / 10)} đến ${diem((i + 1) * cao / 10)}: ${n}`).join('; ') }, o.map((n, i) => h('div', n || '', h('i', { style: `height:${100 * n / dinh}%` }), h('span', `${diem(i * cao / 10)}–${diem((i + 1) * cao / 10)}`)))));
 }
 
-export function bangDiem(ds, coTruong) {
-  return h('div.cuon', { style: 'max-height:62vh;overflow:auto' }, h('table.b.dinh', h('thead', h('tr', ['SBD', 'Họ và tên', 'Lớp', coTruong && 'Trường', 'Phòng', 'Mã đề'].filter(Boolean).map(x => h('th', x)), h('th.p', 'Điểm'), h('th.p', 'Rời màn hình'))),
-    h('tbody', ds.map(x => h('tr', h('td.so', x.sbd), h('td', x.ho_ten), h('td', x.lop), coTruong && h('td', x.truong), h('td', x.phong), h('td', x.ma_de), h('td.p', h('b', x.diem == null ? 'Chưa có' : x.vang ? 'Vắng' : diem(x.diem))), h('td.p', x.roi || ''))))));
+// them: cột thêm ở cuối, dạng [tiêu đề, hàm vẽ ô].
+export function bangDiem(ds, coTruong, them) {
+  return h('div.cuon', { style: 'max-height:62vh;overflow:auto' }, h('table.b.dinh', h('thead', h('tr', ['SBD', 'Họ và tên', 'Lớp', coTruong && 'Trường', 'Phòng', 'Mã đề'].filter(Boolean).map(x => h('th', x)), h('th.p', 'Điểm'), h('th.p', 'Rời màn hình'), them && h('th', them[0]))),
+    h('tbody', ds.map(x => h('tr', h('td.so', x.sbd), h('td', x.ho_ten), h('td', x.lop), coTruong && h('td', x.truong), h('td', x.phong), h('td', x.ma_de), h('td.p', h('b', x.diem == null ? 'Chưa có' : x.vang ? 'Vắng' : diem(x.diem)), x.cho_cham > 0 && !x.vang && h('div.mo.nho', `chờ chấm ${x.cho_cham} câu`)), h('td.p', x.roi || ''), them && h('td', them[1](x)))))));
 }
