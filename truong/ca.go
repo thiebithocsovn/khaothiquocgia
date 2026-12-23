@@ -980,6 +980,9 @@ func (c *Ca) cham(ds []*bai) error {
 		for i, b := range ds {
 			b.mu.Lock()
 			b.diem, b.choCham = kq[i].Diem, len(kq[i].ChoCham)
+			if b.phienSo == 0 { // vắng: không có gì để chấm
+				b.choCham = 0
+			}
 			b.mu.Unlock()
 		}
 	})

@@ -53,7 +53,7 @@ func ChamDu(da DapAnDe, traLoi map[int]string, tay map[int]float64, cd CaiDat) K
 		toi += c.Diem
 		d := 0.0
 		if c.Loai.ChamTay() {
-			if strings.TrimSpace(traLoi[c.So]) != "" {
+			if strings.TrimSpace(traLoi[c.So]) != "" || c.Nop == NopTrucTiep { // chấm tại lớp: không có bài nộp vẫn phải chờ giáo viên
 				x, co := tay[c.So]
 				if !co {
 					k.ChoCham = append(k.ChoCham, c.So)
@@ -139,5 +139,6 @@ func GonCau(c CauHoi) CauHoi {
 	} else {
 		c.DapAn = strings.ToUpper(c.DapAn)
 	}
+	gonTay(&c, gon)
 	return c
 }

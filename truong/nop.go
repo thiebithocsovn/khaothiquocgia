@@ -9,6 +9,7 @@ import (
 	"maps"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/thiebithocsovn/khaothiquocgia/goi"
@@ -37,6 +38,7 @@ type diemTay struct {
 	Diem    float64
 	Co      bool // false: đã xóa điểm, chờ chấm lại
 	NhanXet string
+	Dat     []int // vị trí các tiêu chí đã tích
 }
 
 var duoiCam = map[string]bool{".exe": true, ".com": true, ".bat": true, ".cmd": true, ".msi": true, ".scr": true, ".pif": true, ".vbs": true, ".vbe": true, ".js": true, ".jse": true, ".wsf": true, ".hta": true, ".ps1": true, ".lnk": true, ".reg": true, ".dll": true, ".jar": true}
@@ -103,8 +105,11 @@ func (c *Ca) NopTep(phien string, cau int, ten string, b []byte) (TepNop, error)
 	if err != nil {
 		return t, errors.New("Ca thi chưa bắt đầu.")
 	}
-	if cau < 1 || cau > len(de.Cau) || de.Cau[cau-1].Loai != ThucHanh {
+	if cau < 1 || cau > len(de.Cau) || de.Cau[cau-1].Loai != ThucHanh || de.Cau[cau-1].Nop == NopLienKet || de.Cau[cau-1].Nop == NopTrucTiep {
 		return t, errors.New("Câu này không nộp tệp.")
+	}
+	if l := TimLoaiTep(de.Cau[cau-1].LoaiTep); l != nil && !slices.Contains(l.Duoi, strings.ToLower(path.Ext(ten))) {
+		return t, fmt.Errorf("Câu này chỉ nhận tệp %s. Em lưu bài đúng loại rồi nộp lại.", l.Ten)
 	}
 	luc := c.gio()
 	e.nopTep.Lock() // từng tệp một, để hai lần bấm không vượt số tệp
@@ -256,19 +261,25 @@ func (c *Ca) dapAnHien() map[string]DapAnDe {
 // CoDapAn cho biết đã chấm được bài chưa.
 func (c *Ca) CoDapAn() bool { return c.dapAnHien() != nil }
 
-// baiLam gom câu trả lời để chấm. Câu thực hành chỉ tính khi máy chủ thật sự giữ tệp. Cần giữ b.mu.
+// baiLam gom câu trả lời để chấm. Câu thực hành chỉ tính tệp máy chủ thật sự giữ và liên kết hợp lệ. Cần giữ b.mu.
 func (b *bai) baiLam(da DapAnDe) (tl map[int]string, tay map[int]float64) {
 	tl, tay = make(map[int]string, len(b.traLoi)), map[int]float64{}
 	for n, t := range b.traLoi {
 		tl[n] = t.GiaTri
 	}
 	for _, q := range da.Cau {
-		if q.Loai == ThucHanh {
-			tl[q.So] = tenCacTep(b.tep[q.So])
+		if q.Loai == ThucHanh && q.Nop != NopTrucTiep { // chấm trực tiếp: giữ dòng em báo đã làm xong
+			lk := []string(nil)
+			if q.Nop != "" {
+				lk = CacLienKet(tl[q.So])
+			}
+			tl[q.So] = gopBaiNop(b.tep[q.So], lk)
 		}
 	}
-	for n, ds := range b.tep { // chưa mở đáp án thì vẫn biết câu nào có tệp
-		tl[n] = tenCacTep(ds)
+	if len(da.Cau) == 0 { // chưa mở đáp án thì vẫn biết câu nào có tệp
+		for n, ds := range b.tep {
+			tl[n] = gopBaiNop(ds, CacLienKet(tl[n]))
+		}
 	}
 	for n, d := range b.tay {
 		if d.Co {
@@ -278,16 +289,21 @@ func (b *bai) baiLam(da DapAnDe) (tl map[int]string, tay map[int]float64) {
 	return
 }
 
-func tenCacTep(ds []TepNop) string {
+func gopBaiNop(ds []TepNop, lienKet []string) string {
 	var r []string
 	for _, t := range ds {
 		r = append(r, t.Ten)
 	}
-	return strings.Join(r, "\n")
+	return strings.Join(append(r, lienKet...), "\n")
 }
 
 // ChamTay ghi điểm một câu tự luận hoặc thực hành. diem nil là xóa điểm đã chấm.
 func (c *Ca) ChamTay(sbd string, cau int, diem *float64, nhanXet, nguoi string) error {
+	return c.ChamTieuChi(sbd, cau, diem, nil, nhanXet, nguoi)
+}
+
+// ChamTieuChi ghi điểm kèm các tiêu chí đã tích. Điểm do người chấm quyết định, có thể khác tổng các tiêu chí.
+func (c *Ca) ChamTieuChi(sbd string, cau int, diem *float64, dat []int, nhanXet, nguoi string) error {
 	ds, err := c.chon([]string{sbd})
 	if err != nil {
 		return err
@@ -297,22 +313,31 @@ func (c *Ca) ChamTay(sbd string, cau int, diem *float64, nhanXet, nguoi string) 
 	if cau < 1 || cau > len(da.Cau) || !da.Cau[cau-1].Loai.ChamTay() {
 		return errors.New("câu này không chấm tay")
 	}
-	d := diemTay{NhanXet: strings.TrimSpace(nhanXet)}
+	q := da.Cau[cau-1]
+	d := diemTay{NhanXet: strings.TrimSpace(nhanXet), Dat: slices.Compact(slices.Sorted(slices.Values(dat)))}
+	if n := len(d.Dat); n > 0 && (d.Dat[0] < 0 || d.Dat[n-1] >= len(q.TieuChi)) {
+		return errors.New("tiêu chí không khớp với đề. Mở lại trang rồi chấm tiếp")
+	}
 	if len([]rune(d.NhanXet)) > 500 {
 		return errors.New("nhận xét dài quá 500 ký tự")
 	}
 	ct := fmt.Sprintf("Câu %d: xóa điểm", cau)
 	if diem != nil {
 		d.Diem, d.Co = *diem, true
-		if toi := da.Cau[cau-1].Diem; d.Diem < 0 || d.Diem > toi || !DungBuoc(d.Diem) && d.Diem != toi {
+		if toi := q.Diem; d.Diem < 0 || d.Diem > toi || !DungBuoc(d.Diem) && d.Diem != toi {
 			return fmt.Errorf("điểm câu này từ 0 đến %v, theo bước 0,25", toi)
 		}
 		ct = fmt.Sprintf("Câu %d: %v", cau, d.Diem)
+		if len(q.TieuChi) > 0 {
+			ct += fmt.Sprintf(", đạt %d/%d tiêu chí", len(d.Dat), len(q.TieuChi))
+		}
+	} else {
+		d.Dat = nil
 	}
 	b.mu.Lock()
-	nop := b.nopLuc != 0
+	nop, vao := b.nopLuc != 0, b.phienSo > 0
 	b.mu.Unlock()
-	if !nop {
+	if !nop && !(vao && q.Nop == NopTrucTiep) { // chấm tại lớp thì chấm được ngay khi em đang làm
 		return errors.New("em này chưa nộp bài")
 	}
 	luc := c.gio()
@@ -321,7 +346,7 @@ func (c *Ca) ChamTay(sbd string, cau int, diem *float64, nhanXet, nguoi string) 
 		if d.Co {
 			x = d.Diem
 		}
-		if _, err := tx.Exec("INSERT OR REPLACE INTO diem_tay (sbd, cau, diem, nhan_xet, nguoi, luc, rev) VALUES (?,?,?,?,?,?,?)", sbd, cau, x, d.NhanXet, nguoi, luc, rev); err != nil {
+		if _, err := tx.Exec("INSERT OR REPLACE INTO diem_tay (sbd, cau, diem, nhan_xet, nguoi, luc, rev, dat) VALUES (?,?,?,?,?,?,?,?)", sbd, cau, x, d.NhanXet, nguoi, luc, rev, ghiDat(d.Dat)); err != nil {
 			return err
 		}
 		return ghiNhatKy(tx, rev, luc, sbd, nguoi, "cham_tay", ct)
@@ -332,7 +357,27 @@ func (c *Ca) ChamTay(sbd string, cau int, diem *float64, nhanXet, nguoi string) 
 	}); err != nil {
 		return err
 	}
+	if !nop {
+		return nil
+	}
 	return c.cham(ds)
+}
+
+func ghiDat(ds []int) string {
+	var r []string
+	for _, x := range ds {
+		r = append(r, strconv.Itoa(x))
+	}
+	return strings.Join(r, ",")
+}
+
+func docDat(s string) (ds []int) {
+	for _, x := range strings.Split(s, ",") {
+		if n, err := strconv.Atoi(x); err == nil {
+			ds = append(ds, n)
+		}
+	}
+	return
 }
 
 // BaiTay là bài làm của một em ở một câu chấm tay.
@@ -343,8 +388,11 @@ type BaiTay struct {
 	Cau     int      `json:"c"` // số câu trong mã đề của em
 	TraLoi  string   `json:"tra_loi"`
 	Tep     []TepNop `json:"tep"`
+	LienKet []string `json:"lien_ket,omitempty"`
 	Diem    *float64 `json:"diem"`
+	Dat     []int    `json:"dat,omitempty"`
 	NhanXet string   `json:"nhan_xet"`
+	DangLam bool     `json:"dang_lam,omitempty"` // chưa nộp bài, chỉ có ở câu chấm trực tiếp
 }
 
 // CauTay gom bài của mọi em ở cùng một câu gốc, để giáo viên chấm lần lượt theo câu.
@@ -357,6 +405,10 @@ type CauTay struct {
 	Diem     float64  `json:"diem"`
 	BoTrong  int      `json:"bo_trong"` // số em nộp mà không làm câu này, tự nhận 0 điểm
 	Bai      []BaiTay `json:"bai"`
+
+	Y       []LuaChon `json:"y,omitempty"`
+	Nop     string    `json:"nop,omitempty"`
+	TieuChi []TieuChi `json:"tieu_chi,omitempty"`
 }
 
 func (c *Ca) CauChamTay() ([]*CauTay, error) {
@@ -368,15 +420,15 @@ func (c *Ca) CauChamTay() ([]*CauTay, error) {
 	for _, s := range c.thuTu {
 		b := c.bai[s]
 		b.mu.Lock()
-		nop := b.nopLuc != 0
+		nop, vao := b.nopLuc != 0, b.phienSo > 0
 		tl, _ := b.baiLam(da[b.ts.MaDe])
 		tay, tep := maps.Clone(b.tay), maps.Clone(b.tep)
 		b.mu.Unlock()
-		if !nop {
+		if !nop && !vao {
 			continue
 		}
 		for _, q := range da[b.ts.MaDe].Cau {
-			if !q.Loai.ChamTay() {
+			if !q.Loai.ChamTay() || !nop && q.Nop != NopTrucTiep {
 				continue
 			}
 			x := theo[q.Goc]
@@ -386,14 +438,17 @@ func (c *Ca) CauChamTay() ([]*CauTay, error) {
 					return nil, err
 				}
 				g := de.Cau[q.So-1]
-				x = &CauTay{Goc: q.Goc, Loai: q.Loai, NoiDung: g.NoiDung, Anh: g.Anh, HuongDan: q.Dung, Diem: q.Diem, Bai: []BaiTay{}}
+				x = &CauTay{Goc: q.Goc, Loai: q.Loai, NoiDung: g.NoiDung, Anh: g.Anh, HuongDan: q.Dung, Diem: q.Diem, Bai: []BaiTay{}, Y: g.Y, Nop: q.Nop, TieuChi: q.TieuChi}
 				theo[q.Goc] = x
 			}
-			if strings.TrimSpace(tl[q.So]) == "" {
+			if strings.TrimSpace(tl[q.So]) == "" && q.Nop != NopTrucTiep {
 				x.BoTrong++
 				continue
 			}
-			y := BaiTay{SBD: s, HoTen: b.ts.HoTen, Lop: b.ts.Lop, Cau: q.So, TraLoi: tl[q.So], Tep: append([]TepNop{}, tep[q.So]...), NhanXet: tay[q.So].NhanXet}
+			y := BaiTay{SBD: s, HoTen: b.ts.HoTen, Lop: b.ts.Lop, Cau: q.So, TraLoi: tl[q.So], Tep: append([]TepNop{}, tep[q.So]...), NhanXet: tay[q.So].NhanXet, Dat: tay[q.So].Dat, DangLam: !nop}
+			if q.Loai == ThucHanh && q.Nop != "" {
+				y.LienKet = CacLienKet(tl[q.So])
+			}
 			if d := tay[q.So]; d.Co {
 				y.Diem = &d.Diem
 			}
@@ -468,8 +523,14 @@ func (c *Ca) PhieuCua(sbd string, coDung, coDiem, coNoiDung bool) (*PhieuBai, er
 	}
 	for i, q := range de.Cau {
 		x := CauPhieu{So: q.So, Loai: q.Loai, SoY: len(q.PhuongAn), TraLoi: tl[q.So], Toi: q.Diem, NhanXet: b.tay[q.So].NhanXet}
-		if q.Loai == ThucHanh {
-			x.TraLoi = tenCacTep(b.tep[q.So])
+		if q.Loai == ThucHanh && dapAn == nil { // chưa mở đáp án: chỉ ghi những gì máy chủ thật sự nhận
+			x.TraLoi = gopBaiNop(b.tep[q.So], nil)
+			if q.Nop != "" {
+				x.TraLoi = gopBaiNop(b.tep[q.So], CacLienKet(tl[q.So]))
+			}
+		}
+		if q.Nop == NopTrucTiep {
+			x.TraLoi = "Chấm trực tiếp tại lớp"
 		}
 		if q.Loai == TracNghiem {
 			x.SoY = 0
@@ -484,6 +545,9 @@ func (c *Ca) PhieuCua(sbd string, coDung, coDiem, coNoiDung bool) (*PhieuBai, er
 		}
 		if coNoiDung && (q.Loai == TraLoiNgan || q.Loai.ChamTay()) {
 			x.NoiDung = q.NoiDung
+			for i, y := range q.Y {
+				x.NoiDung += fmt.Sprintf("<br>%c) %s", 'a'+i, y.NoiDung)
+			}
 		}
 		p.Cau = append(p.Cau, x)
 	}
@@ -567,13 +631,14 @@ func (c *Ca) napPhanNop() error {
 			}
 			return err
 		}),
-		quet("SELECT sbd, cau, diem, nhan_xet FROM diem_tay", func(r *sql.Rows) error {
+		quet("SELECT sbd, cau, diem, nhan_xet, dat FROM diem_tay", func(r *sql.Rows) error {
 			var s string
 			var n int
 			var x sql.NullFloat64
 			var d diemTay
-			err := r.Scan(&s, &n, &x, &d.NhanXet)
-			d.Diem, d.Co = x.Float64, x.Valid
+			var dat string
+			err := r.Scan(&s, &n, &x, &d.NhanXet, &dat)
+			d.Diem, d.Co, d.Dat = x.Float64, x.Valid, docDat(dat)
 			if b := c.bai[s]; b != nil {
 				b.tay[n] = d
 			}
@@ -596,6 +661,9 @@ func (c *Ca) demChoCham() {
 		return
 	}
 	for _, b := range c.bai {
+		if b.phienSo == 0 {
+			continue
+		}
 		da := c.dapAn[b.ts.MaDe]
 		tl, tay := b.baiLam(da)
 		b.choCham = len(ChamDu(da, tl, tay, c.vo.CaiDat).ChoCham)

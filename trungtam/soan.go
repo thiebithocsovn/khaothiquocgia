@@ -105,7 +105,7 @@ func (t *TrungTam) NhapCauHoi(id string, f io.Reader) (int, error) {
 func (t *TrungTam) LuuCau(id string, c CauHoi, ep bool) (CauHoi, error) {
 	c = GonCau(c)
 	hinh := []string{c.Anh}
-	for _, p := range slices.Concat(c.PhuongAn, c.Phai) {
+	for _, p := range slices.Concat(c.PhuongAn, c.Phai, c.Y) {
 		hinh = append(hinh, p.Anh)
 	}
 	for _, a := range hinh {
@@ -118,6 +118,9 @@ func (t *TrungTam) LuuCau(id string, c CauHoi, ep bool) (CauHoi, error) {
 	}
 	if len(c.PhuongAn) > 10 || len(c.Phai) > 12 {
 		return c, errors.New("câu có quá nhiều ý")
+	}
+	if l := LoiTay(c); len(l) > 0 {
+		return c, errors.New(strings.Join(l, "; "))
 	}
 	if c.Diem < BuocDiem || c.Diem > 100 || !DungBuoc(c.Diem) {
 		return c, errors.New("điểm mỗi câu đặt từ 0,25, tăng theo bước 0,25")

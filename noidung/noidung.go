@@ -47,6 +47,11 @@ type CauHoi struct {
 	DapAn    string    `json:"dap_an"`         // GN: "BAC" là ý 1 nối B, ý 2 nối A, ý 3 nối C. TL, TH: hướng dẫn chấm
 	Diem     float64   `json:"diem"`
 	KhongDao bool      `json:"khong_dao,omitempty"`
+
+	Y       []LuaChon `json:"y,omitempty"`        // TH: các ý a, b, c
+	Nop     string    `json:"nop,omitempty"`      // TH: cách nhận bài
+	LoaiTep string    `json:"loai_tep,omitempty"` // TH: loại tệp được nộp, trống là mọi loại
+	TieuChi []TieuChi `json:"tieu_chi,omitempty"` // TL, TH: có thì điểm câu bằng tổng các tiêu chí
 }
 
 // CauThi là câu trong một mã đề, gửi xuống máy học sinh. Không mang đáp án hay số câu gốc.
@@ -59,6 +64,9 @@ type CauThi struct {
 	PhuongAn []LuaChon `json:"pa,omitempty"`
 	Phai     []LuaChon `json:"phai,omitempty"`
 	Diem     float64   `json:"diem"`
+	Y        []LuaChon `json:"y,omitempty"`
+	Nop      string    `json:"nop,omitempty"`
+	LoaiTep  string    `json:"loai_tep,omitempty"`
 }
 
 type DeThi struct {
@@ -72,6 +80,9 @@ type DapAnCau struct {
 	Loai Loai    `json:"loai"`
 	Dung string  `json:"dung"`
 	Diem float64 `json:"diem"`
+
+	Nop     string    `json:"nop,omitempty"`
+	TieuChi []TieuChi `json:"tieu_chi,omitempty"`
 }
 
 type DapAnDe struct {
@@ -253,8 +264,11 @@ func KiemTra(ds []CauHoi) (loi []string) {
 				bao(c.So, "chưa nối đủ %d ý bên trái", n)
 			}
 		case TuLuan, ThucHanh:
-			if c.Diem == 0 {
+			if c.Diem == 0 && len(c.TieuChi) == 0 {
 				bao(c.So, "chưa đặt điểm")
+			}
+			for _, x := range LoiTay(c) {
+				bao(c.So, "%s", x)
 			}
 		default:
 			bao(c.So, "loại “%s” không có (dùng TN, DS, TLN, GN, TL hoặc TH)", c.Loai)
@@ -299,8 +313,8 @@ func TronDe(nguon []CauHoi, maDe string, r *rand.Rand) (DeThi, DapAnDe) {
 				if c.Loai == GhepNoi {
 					pa, phai, dung = daoGhep(c, r)
 				}
-				de.Cau = append(de.Cau, CauThi{So: so, Loai: c.Loai, Dan: dan, NoiDung: c.NoiDung, Anh: c.Anh, PhuongAn: pa, Phai: phai, Diem: c.Diem})
-				da.Cau = append(da.Cau, DapAnCau{So: so, Goc: c.So, Loai: c.Loai, Dung: dung, Diem: c.Diem})
+				de.Cau = append(de.Cau, CauThi{So: so, Loai: c.Loai, Dan: dan, NoiDung: c.NoiDung, Anh: c.Anh, PhuongAn: pa, Phai: phai, Diem: c.Diem, Y: c.Y, Nop: c.Nop, LoaiTep: c.LoaiTep})
+				da.Cau = append(da.Cau, DapAnCau{So: so, Goc: c.So, Loai: c.Loai, Dung: dung, Diem: c.Diem, Nop: c.Nop, TieuChi: c.TieuChi})
 			}
 		}
 	}

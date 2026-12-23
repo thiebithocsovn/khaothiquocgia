@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS tep_nop (
 CREATE TABLE IF NOT EXISTS tep_du_lieu (id TEXT PRIMARY KEY, du_lieu BLOB NOT NULL); -- chép sang máy dự phòng riêng, từng tệp một
 CREATE TABLE IF NOT EXISTS diem_tay (
   sbd TEXT NOT NULL, cau INTEGER NOT NULL, diem REAL, nhan_xet TEXT NOT NULL, nguoi TEXT NOT NULL, luc INTEGER NOT NULL, rev INTEGER NOT NULL,
+  dat TEXT NOT NULL DEFAULT '', -- các tiêu chí đã tích, dạng "0,2,3"
   PRIMARY KEY (sbd, cau)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS phieu_in (sbd TEXT PRIMARY KEY, luc INTEGER NOT NULL, lan INTEGER NOT NULL, rev INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS i5 ON tep_nop(rev);
@@ -127,6 +128,9 @@ func moKho(f string) (*kho, error) {
 	}
 	k := &kho{ghi: g, co: make(chan struct{}, 1), tat: make(chan struct{}), xong: make(chan struct{})}
 	if _, err = g.Exec(luocDo); err == nil {
+		err = themCot(g, "diem_tay", "dat", "TEXT NOT NULL DEFAULT ''") // ca tạo từ bản 3.6
+	}
+	if err == nil {
 		if k.luu, err = g.Prepare(sqlLuu); err == nil {
 			if err = g.QueryRow("SELECT rev FROM so_rev").Scan(&k.rev); err == nil {
 				k.doc, err = moDB(f, 2)
@@ -139,6 +143,16 @@ func moKho(f string) (*kho, error) {
 	}
 	go k.vongGhi()
 	return k, nil
+}
+
+// themCot thêm một cột vào bảng của ca thi cũ. Cột có rồi thì thôi.
+func themCot(db *sql.DB, bang, cot, kieu string) error {
+	n := 0
+	if err := db.QueryRow("SELECT count(*) FROM pragma_table_info(?) WHERE name=?", bang, cot).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := db.Exec("ALTER TABLE " + bang + " ADD COLUMN " + cot + " " + kieu)
+	return err
 }
 
 func (k *kho) dong() {
@@ -252,7 +266,7 @@ var bangChep = []struct{ ten, cot, khoa string }{
 	{"tra_loi_muon", "sbd, cau, gia_tri, lan, luc, xu_ly, rev", ""},
 	{"nhat_ky", "id, luc, sbd, nguoi, loai, chi_tiet, rev", ""},
 	{"tep_nop", "id, sbd, cau, ten, co, luc, bo, rev", ""},
-	{"diem_tay", "sbd, cau, diem, nhan_xet, nguoi, luc, rev", ""},
+	{"diem_tay", "sbd, cau, diem, nhan_xet, nguoi, luc, rev, dat", ""},
 	{"phieu_in", "sbd, luc, lan, rev", ""},
 }
 

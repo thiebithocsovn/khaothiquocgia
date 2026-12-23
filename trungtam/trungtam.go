@@ -68,7 +68,8 @@ type KyThi struct {
 	SoLoai    map[Loai]int     `json:"so_loai"`
 	DiemLoai  map[Loai]float64 `json:"diem_loai"`
 	LechBuoc  []int            `json:"lech_buoc"` // các câu có điểm không theo bước 0,25
-	VanDe     string           `json:"van_de"`    // vân tay của phần câu hỏi, để trang biết có phải tải lại đề không
+	cauMoi    bool             // có câu thực hành soạn theo cách của bản 3.7
+	VanDe     string           `json:"van_de"` // vân tay của phần câu hỏi, để trang biết có phải tải lại đề không
 	TongDiem  float64          `json:"tong_diem"`
 	LoiCauHoi []string         `json:"loi_cau_hoi"`
 	Truong    []Truong         `json:"truong"`
@@ -361,6 +362,7 @@ func (t *TrungTam) Ky(id string) (*KyThi, error) {
 		fmt.Fprintf(v, "%s.%d.%d|", c.ID, c.Lan, c.So)
 		k.SoLoai[c.Loai]++
 		k.DiemLoai[c.Loai] += c.Diem
+		k.cauMoi = k.cauMoi || c.Nop != "" || len(c.Y) > 0
 		if !DungBuoc(c.Diem) {
 			k.LechBuoc = append(k.LechBuoc, c.So)
 		}
@@ -615,8 +617,12 @@ func (t *TrungTam) XemDe(id, maDe string) (*DeThi, *DapAnDe, error) {
 	return nil, nil, errors.New("không có mã đề này")
 }
 
-// canGiaoDien: trang học sinh trước bản 3.6 bỏ qua ba loại câu mới mà không báo gì, nên phải chặn từ lúc vào phòng.
+// canGiaoDien: trang học sinh trước bản 3.6 bỏ qua ba loại câu mới mà không báo gì, còn bản 3.6 không hiện các ý
+// và ô liên kết của câu thực hành, nên phải chặn từ lúc vào phòng.
 func (k *KyThi) canGiaoDien() int {
+	if k.cauMoi {
+		return 370
+	}
 	if k.SoLoai[GhepNoi]+k.SoLoai[TuLuan]+k.SoLoai[ThucHanh] > 0 {
 		return 360
 	}
@@ -717,6 +723,7 @@ func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 			diem := cham.Diem
 			b.ChoCham = len(cham.ChoCham)
 			if b.Vang {
+				b.ChoCham = 0
 				r.Vang++
 			} else if math.Abs(diem-b.Diem) > 0.001 {
 				r.LechDiem++
