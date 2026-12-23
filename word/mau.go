@@ -49,7 +49,9 @@ func Mau() []byte {
 		}
 		b.WriteString(`</w:p>`)
 	}
-	mr := func(s string) string { return `<m:r><m:t>` + s + `</m:t></m:r>` }
+	mr := func(s string) string {
+		return `<m:r><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr><m:t>` + s + `</m:t></m:r>`
+	}
 	phanSo := func(a, c string) string {
 		return `<m:f><m:num>` + mr(a) + `</m:num><m:den>` + mr(c) + `</m:den></m:f>`
 	}

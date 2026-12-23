@@ -139,7 +139,7 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
   const toi = { 'cau-hoi': () => $('#k-cau').scrollIntoView({ behavior: 'smooth' }), phieu: () => $('#k-phieu').scrollIntoView({ behavior: 'smooth' }), 'thong-tin': () => $('#k-tt').scrollIntoView({ behavior: 'smooth' }), 'hoc-sinh': () => moLai(1), tron: () => moLai(2) };
   function veTrangThai() {
     const s = d.san_sang;
-    thay(dsSS, !s.length ? h('div.ss.duoc', khoa ? 'Ca thi đang mở.' : 'Sẵn sàng mở ca thi.') : s.map(x => h('button.ss.' + x.kieu, { type: 'button', onclick: toi[x.den] }, x.kieu === 'loi' ? 'Cần sửa: ' : 'Cảnh báo: ', x.chu)));
+    thay(dsSS, khoa || !s.length ? h('div.ss.duoc', khoa ? 'Ca thi đã mở với đề này.' : 'Sẵn sàng mở ca thi.') : s.map(x => h('button.ss.' + x.kieu, { type: 'button', onclick: toi[x.den] }, x.kieu === 'loi' ? 'Cần sửa: ' : 'Cảnh báo: ', x.chu)));
     const n = l => d.so_loai[l] || 0, p = l => d.diem_loai[l] || 0, tn = n('TN'), tay = p('TL') + p('TH');
     thay(cauTruc, d.so_cau ? PHAN.filter(n).map((l, i) => h('span', h('b', `Phần ${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}`), ` ${n(l)} câu ${LOAI[l][0].toLowerCase()}, ${diem(p(l))} điểm`)) : h('span.mo', 'Các phần của đề hiện ở đây khi có câu hỏi.'));
     thay(soPhieu, `Phiếu có đúng ${tn} câu trắc nghiệm; ${d.so_cau - tn} câu thuộc các phần khác. Số ô tự cập nhật theo đề, không thêm câu trống.`);

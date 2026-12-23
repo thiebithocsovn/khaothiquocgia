@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.5.0 cho mạng trường.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.6.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -11,6 +11,44 @@
 5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
 6. Bấm **Bắt đầu tính giờ**. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
 7. Khi kết thúc, kiểm tra học sinh chưa nộp và các bài đến muộn trước khi khóa ca. Chấm bài, tải bảng điểm Excel và sao lưu dữ liệu. Trong **Ca thi**, mục **Lưu trên máy này** cho quản trị tại máy chủ biết chính xác thư mục đang dùng.
+
+## Soạn ca thi trên một trang
+
+Bấm **Tạo ca thi** là mở thẳng trang soạn. Mỗi trường tự lưu khi gõ xong, không có nút Lưu.
+
+| Khung | Việc |
+|---|---|
+| **Kiểm tra tính sẵn sàng** | Dòng đỏ chặn mở ca thi. Dòng vàng phải xác nhận khi mở. Bấm vào dòng để đến chỗ cần sửa |
+| **Loại hình khảo thí** | *Kiểm tra tại trường*: mỗi lúc một câu, đi lại tự do. *Cả đề trên một trang*: giao diện của các bản trước |
+| **Thông tin chung** | Tên, thời gian, môn, số mã đề |
+| **Phiếu xác nhận nộp bài** | Phiếu A4 Mẫu số 01: thông tin học sinh, bảng đáp án, kết quả, chữ ký |
+| **Danh sách câu hỏi** | Nhiều lựa chọn, đúng/sai, trả lời ngắn, ghép nối, tự luận, thực hành nộp tệp |
+
+**Nhập từ Word:** mỗi câu bắt đầu bằng “Câu 1.”; phương án đúng gạch chân, tô màu, hoặc có dòng “Đáp án: B”; bảng đáp án cuối đề cũng đọc được. Công thức gõ bằng Equation của Word được giữ. Công thức MathType và hình vẽ của Word không đọc được, chương trình báo tên câu để chụp lại thành hình. Trang soạn có nút tải file mẫu.
+
+**Điểm:** mỗi câu đặt theo bước 0,25. Ca mới quy tổng điểm về thang 10, tắt được; có thể làm tròn về số nguyên. Ca tạo từ bản trước giữ nguyên cách chấm cũ.
+
+**Tự luận và thực hành:** giáo viên chấm ở bước **Kết quả**, theo từng câu. Chưa chấm xong thì điểm ghi là tạm tính. Đề có câu thực hành thì máy học sinh không giữ toàn màn hình và không báo rời màn hình, vì các em phải mở phần mềm khác.
+
+### In phiếu nộp bài
+
+1. Ở bước **Tổ chức thi**, bấm **Tải lệnh in thẳng** trên máy nối máy in rồi chạy `Tram-in.cmd`. Đăng nhập một lần trong cửa sổ vừa mở. Phiếu in ra máy in mặc định, không hỏi từng phiếu.
+2. Để cửa sổ đó mở suốt ca thi. Em nào nộp thì phiếu của em được in, theo thứ tự nộp. Bật hai trạm cũng không in trùng.
+3. In lại ở bước **Kết quả**. Phiếu có câu tự luận in lúc nộp ghi “chờ chấm”; chấm xong thì in lại để có điểm.
+
+Để in kết quả ngay lúc nộp, máy chủ mở đáp án trong bộ nhớ khi có bài đầu tiên cần chấm. Đáp án không bao giờ gửi xuống máy học sinh. Phiếu in kèm đáp án đúng thì em còn đang thi có thể nhìn thấy: bỏ chọn mục đó nếu cả phòng chưa nộp hết.
+
+## Localhost và GitHub dùng chung dữ liệu
+
+Chỉ có một bản dữ liệu, nằm trên máy của trường. Trang GitHub là lối vào thứ hai: nó dẫn thẳng đến đúng ca thi trên máy đó, nên mở từ `http://localhost/giao-vien` hay từ GitHub đều thấy và sửa cùng một ca. Hai cửa sổ cùng mở thì sửa ở cửa sổ này, cửa sổ kia tự cập nhật sau khoảng 3 giây. Sửa cùng một câu ở hai nơi thì chương trình hỏi giữ bản nào.
+
+Cần làm một lần:
+
+1. Cho máy của trường một địa chỉ Internet cố định (xem mục *Địa chỉ Internet cho học sinh ở xa*), rồi khai ở mục **Máy chủ**.
+2. Ghi địa chỉ đó vào `trang/may-chu.json` trong kho GitHub.
+3. Đăng trang GitHub cùng bản với máy chủ. Trang học sinh cũ không hiện được câu ghép nối, tự luận, thực hành, nên máy chủ từ chối trang cũ ở những ca có các câu này.
+
+Máy của trường phải bật và chương trình phải mở thì trang GitHub mới có dữ liệu. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường. Bản dùng thử trên GitHub vẫn giữ dữ liệu riêng trong trình duyệt.
 
 ## Chuẩn bị cho ca đông
 
@@ -89,7 +127,7 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 ## Giáo viên tổ chức một ca thi
 
 1. Đăng nhập, vào **Ca thi**, bấm **Tạo ca thi**. Muốn xem trước cả quy trình thì bấm **Tạo ca thi thử**.
-2. **Câu hỏi:** tải file Excel mẫu, điền vào rồi nhập lên. Soát lại đề và đáp án.
+2. **Soạn đề:** gõ câu hỏi ngay trên trang, hoặc nhập từ Word hay Excel. Soát lại đề và đáp án.
 3. **Học sinh:** nhập danh sách từ Excel. Cần có số báo danh, họ tên và lớp.
 4. **Trộn đề**, gửi duyệt nếu trường yêu cầu, rồi bấm **Mở ca thi**. Có thể bấm **Chiếu lên màn hình** để cả lớp thấy các bước vào phòng.
 5. Khi các em đã vào, bấm **Bắt đầu tính giờ**. Mọi máy đếm ngược 10 giây rồi cùng vào đề.
@@ -170,9 +208,10 @@ Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 ## Giới hạn
 
 - Thi qua Internet phụ thuộc vào mạng của máy chủ và của đường hầm; mất mạng giữa giờ thì em vẫn làm tiếp được và bài tự gửi khi có mạng lại. Máy dự phòng chỉ thay được cho học sinh trong mạng của trường.
-- Không có câu tự luận và giám sát bằng camera. Thi ở nhà thì không có gì ngăn được em xem tài liệu.
+- Không giám sát bằng camera. Thi ở nhà thì không có gì ngăn được em xem tài liệu.
 - Trình duyệt không khóa được máy tính. Rời màn hình thi thì giám thị được báo, nhưng vẫn cần giám thị trong phòng.
-- Đề nhập từ Excel. Đề Word phải chuyển sang file Excel mẫu.
+- Đề Word phải ở dạng .docx. Công thức MathType và hình vẽ của Word phải chụp lại thành hình.
+- Câu tự luận dài nhất khoảng 6.500 chữ cái. Câu thực hành nhận 5 tệp, mỗi tệp tới 10 MB, không nhận tệp chạy được.
 
 ## Biên dịch từ mã nguồn
 
@@ -188,7 +227,7 @@ Cần Go 1.27.5 trở lên.
 |---|---|
 | `noidung` | Câu hỏi, trộn đề, chấm điểm |
 | `matma`, `goi` | Mã hóa, gói đề, file kết quả |
-| `excel` | Đọc và ghi Excel |
+| `excel`, `word` | Đọc và ghi đề ở Excel, Word |
 | `truong` | Lõi phòng thi: SQLite, lưu bài, phiên, sao chép |
 | `trungtam` | Trung tâm: soạn, trộn, đóng gói, gộp điểm |
 | `maychu` | Máy chủ web: trường và phân quyền, ca thi, tổng hợp, đường Internet, máy dự phòng |

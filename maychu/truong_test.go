@@ -245,7 +245,22 @@ func TestCapQuyenMoCaThi(t *testing.T) {
 	gv.cam(403, "POST", mo, trong)
 	gv.ok("POST", xin, trong, "")
 	sen.ok("POST", duyet, map[string]any{"duoc": true}, "")
+	// Sửa trên trang soạn cũng vậy, trừ phần phiếu nộp bài không đụng đến đề.
+	T := "/api/tt/ky/" + id
+	gv.ok("PATCH", T, map[string]any{"cai_dat": map[string]any{"phieu": map[string]any{"giam_thi": "Cô Hoa"}}}, "")
+	if k, _ := gv.ok("GET", T, nil, ""); k["duyet"] == nil {
+		t.Error("đổi phiếu mà mất duyệt")
+	}
+	gv.ok("PATCH", T, map[string]any{"phut": 50}, "")
+	gv.cam(403, "POST", mo, trong)
+	mai.cam(403, "PATCH", T, map[string]any{"phut": 5})
+	mai.cam(403, "GET", T+"/dau", nil)
+	mai.cam(403, "POST", T+"/cau", map[string]any{"viec": "xoa_het"})
+	gv.ok("POST", xin, trong, "")
+	sen.ok("POST", duyet, map[string]any{"duoc": true}, "")
 	gv.ok("POST", mo, trong, "")
+	mai.cam(403, "GET", "/api/ca/"+id+"/cham-tay", nil)
+	mai.cam(403, "GET", "/api/ca/"+id+"/phieu-nop?tat_ca=1", nil)
 	// Quản trị trường mở thẳng được; giáo viên được cấp quyền tự mở thì không phải xin nữa.
 	sen.moCaMau()
 	b, loai := tepGui("x.goide", []byte("x"), map[string]string{"ma": "1"})
