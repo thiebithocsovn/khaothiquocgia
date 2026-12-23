@@ -58,6 +58,7 @@ type TraLoiGui struct {
 type SuKien struct {
 	Loai    string `json:"loai"`
 	ChiTiet string `json:"ct"`
+	Luc     int64  `json:"t,omitempty"` // lúc xảy ra, tính theo giờ máy chủ; có khi máy học sinh gửi bù sau lúc mất mạng
 }
 
 type YeuCauNhip struct {
@@ -79,6 +80,7 @@ type TraNhip struct {
 	SoLuu     int    `json:"so_luu"`
 	Muon      bool   `json:"muon,omitempty"`
 	Khoa      []byte `json:"khoa,omitempty"`
+	ViPham    int    `json:"vi_pham"` // số lần cảnh báo gian lận máy chủ đã ghi
 	NhiemKy   int64  `json:"nhiem_ky"`
 	NhipMs    int64  `json:"nhip_ms"` // bao lâu báo có mặt một lần; máy chủ giãn ra khi đông em
 }
@@ -110,6 +112,9 @@ type bai struct {
 	nopLuc         int64
 	nopKieu        string
 	roiManHinh     int
+	thoatMan       int // số lần thoát toàn màn hình mà không rời trang
+	chuotPhai      int
+	skDaGhi        map[SuKien]bool // các sự kiện đã nhận trong lần chạy này, để máy em gửi lại thì không đếm hai lần
 	dangRoi        bool
 	daTaiDe, coAnh bool
 	tuKhoa         string
@@ -133,9 +138,10 @@ type bai struct {
 }
 
 type Ca struct {
-	kho *kho
-	gio func() int64
-	vo  goi.Goi
+	kho   *kho
+	gio   func() int64
+	vo    goi.Goi
+	moLuc int64 // lúc nạp ca vào bộ nhớ: ngay sau đó chưa biết em nào còn kết nối
 
 	lenh   sync.Mutex // mỗi lúc một lệnh mở đề, kết thúc, chấm
 	khoaIn sync.Mutex // mỗi lúc một trạm in nhận bài
@@ -230,7 +236,7 @@ func MoCa(f string, gio func() int64) (*Ca, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Ca{kho: k, gio: gio, bai: map[string]*bai{}, de: map[string][]byte{}, theoPhien: map[string]*bai{}, soGon: map[string]string{}}
+	c := &Ca{kho: k, gio: gio, moLuc: gio(), bai: map[string]*bai{}, de: map[string][]byte{}, theoPhien: map[string]*bai{}, soGon: map[string]string{}}
 	c.nhip.Store(5000)
 	k.boTam = true
 	k.donTep()
@@ -318,6 +324,19 @@ func (c *Ca) nap() error {
 			}
 			return err
 		}),
+		quet("SELECT sbd, loai, count(*) FROM nhat_ky WHERE loai IN ('thoat_toan_man_hinh','chuot_phai') GROUP BY sbd, loai", func(r *sql.Rows) error {
+			var s, loai string
+			var n int
+			err := r.Scan(&s, &loai, &n)
+			if b := c.bai[s]; b != nil {
+				if loai == "chuot_phai" {
+					b.chuotPhai = n
+				} else {
+					b.thoatMan = n
+				}
+			}
+			return err
+		}),
 		quet("SELECT sbd, cau, gia_tri, lan, xu_ly FROM tra_loi_muon", func(r *sql.Rows) error {
 			var s string
 			var n, xl int
@@ -370,6 +389,15 @@ func (c *Ca) TrangThai() (string, int64) {
 func (c *Ca) DatNhip(ms int64) { c.nhip.Store(ms) }
 
 func (c *Ca) hanMatKetNoi() int64 { return max(matKetNoi, 3*c.nhip.Load()+1000) }
+
+// conNgoi cho biết máy đang giữ bài của em còn liên lạc với máy chủ. Máy chủ vừa bật lại thì chờ một lúc cho các máy nối lại
+// rồi mới kết luận. Cần giữ b.mu.
+func (c *Ca) conNgoi(b *bai, luc int64) bool {
+	return luc-max(b.thayLuc, c.moLuc) <= c.hanMatKetNoi()
+}
+
+// viPham là tổng số lần cảnh báo gian lận của em. Cần giữ b.mu.
+func (b *bai) viPham() int { return b.roiManHinh + b.thoatMan + b.chuotPhai }
 
 // SoEm là số em trong danh sách.
 func (c *Ca) SoEm() int { return len(c.thuTu) }
@@ -483,9 +511,9 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 		loi = ErrDaNop
 	case tt == KetThuc || tt == DaCham:
 		loi = ErrHetCa
-	case tt == DangThi && b.phienSo > 0 && b.may != may && b.choDen < luc,
-		// Không có mã riêng thì bạn cùng lớp cũng gõ được số báo danh của em: khi em đang ngồi chờ ở một máy, máy khác không chiếm được chỗ.
-		tt == Cho && !y.CanMaRieng && b.phienSo > 0 && b.may != may && b.choDen < luc && luc-b.thayLuc <= c.hanMatKetNoi():
+	// Máy đang giữ bài còn kết nối thì máy khác phải chờ giám thị, vì bạn cùng lớp cũng gõ được số báo danh của em.
+	// Máy đó đã mất kết nối (rớt mạng, tắt máy, đóng trình duyệt) thì em đăng nhập lại được ngay ở máy bất kỳ.
+	case (tt == DangThi || !y.CanMaRieng) && b.phienSo > 0 && b.may != may && b.choDen < luc && c.conNgoi(b, luc):
 		b.xinMay, b.xinIP, b.xinLuc = may, ip, luc
 		loi = ErrChoDoiMay
 	}
@@ -495,7 +523,16 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 	}
 	phien := matma.ChuoiNgauNhien(24)
 	cu, moi := b.phien, bam(phien)
-	doiMay := b.phienSo > 0 && b.may != may
+	loai, ct := "dang_nhap", ip
+	switch {
+	case b.phienSo > 0 && b.may == may:
+		loai = "dang_nhap_lai"
+	case b.phienSo > 0:
+		loai = "doi_may"
+		if tt == DangThi && b.choDen < luc {
+			ct += ", máy cũ đã mất kết nối"
+		}
+	}
 	b.phien, b.may, b.ip = moi, may, ip
 	b.phienSo++
 	b.daTaiDe = false
@@ -505,15 +542,11 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 	delete(c.theoPhien, cu)
 	c.theoPhien[moi] = b
 	c.mu.Unlock()
-	loai := "dang_nhap"
-	if doiMay {
-		loai = "doi_may"
-	}
 	xong := c.kho.xep(func(tx *sql.Tx, rev int64) error {
 		if _, err := tx.Exec("UPDATE bai_thi SET phien=?, phien_so=?, may=?, ip=?, rev=? WHERE sbd=?", moi, so, may, ip, rev, b.ts.SBD); err != nil {
 			return err
 		}
-		return ghiNhatKy(tx, rev, luc, b.ts.SBD, "", loai, ip)
+		return ghiNhatKy(tx, rev, luc, b.ts.SBD, "", loai, ct)
 	}, nil)
 	b.mu.Unlock()
 	if err := <-xong; err != nil {
@@ -544,7 +577,7 @@ func (c *Ca) traNhip(b *bai, luc int64) TraNhip {
 	if c.trangThai == Cho {
 		ms = min(ms, 7000)
 	}
-	return TraNhip{Gio: luc, TrangThai: c.trangThai, BatDau: c.batDau, HanNop: c.hanNop(b), CongGio: b.congGio, NopLuc: b.nopLuc, SoLuu: len(b.traLoi), NhipMs: ms}
+	return TraNhip{Gio: luc, TrangThai: c.trangThai, BatDau: c.batDau, HanNop: c.hanNop(b), CongGio: b.congGio, NopLuc: b.nopLuc, SoLuu: len(b.traLoi), ViPham: b.viPham(), NhipMs: ms}
 }
 
 func (c *Ca) timPhien(phien string) *bai {
@@ -562,7 +595,7 @@ func (c *Ca) DeMaHoa(phien string) (string, []byte, error) {
 	return b.ts.MaDe, c.de[b.ts.MaDe], nil
 }
 
-var suKienHopLe = map[string]bool{"roi_man_hinh": true, "quay_lai": true, "thoat_toan_man_hinh": true, "khong_mo_duoc_de": true, "chuyen_may_chu": true}
+var suKienHopLe = map[string]bool{"roi_man_hinh": true, "quay_lai": true, "thoat_toan_man_hinh": true, "chuot_phai": true, "khong_mo_duoc_de": true, "chuyen_may_chu": true}
 
 // Nhip nhận câu trả lời, sự kiện, lệnh nộp. Khi hàm trả về không lỗi thì mọi câu gửi lên đã nằm trên đĩa.
 func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
@@ -586,6 +619,7 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 		b.mu.Unlock()
 		return TraNhip{}, ErrPhienCu
 	}
+	matTu := b.thayLuc
 	b.thayLuc, b.dangRoi, b.daTaiDe = luc, y.Roi, y.DaTaiDe
 	c.mu.RLock()
 	tt, batDau, han := c.trangThai, c.batDau, c.hanNop(b)
@@ -607,14 +641,37 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 		kieu = "het_gio"
 	}
 	var sk []SuKien
-	roi := 0
+	if tt == DangThi && matTu > 0 && luc-matTu > c.hanMatKetNoi() { // để giám thị biết em mất bao lâu mà cộng giờ
+		sk = append(sk, SuKien{Loai: "noi_lai", ChiTiet: fmt.Sprintf("mất kết nối %d giây", (luc-matTu)/1000), Luc: luc})
+	}
+	roi, thoat, chuot := 0, 0, 0
+	var nhan []SuKien
 	for _, s := range y.SuKien {
+		// Mạng yếu: máy chủ đã ghi mà câu trả lời rớt giữa đường thì máy em gửi lại y nguyên.
+		if khoa := (SuKien{Loai: s.Loai, Luc: s.Luc}); s.Luc > 0 && suKienHopLe[s.Loai] {
+			if b.skDaGhi[khoa] {
+				continue
+			}
+			if b.skDaGhi == nil {
+				b.skDaGhi = map[SuKien]bool{}
+			}
+			b.skDaGhi[khoa] = true
+			nhan = append(nhan, khoa)
+		}
 		if suKienHopLe[s.Loai] {
 			if len(s.ChiTiet) > 200 {
 				s.ChiTiet = s.ChiTiet[:200]
 			}
-			if s.Loai == "roi_man_hinh" {
+			if s.Luc < batDau || s.Luc <= 0 || s.Luc > luc { // máy cũ không gửi giờ, hoặc giờ không tin được
+				s.Luc = luc
+			}
+			switch s.Loai {
+			case "roi_man_hinh":
 				roi++
+			case "thoat_toan_man_hinh":
+				thoat++
+			case "chuot_phai":
+				chuot++
 			}
 			sk = append(sk, s)
 		}
@@ -638,7 +695,7 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 				}
 			}
 			for _, s := range sk {
-				if err := ghiNhatKy(tx, rev, luc, sbd, "", s.Loai, s.ChiTiet); err != nil {
+				if err := ghiNhatKy(tx, rev, s.Luc, sbd, "", s.Loai, s.ChiTiet); err != nil {
 					return err
 				}
 			}
@@ -667,6 +724,8 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 				}
 			}
 			b.roiManHinh += roi
+			b.thoatMan += thoat
+			b.chuotPhai += chuot
 			if nop && b.nopLuc == 0 {
 				b.nopLuc, b.nopKieu = luc, kieu
 			}
@@ -675,6 +734,11 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 	b.mu.Unlock()
 	if xong != nil {
 		if err := <-xong; err != nil {
+			b.mu.Lock()
+			for _, k := range nhan { // chưa ghi được: lần gửi lại phải được nhận
+				delete(b.skDaGhi, k)
+			}
+			b.mu.Unlock()
 			return TraNhip{}, err
 		}
 	}
@@ -756,6 +820,8 @@ func (c *Ca) CongGio(sbd []string, phut int, nguoi, lyDo string) error {
 	if err != nil {
 		return err
 	}
+	c.lenh.Lock() // không chen vào lúc máy chủ đang tự thu bài hay kết thúc ca
+	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != Cho && tt != DangThi {
 		return ErrHetCa
 	}
@@ -812,6 +878,8 @@ func (c *Ca) datNop(sbd, nguoi, loai string, nopLuc int64, kieu string) error {
 	if err != nil {
 		return err
 	}
+	c.lenh.Lock()
+	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != DangThi {
 		return errors.New("chỉ làm được khi ca thi đang diễn ra")
 	}
@@ -911,6 +979,11 @@ func (c *Ca) KetThuc(ep bool, nguoi string) error {
 	if n := c.ConDangLam(); n > 0 && !ep {
 		return fmt.Errorf("còn %d em chưa nộp và chưa hết giờ, hoặc đang gửi nốt tệp", n)
 	}
+	return c.ketThucCa(nguoi, "")
+}
+
+// ketThucCa khóa ca thi và thu mọi bài chưa nộp. Cần giữ c.lenh.
+func (c *Ca) ketThucCa(nguoi, ct string) error {
 	luc := c.gio()
 	if err := <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
 		if _, err := tx.Exec("UPDATE ca_thi SET trang_thai=?, ket_thuc=?, rev=?", KetThuc, luc, rev); err != nil {
@@ -919,7 +992,7 @@ func (c *Ca) KetThuc(ep bool, nguoi string) error {
 		if _, err := tx.Exec("UPDATE bai_thi SET nop_luc=?, nop_kieu='tu_khoa', rev=? WHERE phien_so>0 AND nop_luc=0", luc, rev); err != nil {
 			return err
 		}
-		return ghiNhatKy(tx, rev, luc, "", nguoi, "ket_thuc", "")
+		return ghiNhatKy(tx, rev, luc, "", nguoi, "ket_thuc", ct)
 	}, func() {
 		c.mu.Lock()
 		c.trangThai, c.ketThuc = KetThuc, luc
@@ -936,6 +1009,84 @@ func (c *Ca) KetThuc(ep bool, nguoi string) error {
 	}
 	c.boMoiPhan()
 	return nil
+}
+
+// TuKetLuc là lúc mọi em đã hết giờ, kể cả em được cộng giờ, cộng thêm khoảng chờ gửi nốt. Trả về 0 khi ca không đang thi.
+func (c *Ca) TuKetLuc() (cuoi int64) {
+	for _, b := range c.bai {
+		b.mu.Lock()
+		c.mu.RLock()
+		if c.trangThai == DangThi {
+			cuoi = max(cuoi, c.hanNop(b)+anHan)
+		}
+		c.mu.RUnlock()
+		b.mu.Unlock()
+	}
+	return
+}
+
+// HetGio được gọi đều đặn khi ca đang thi. Em nào quá hạn mà máy chưa tự nộp (mất mạng, tắt máy, đóng trang) thì máy chủ
+// thu bài theo những câu đã lưu. ketThuc: mọi em đều quá hạn thì kết thúc luôn ca. Trả về true khi ca vừa kết thúc.
+func (c *Ca) HetGio(ketThuc bool, nguoi string) (bool, error) {
+	if tt, bd := c.TrangThai(); tt != DangThi || c.gio() <= bd+c.vo.ThoiLuong*1000+anHan { // giờ cộng thêm không bao giờ âm
+		return false, nil
+	}
+	c.lenh.Lock()
+	defer c.lenh.Unlock()
+	if tt, _ := c.TrangThai(); tt != DangThi {
+		return false, nil
+	}
+	luc, het := c.gio(), true
+	var thu []*bai
+	for _, s := range c.thuTu {
+		b := c.bai[s]
+		coTep := b.dangGuiDo()
+		b.mu.Lock()
+		c.mu.RLock()
+		han := c.hanNop(b)
+		c.mu.RUnlock()
+		g := b.guiLuc.Load()
+		guiTiep := coTep && luc <= han+guiNot && (g != 0 && luc-g < conGui || luc-b.thayLuc <= c.hanMatKetNoi())
+		switch chuaNop := b.phienSo > 0 && b.nopLuc == 0; {
+		case luc <= han+anHan, chuaNop && guiTiep:
+			het = false
+		case chuaNop:
+			thu = append(thu, b)
+		}
+		b.mu.Unlock()
+	}
+	if len(thu) > 0 {
+		if err := <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
+			for _, b := range thu {
+				// Đúng lúc này máy của em có thể vừa tự nộp xong: khi đó giữ lần nộp của em.
+				r, err := tx.Exec("UPDATE bai_thi SET nop_luc=?, nop_kieu='het_gio', rev=? WHERE sbd=? AND nop_luc=0", luc, rev, b.ts.SBD)
+				if err != nil {
+					return err
+				}
+				if n, err := r.RowsAffected(); err != nil || n == 0 {
+					continue
+				}
+				if err := ghiNhatKy(tx, rev, luc, b.ts.SBD, nguoi, "nop_bai", "tu_thu"); err != nil {
+					return err
+				}
+			}
+			return nil
+		}, func() {
+			for _, b := range thu {
+				b.mu.Lock()
+				if b.nopLuc == 0 {
+					b.nopLuc, b.nopKieu = luc, "het_gio"
+				}
+				b.mu.Unlock()
+			}
+		}); err != nil {
+			return false, err
+		}
+	}
+	if !het || !ketThuc {
+		return false, nil
+	}
+	return true, c.ketThucCa(nguoi, "het_gio")
 }
 
 // MoDapAn dùng mã trung tâm cấp sau ca thi để mở đáp án và chấm mọi bài.
@@ -1016,6 +1167,10 @@ type DongGiamThi struct {
 	TrangThai  string  `json:"trang_thai"`
 	SoLuu      int     `json:"so_luu"`
 	RoiManHinh int     `json:"roi"`
+	ThoatMan   int     `json:"thoat_man"`
+	ChuotPhai  int     `json:"chuot_phai"`
+	ViPham     int     `json:"vi_pham"` // tổng ba số trên: số lần em bị cảnh báo gian lận
+	LanVao     int64   `json:"lan_vao"` // số lần đăng nhập
 	CongGio    int64   `json:"cong_gio"`
 	HanNop     int64   `json:"han_nop"`
 	NopLuc     int64   `json:"nop_luc"`
@@ -1061,6 +1216,7 @@ type TongHop struct {
 	SoEm                  int
 	DaVao, DaNop, DaTaiDe int
 	BaiMuon, XinDoiMay    int
+	ViPham                int // số em từng bị cảnh báo gian lận
 }
 
 func (c *Ca) TongHop() (t TongHop) {
@@ -1085,6 +1241,9 @@ func (c *Ca) TongHop() (t TongHop) {
 		}
 		if len(b.muon) > 0 {
 			t.BaiMuon++
+		}
+		if b.viPham() > 0 {
+			t.ViPham++
 		}
 		if b.xinMay != "" && luc-b.xinLuc < 20_000 {
 			t.XinDoiMay++
@@ -1114,7 +1273,7 @@ func (c *Ca) SoEmThieuLop() (n int) {
 func (c *Ca) dongGiamThi(b *bai, tt string, luc int64) DongGiamThi {
 	c.mu.RLock()
 	d := DongGiamThi{SBD: b.ts.SBD, CoAnh: b.coAnh, DaTaiDe: b.daTaiDe, HoTen: b.ts.HoTen, NgaySinh: b.ts.NgaySinh, Lop: b.ts.Lop, Phong: b.ts.Phong, MaDe: b.ts.MaDe, SoLuu: len(b.traLoi), RoiManHinh: b.roiManHinh,
-		CongGio: b.congGio, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem, ChoCham: b.choCham, InLuc: b.inLuc}
+		ThoatMan: b.thoatMan, ChuotPhai: b.chuotPhai, ViPham: b.viPham(), LanVao: b.phienSo, CongGio: b.congGio, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem, ChoCham: b.choCham, InLuc: b.inLuc}
 
 	if b.xinMay != "" && luc-b.xinLuc < 20_000 {
 		d.XinDoiMay = b.xinIP
@@ -1182,7 +1341,7 @@ func (c *Ca) KetQua() KetQua {
 	for _, s := range c.thuTu {
 		b := c.bai[s]
 		b.mu.Lock()
-		q := KetQuaBai{SBD: s, MaDe: b.ts.MaDe, Vang: b.phienSo == 0, NopLuc: b.nopLuc, NopKieu: b.nopKieu, CongGio: b.congGio / 1000, RoiManHinh: b.roiManHinh, BaiMuon: b.coMuon, Diem: b.diem, ChoCham: b.choCham}
+		q := KetQuaBai{SBD: s, MaDe: b.ts.MaDe, Vang: b.phienSo == 0, NopLuc: b.nopLuc, NopKieu: b.nopKieu, CongGio: b.congGio / 1000, RoiManHinh: b.roiManHinh, ViPham: b.viPham(), BaiMuon: b.coMuon, Diem: b.diem, ChoCham: b.choCham}
 		q.TraLoi, q.DiemTay = b.baiLam(c.dapAnHien()[b.ts.MaDe])
 		b.mu.Unlock()
 		k.Bai = append(k.Bai, q)

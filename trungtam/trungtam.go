@@ -751,6 +751,7 @@ type DongDiem struct {
 	DiemTruong float64  `json:"diem_truong"`
 	Vang       bool     `json:"vang"`
 	RoiManHinh int      `json:"roi"`
+	ViPham     int      `json:"vi_pham"`
 	CongGio    int64    `json:"cong_gio"`
 	BaiMuon    bool     `json:"bai_muon"`
 	ChoCham    int      `json:"cho_cham,omitempty"` // số câu tự luận, thực hành giáo viên chưa chấm
@@ -779,7 +780,7 @@ func (t *TrungTam) BangDiem(id string) ([]DongDiem, error) {
 				return nil, err
 			}
 			x := diem.Float64
-			d.Diem, d.DiemTruong, d.Vang, d.RoiManHinh, d.CongGio, d.BaiMuon, d.ChoCham, d.bai = &x, b.Diem, b.Vang, b.RoiManHinh, b.CongGio, b.BaiMuon, b.ChoCham, b
+			d.Diem, d.DiemTruong, d.Vang, d.RoiManHinh, d.ViPham, d.CongGio, d.BaiMuon, d.ChoCham, d.bai = &x, b.Diem, b.Vang, b.RoiManHinh, max(b.ViPham, b.RoiManHinh), b.CongGio, b.BaiMuon, b.ChoCham, b
 		}
 		ds = append(ds, d)
 	}
@@ -799,7 +800,7 @@ func (t *TrungTam) XuatBangDiem(id string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	bd := excel.Trang{Ten: "Bảng điểm", Dau: []string{k.Ten, k.Mon}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Trường", "Phòng", "Mã đề", "Điểm", "Lần rời màn hình", "Cộng giờ (phút)", "Bài muộn"}, Rong: []float64{12, 28, 13, 8, 28, 10, 9, 9, 16, 15, 11}}
+	bd := excel.Trang{Ten: "Bảng điểm", Dau: []string{k.Ten, k.Mon}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Trường", "Phòng", "Mã đề", "Điểm", "Lần rời màn hình", "Cảnh báo gian lận", "Cộng giờ (phút)", "Bài muộn"}, Rong: []float64{12, 28, 13, 8, 28, 10, 9, 9, 16, 17, 15, 11}}
 	theoCau := map[int][2]int{} // câu gốc -> số em đúng trọn, số em làm
 	dapAn := map[string]DapAnDe{}
 	for _, d := range da {
@@ -832,7 +833,7 @@ func (t *TrungTam) XuatBangDiem(id string) ([]byte, error) {
 		if x, co := diem.(float64); co && d.ChoCham > 0 {
 			diem = fmt.Sprintf("%s (chờ chấm %d câu)", strings.ReplaceAll(strconv.FormatFloat(x, 'f', -1, 64), ".", ","), d.ChoCham)
 		}
-		bd.Hang = append(bd.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Truong, d.Phong, d.MaDe, diem, d.RoiManHinh, d.CongGio / 60, muon})
+		bd.Hang = append(bd.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Truong, d.Phong, d.MaDe, diem, d.RoiManHinh, d.ViPham, d.CongGio / 60, muon})
 	}
 	tk := excel.Trang{Ten: "Theo câu", TieuDe: []string{"Câu gốc", "Số em dự thi", "Số em đúng trọn câu", "Tỉ lệ đúng (%)"}, Rong: []float64{10, 14, 20, 16}}
 	var cau []int

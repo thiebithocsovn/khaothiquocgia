@@ -112,6 +112,7 @@ type KetQuaBai struct {
 	NopKieu    string          `json:"nop_kieu,omitempty"`
 	CongGio    int64           `json:"cong_gio,omitempty"` // giây
 	RoiManHinh int             `json:"roi_man_hinh,omitempty"`
+	ViPham     int             `json:"vi_pham,omitempty"` // số lần bị cảnh báo gian lận, gồm cả các lần rời màn hình
 	BaiMuon    bool            `json:"bai_muon,omitempty"`
 	TraLoi     map[int]string  `json:"tra_loi"`
 	Diem       float64         `json:"diem"`

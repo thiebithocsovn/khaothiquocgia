@@ -304,7 +304,7 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 		"quyen": quyen, "giao_vien": gv, "phu_trach": t.PhuTrach, "phu_trach_ten": phuTrach, "tu_bat_dau": t.TuBatDau, "de_chung": t.Goc != "", "dia_chi_ngoai": ngoai, "link": m.linkHocSinh(t.Ma),
 		"id": ky, "ten_truong": ch.tenTruongCua(t, c.ThongTin().TenTruong), "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng, "vao_bang_sbd": t.VaoBangSBD,
 		"tu_mo": t.MoDe != "" || t.Goc != "", "so_em": h.SoEm, "da_tai_de": h.DaTaiDe, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
-		"phong": ps, "bai_muon": h.BaiMuon, "xin_doi_may": h.XinDoiMay, "con_dang_lam": c.ConDangLam(),
+		"phong": ps, "bai_muon": h.BaiMuon, "xin_doi_may": h.XinDoiMay, "con_dang_lam": c.ConDangLam(), "vi_pham": h.ViPham, "tu_ket": !t.KhongTuKet, "tu_ket_luc": m.tuKetLuc(c, t),
 		"dia_chi": dc, "bi_thay_the": ch.BiThayThe,
 	}, nil
 }
@@ -484,6 +484,8 @@ func (m *MayChu) lenhCaDaDuyet(n nguoiDung, ky string, c *truong.Ca, t TheCa, le
 		return nil, m.xoaCa(ky, false)
 	case "can_ma_rieng":
 		return nil, suaThe(func(t *TheCa) error { t.CanMaRieng = bat; return nil })
+	case "tu_ket":
+		return nil, suaThe(func(t *TheCa) error { t.KhongTuKet = !bat; return nil })
 	case "cho_bat_dau":
 		return nil, suaThe(func(t *TheCa) error { t.TuBatDau = bat; return nil })
 	case "giao":
@@ -533,7 +535,7 @@ func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, the TheCa, w http
 		return nil, loi(400, "Chưa chấm bài.")
 	}
 	t, ch := c.ThongTin(), m.CauHinh()
-	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Câu chờ chấm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 13, 18, 14, 16, 15}}
+	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Câu chờ chấm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cảnh báo gian lận", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 13, 18, 14, 16, 17, 15}}
 	for _, d := range c.DanhSach("") {
 		var diem, cho any = d.Diem, ""
 		nop := tenNop[d.NopKieu]
@@ -542,7 +544,7 @@ func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, the TheCa, w http
 		} else if d.ChoCham > 0 {
 			cho = d.ChoCham
 		}
-		tr.Hang = append(tr.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Phong, d.MaDe, diem, cho, nop, d.SoLuu, d.RoiManHinh, d.CongGio / 60000})
+		tr.Hang = append(tr.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Phong, d.MaDe, diem, cho, nop, d.SoLuu, d.RoiManHinh, d.ViPham, d.CongGio / 60000})
 	}
 	return tepTra{"BangDiem_" + t.KyThi + ".xlsx", loaiXLSX, excel.Viet(tr)}, nil
 }
@@ -688,6 +690,9 @@ func (m *MayChu) lenhGiamThi(n nguoiDung, w http.ResponseWriter, r *http.Request
 	}
 	if err != nil {
 		return nil, loi(400, cauDay(err))
+	}
+	if tt, _ := c.TrangThai(); tt == truong.DaCham { // nhận bài muộn sau khi chấm thì bảng điểm bên phần soạn đề cũng đổi theo
+		m.henGopKetQua(r.PathValue("ky"), c)
 	}
 	return nil, nil
 }

@@ -218,6 +218,13 @@ func (c *Ca) boPhan(e *bai, p *phanNop) {
 	}
 }
 
+// dangGuiDo cho biết em còn tệp nào gửi chưa xong.
+func (e *bai) dangGuiDo() bool {
+	e.nopTep.Lock()
+	defer e.nopTep.Unlock()
+	return slices.ContainsFunc(e.dangNop, func(p *phanNop) bool { return p.xong == nil })
+}
+
 // boMoiPhan dọn các tệp gửi dở khi ca thi kết thúc.
 func (c *Ca) boMoiPhan() {
 	for _, e := range c.bai {

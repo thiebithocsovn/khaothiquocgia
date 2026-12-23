@@ -130,7 +130,8 @@ export function thongTinThi(sbd = '', ma = '') {
 export function congThi(mau, trenGitHub, docTen = true, chonMay) {
   const huongDan = [h('p', 'Nhập đầy đủ số báo danh, gồm cả các số 0 ở đầu, và mã kỳ thi 6 chữ số do thầy cô đưa. Họ tên, lớp và kỳ thi của em sẽ tự hiện.'),
     h('p', 'Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô vừa nhập hoặc báo giám thị. Nếu được yêu cầu, nhập thêm mã riêng in trên phiếu dự thi.'),
-    h('p', 'Sau khi vào phòng, chờ đề tự mở. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại.')];
+    h('p', 'Sau khi vào phòng, chờ đề tự mở. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại. Máy tắt hoặc phải đổi máy thì mở lại Cổng học sinh và nhập lại số báo danh, bài đã lưu vẫn còn.'),
+    h('p', 'Trong giờ làm bài, chuyển tab, bấm chuột phải hoặc thoát toàn màn hình đều hiện cảnh báo gian lận và được báo cho giám thị.')];
   if (trenGitHub) {
     if (!docTen) huongDan.unshift(h('p', 'Dán đường dẫn kỳ thi hoặc nhập địa chỉ máy chủ do thầy cô cung cấp. Với mạng nội bộ, hãy kết nối trước khi nhập số báo danh.'));
     mau.elements.ma_ca.placeholder = 'Nhập mã kỳ thi gồm 6 chữ số';

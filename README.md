@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.8.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.9.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -11,7 +11,7 @@
 4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
 5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
 6. Bấm **Bắt đầu tính giờ**. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
-7. Khi kết thúc, kiểm tra học sinh chưa nộp và các bài đến muộn trước khi khóa ca. Chấm bài, tải bảng điểm Excel và sao lưu dữ liệu. Trong **Ca thi**, mục **Lưu trên máy này** cho quản trị tại máy chủ biết chính xác thư mục đang dùng.
+7. Hết giờ thì máy chủ tự thu bài, kết thúc ca và chấm điểm. Xem các bài đến muộn, chấm phần tự luận, thực hành nếu có, rồi tải bảng điểm Excel và sao lưu dữ liệu. Trong **Ca thi**, mục **Lưu trên máy này** cho quản trị tại máy chủ biết chính xác thư mục đang dùng.
 
 ## Soạn ca thi trên một trang
 
@@ -53,7 +53,7 @@ Dòng *Nộp bài* ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Video, Scratch
 
 **Chấm tự luận, thực hành:** ở bước **Kết quả**, chọn câu rồi chọn học sinh. Bài làm mở ngay ở giữa trang, bên phải là các tiêu chí để tích; điểm tự cộng và tự lưu, sửa tay được. Xem trực tiếp được Word (.docx), Excel (.xlsx, có công thức và biểu đồ), PowerPoint (.pptx), PDF, hình, video (.mp4, .webm, .mov), âm thanh và tệp chữ, không cần Internet hay Office. Video phát ngay, không phải chờ tải hết. Word, PowerPoint trên 80 MB, Excel trên 40 MB, PDF và hình trên 150 MB thì tải về để mở. Tệp Scratch, Office kiểu cũ (.doc, .xls, .ppt) thì tải về để mở. Trang Word hiện gần giống trong Word chứ không giống từng nét; cần soi kỹ định dạng thì tải về. Câu chấm trực tiếp tại lớp thì chấm được ngay khi các em đang làm. Chưa chấm xong thì điểm ghi là tạm tính.
 
-Đề có câu thực hành thì máy học sinh không giữ toàn màn hình và không báo rời màn hình, vì các em phải mở phần mềm khác.
+Đề có câu thực hành thì máy học sinh không giữ toàn màn hình và không cảnh báo rời màn hình, vì các em phải mở phần mềm khác. Bấm chuột phải trên đề vẫn bị cảnh báo; trong ô dán liên kết thì không.
 
 ### In phiếu nộp bài
 
@@ -74,6 +74,35 @@ Cần làm một lần:
 3. Đăng trang GitHub cùng bản với máy chủ. Trang học sinh cũ không hiện được câu ghép nối, tự luận, thực hành và các ý của câu thực hành, nên máy chủ từ chối trang cũ ở những ca có các câu này.
 
 Máy của trường phải bật và chương trình phải mở thì trang GitHub mới có dữ liệu. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường.
+
+## Cảnh báo gian lận, mất mạng và hết giờ
+
+**Cảnh báo gian lận.** Trong giờ làm bài, ba việc sau làm hiện khung đỏ **CẢNH BÁO GIAN LẬN** che kín đề trên máy học sinh, kèm số lần:
+
+| Việc | Khi nào tính |
+|---|---|
+| **Rời màn hình thi** | Chuyển tab, mở cửa sổ hay phần mềm khác, thu nhỏ trình duyệt. Khung ghi cả số giây đã rời |
+| **Thoát toàn màn hình** | Bấm Esc hoặc F11 sau khi đã mở toàn màn hình bằng nút trong trang |
+| **Bấm chuột phải** | Ở bất kỳ đâu trong trang. Nhấn giữ trên điện thoại thì không tính |
+
+Học sinh phải bấm *Em đã hiểu, quay lại làm bài* mới làm tiếp được. Mỗi lần được ghi vào nhật ký của ca. Trang giám sát hiện số lần ở từng em và có nút lọc *Có cảnh báo gian lận*; bảng điểm và file Excel có cột cùng tên. Mất mạng thì các lần này được giữ trên máy học sinh và gửi bù, đúng giờ đã xảy ra. Trình duyệt không phân biệt được cố ý hay vô ý (ví dụ một thông báo của Windows bật lên), nên giám thị là người quyết định cách xử lý.
+
+**Mất mạng, đăng nhập lại.** Rớt mạng thì học sinh vẫn làm tiếp, bài giữ trên máy.
+
+- *Cùng máy, còn mở trang:* thanh vàng hiện ở đầu trang. Có mạng thì trang tự nối lại, hoặc bấm **Đăng nhập lại**. Không phải nhập lại gì.
+- *Cùng máy, lỡ đóng trình duyệt hoặc máy khởi động lại:* mở lại Cổng học sinh là vào thẳng bài đang làm.
+- *Phải sang máy khác:* nhập số báo danh và mã kỳ thi như lúc đầu. Khi máy cũ mất kết nối (từ 16 đến 46 giây, tùy số em) thì máy mới tự vào, bài đã gửi lên máy chủ vẫn còn. Máy cũ còn kết nối thì phải chờ giám thị cho đổi máy, để bạn khác không chiếm chỗ được.
+
+Giờ làm bài không dừng khi mất mạng. Nhật ký ghi em mất kết nối bao lâu; giám thị cộng giờ nếu cần. Kỳ thi quan trọng thì bật **Đòi thêm mã riêng của từng em**, vì người biết số báo danh có thể vào thay đúng lúc máy của em mất mạng.
+
+**Hết giờ.** Máy của từng em tự khóa và tự nộp bài. Em nào mất mạng, tắt máy hay đóng trang thì 1 phút sau hạn nộp, máy chủ tự thu bài theo những câu đã lưu. Khi em cuối cùng hết giờ (kể cả giờ cộng thêm), máy chủ **tự kết thúc ca, chấm điểm và đưa vào bảng điểm**. Trang của giáo viên ghi sẵn ca sẽ tự kết thúc lúc nào.
+
+- Tệp thực hành đang gửi dở được chờ tối đa 15 phút.
+- Bài gửi bù sau khi hết hạn không mất: bước *Kết quả* báo số em, giáo viên bấm *Nhận vào bài* thì điểm được tính lại.
+- Muốn tự bấm kết thúc và chấm thì bỏ chọn *Hết giờ thì tự kết thúc ca và chấm điểm* ở mục **Tùy chọn ca thi**. Ca đã kết thúc thì không cộng giờ được nữa.
+- Ca cũ còn để *Đang thi* dù đã quá giờ sẽ tự kết thúc khoảng 10 phút sau khi mở bản 3.9.0 lần đầu.
+- Máy chủ mất điện giữa ca thì sau khi bật lại chờ ít nhất 10 phút mới tự thu bài, để giáo viên kịp cộng giờ bù.
+- Đề chung nhiều trường chỉ được chấm khi trường cuối cùng thi xong. Gói đề của trung tâm khác thì máy chủ kết thúc ca, còn chấm phải chờ mã mở đáp án.
 
 ## Chuẩn bị cho ca đông
 
@@ -160,10 +189,10 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 4. **Trộn đề**, gửi duyệt nếu trường yêu cầu, rồi bấm **Mở ca thi**. Có thể bấm **Chiếu lên màn hình** để cả lớp thấy các bước vào phòng.
 5. Khi các em đã vào, bấm **Bắt đầu tính giờ**. Mọi máy đếm ngược 10 giây rồi cùng vào đề.
 6. **Giám sát phòng thi** để xem từng em, cộng giờ, cho đổi máy. Nhờ đồng nghiệp coi một phòng thì đưa mã kỳ thi và mã phòng; người đó đăng nhập tài khoản của mình rồi vào **Coi thi hộ**.
-7. Hết giờ: **Kết thúc ca thi**, **Chấm bài**, rồi tải bảng điểm Excel.
+7. Hết giờ, máy chủ tự kết thúc ca và chấm điểm. Bạn chỉ còn tải bảng điểm Excel.
 8. Trông nhiều ca cùng lúc thì mở **Theo dõi**. Thi xong nhiều môn thì mở **Tổng hợp điểm**, chọn các ca để gộp điểm từng em và trung bình từng lớp vào một bảng.
 
-**Học sinh ngồi nhầm hoặc mượn số báo danh:** những em khác có thể biết số báo danh. Vì vậy khi một em đang ngồi thi, máy khác nhập cùng số báo danh sẽ bị giữ lại chờ giám thị cho phép, và giám thị luôn thấy tên từng em đang ở máy nào. Kỳ thi quan trọng thì bật thêm **Đòi mã riêng của từng em**, in trên phiếu dự thi.
+**Học sinh ngồi nhầm hoặc mượn số báo danh:** những em khác có thể biết số báo danh. Vì vậy khi một em đang ngồi thi, máy khác nhập cùng số báo danh sẽ bị giữ lại chờ giám thị cho phép (trừ khi máy của em đã mất kết nối), và giám thị luôn thấy tên từng em đang ở máy nào. Kỳ thi quan trọng thì bật thêm **Đòi mã riêng của từng em**, in trên phiếu dự thi.
 
 ## Kiến trúc
 
@@ -229,6 +258,12 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
 
+**Bản 3.9.0**, bằng Chrome trên máy Linux, không đi qua mạng vật lý:
+
+- Bấm chuột phải, mở tab khác, thoát toàn màn hình: mỗi việc hiện cảnh báo và tính đúng một lần, số lần khớp giữa máy học sinh, trang giám sát và bảng điểm.
+- Ngắt mạng giữa giờ rồi nối lại, tải lại trang, đóng hẳn trình duyệt rồi vào bằng trình duyệt khác: không mất câu đã lưu.
+- Hết giờ khi một em còn mạng và một em mất mạng: cả hai được thu bài, ca tự kết thúc và có điểm khoảng 1 phút sau hạn; bài gửi bù được giữ lại chờ quyết định.
+
 **Bản 3.8.0**, trên máy Linux 2 nhân, không đi qua mạng vật lý:
 
 - Một tệp đúng 1 GB nộp bằng Chrome, giữa chừng rớt mạng, tải lại trang và khởi động lại máy chủ: nội dung khớp từng byte, máy chủ dùng dưới 100 MB bộ nhớ. Phát và tua video đó ngay trong trang chấm.
@@ -245,7 +280,7 @@ Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 
 - Thi qua Internet phụ thuộc vào mạng của máy chủ và của đường hầm; mất mạng giữa giờ thì em vẫn làm tiếp được và bài tự gửi khi có mạng lại. Máy dự phòng chỉ thay được cho học sinh trong mạng của trường.
 - Không giám sát bằng camera. Thi ở nhà thì không có gì ngăn được em xem tài liệu.
-- Trình duyệt không khóa được máy tính. Rời màn hình thi thì giám thị được báo, nhưng vẫn cần giám thị trong phòng.
+- Trình duyệt không khóa được máy tính. Rời màn hình thi thì học sinh bị cảnh báo và giám thị được báo, nhưng vẫn cần giám thị trong phòng. iPhone không cho trang web mở toàn màn hình, nên ở đó chỉ nhận ra việc chuyển tab, chuyển ứng dụng.
 - Đề Word phải ở dạng .docx. Công thức MathType và hình vẽ của Word phải chụp lại thành hình.
 - Câu tự luận dài nhất khoảng 6.500 chữ cái. Câu thực hành nhận 5 tệp, mỗi tệp tới 1 GB, không nhận tệp chạy được. Máy chủ tắt giữa lúc gửi thì tệp đang dở phải gửi lại từ đầu.
 

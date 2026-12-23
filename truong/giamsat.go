@@ -61,7 +61,10 @@ func (c *Ca) TrangGiamThi(phong, tim, loc string, trang int) TrangPhong {
 			if choDe {
 				r.Dem["cho_de"]++
 			}
-			if (loc == "" || loc == "tat_ca" || loc == x || loc == "xu_ly" && can || loc == "cho_de" && choDe || loc == "da_tai_de" && x == "san_sang" && b.daTaiDe) && strings.Contains(b.tuKhoa, tu) {
+			if b.viPham() > 0 {
+				r.Dem["vi_pham"]++
+			}
+			if (loc == "" || loc == "tat_ca" || loc == x || loc == "xu_ly" && can || loc == "vi_pham" && b.viPham() > 0 || loc == "cho_de" && choDe || loc == "da_tai_de" && x == "san_sang" && b.daTaiDe) && strings.Contains(b.tuKhoa, tu) {
 				if r.Khop >= bo && len(r.Em) < SoTheMoiTrang {
 					r.Em = append(r.Em, c.dongGiamThi(b, tt, luc))
 				}

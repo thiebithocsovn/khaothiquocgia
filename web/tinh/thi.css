@@ -190,3 +190,24 @@ input:focus-visible + .tron { outline: 3px solid #7fb0ea; outline-offset: 2px; }
 .nop-lk { display: flex; flex-wrap: wrap; gap: 9px; } .nop-lk input { flex: 1; min-width: 220px; min-height: 44px; padding: 8px 13px; border: 1.5px solid var(--muc); border-radius: 9px; font-size: 15.5px; user-select: text; }
 .nop-tep .hoac { padding-top: 12px; border-top: 1px solid var(--muc-ke); }
 .nop-tep a.ten-tep { overflow-wrap: anywhere; min-width: 0; }
+
+/* Mất mạng giữa giờ */
+#mat-mang:not([hidden]) { flex: 1 0 100%; grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 9px 14px; border-radius: 9px; background: var(--canh-nhat); color: #6b3700; font-size: 15px; line-height: 1.4; }
+#mat-mang span { flex: 1 1 260px; }
+#mat-mang .nut { flex: none; min-height: 38px; }
+#mo-lai-nut:not([hidden]) { display: grid; gap: 10px; margin-top: 16px; }
+#che .bao { margin-top: 14px; }
+#che .bao[hidden] { display: none; }
+
+/* Cảnh báo gian lận: phủ kín bài thi, nổi trên mọi hộp thoại khác */
+#canh-bao { width: min(520px, calc(100vw - 28px)); border-radius: 14px; overflow: auto; text-align: center; user-select: none; }
+#canh-bao::backdrop { background: rgb(96 0 10 / .94); }
+#canh-bao .nhan { padding: 15px 20px; background: #b3000f; color: #fff; font-size: 23px; font-weight: 700; line-height: 1.25; text-transform: uppercase; }
+#canh-bao .than { display: grid; gap: 12px; padding: 24px 26px 26px; }
+#canh-bao h1 { color: #97000d; font-size: 24px; line-height: 1.3; text-wrap: balance; }
+#canh-bao .lan { font-size: 18px; font-weight: 600; }
+#canh-bao .lan b { display: inline-block; min-width: 1.8em; margin-left: 4px; padding: 1px 8px; border-radius: 8px; background: #b3000f; color: #fff; font-size: 24px; font-variant-numeric: tabular-nums; }
+#canh-bao-lau:empty { display: none; }
+#canh-bao .mo { font-size: 14px; }
+#canh-bao .nut { margin-top: 6px; min-height: 50px; border-color: #b3000f; background: #b3000f; color: #fff; font-size: 17px; }
+#canh-bao .nut:hover { background: #8d000b; }

@@ -6,7 +6,7 @@ const CACH_NOP = { tu_nop: 'Tự nộp', het_gio: 'Hết giờ', giam_thi: 'Giá
 const q = new URLSearchParams(location.search), CA = q.get('ca') || '', G = d => `/api/gt/${CA}/${d}`;
 let d = null, lech = 0, phong = q.get('phong') || '', dungLai = null, coAnh = Object.create(null);
 
-const LOC = { tat_ca: 'Tất cả', xu_ly: 'Cần xử lý', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình',
+const LOC = { tat_ca: 'Tất cả', xu_ly: 'Cần xử lý', vi_pham: 'Có cảnh báo gian lận', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình',
   cho_de: 'Chờ tải đề', da_tai_de: 'Đã tải đề', chua_vao: 'Chưa vào', dang_lam: 'Đang làm', da_nop: 'Đã nộp', vang: 'Vắng' };
 let trang = 1, tim = '', loc = Object.hasOwn(LOC, q.get('loc')) ? q.get('loc') : 'tat_ca', luot = 0, hen;
 function doiTrang(so) {
@@ -84,14 +84,16 @@ function ve() {
   const g = $('#luoi'), co = new Map([...g.children].map(x => [x.dataset.s, x]));
   for (const [viTri,e] of d.em.entries()) {
     let o = co.get(e.sbd);
-    if (!o) { o = h('button.em', { type: 'button', 'data-s': e.sbd, onclick: () => moEm(e.sbd) }, anhEm(e), h('span.ten'), h('span.nho.mo'), h('span.tt')); g.append(o); }
+    if (!o) { o = h('button.em', { type: 'button', 'data-s': e.sbd, onclick: () => moEm(e.sbd) }, anhEm(e), h('span.ten'), h('span.nho.mo'), h('span.tt'), h('span.gian-lan', { hidden: true })); g.append(o); }
     if (g.children[viTri] !== o) g.insertBefore(o, g.children[viTri] || null);
     co.delete(e.sbd);
     o.dataset.t = e.trang_thai;
     const [ten, phu, tt] = [$('.ten', o), $('.nho', o), $('.tt', o)];
     ten.textContent = e.ho_ten;
-    phu.textContent = `${e.sbd}${d.phong ? '' : ', phòng ' + e.phong}` + (e.roi ? `, rời ${e.roi} lần` : '') + (e.cong_gio ? `, +${e.cong_gio / 60000} phút` : '');
+    phu.textContent = `${e.sbd}${d.phong ? '' : ', phòng ' + e.phong}` + (e.cong_gio ? `, +${e.cong_gio / 60000} phút` : '');
     tt.textContent = (e.trang_thai === 'san_sang' ? (e.da_tai_de ? 'Đã tải đề' : 'Chờ tải đề') : TEN[e.trang_thai]) + (['dang_lam', 'mat_ket_noi', 'roi_man_hinh', 'da_nop'].includes(e.trang_thai) && d.trang_thai !== 'cho' ? `, ${e.so_luu} câu` : '');
+    const gl = $('.gian-lan', o);
+    gl.hidden = !e.vi_pham; gl.textContent = e.vi_pham ? `Cảnh báo gian lận: ${e.vi_pham} lần` : '';
   }
   co.forEach(x => x.remove());
 }
@@ -111,7 +113,7 @@ function moEm(sbd) {
     ten: e.ho_ten, nut: null, huy: 'Đóng', rong: true, noiDung: [
       h('div.ho-so', anhEm(e), h('dl', [
         ['Số báo danh', e.sbd], ['Ngày sinh', e.ngay_sinh], ['Lớp', e.lop], ['Phòng', e.phong], ['Mã đề', e.ma_de], ['Tình trạng', TEN[e.trang_thai]], ['Địa chỉ máy', e.ip],
-        ['Câu đã lưu', String(e.so_luu)], ['Rời màn hình', `${e.roi} lần`], ['Cộng giờ', `${e.cong_gio / 60000} phút`], e.han_nop && ['Hạn nộp', gioGiay(e.han_nop)], e.nop_luc && ['Nộp lúc', `${gioGiay(e.nop_luc)} (${CACH_NOP[e.nop_kieu] || ''})`],
+        ['Câu đã lưu', String(e.so_luu)], ['Cảnh báo gian lận', e.vi_pham ? `${e.vi_pham} lần (${[[e.roi, 'rời màn hình'], [e.thoat_man, 'thoát toàn màn hình'], [e.chuot_phai, 'bấm chuột phải']].filter(x => x[0]).map(x => x[1] + ' ' + x[0]).join(', ')})` : 'Không có'], ['Số lần đăng nhập', String(e.lan_vao)], ['Cộng giờ', `${e.cong_gio / 60000} phút`], e.han_nop && ['Hạn nộp', gioGiay(e.han_nop)], e.nop_luc && ['Nộp lúc', `${gioGiay(e.nop_luc)} (${CACH_NOP[e.nop_kieu] || ''})`],
       ].filter(x => x && x[1]).map(([a, v]) => [h('dt', a), h('dd', v)]))),
       e.cau_muon > 0 && h('div.bao.canh.xep', h('p', `${e.cau_muon} câu đến máy chủ sau khi đã hết hạn. Nhận thì các câu này được tính vào bài; bỏ thì vẫn giữ trong file để tra lại.`), h('div.hang', viec('Nhận vào bài', 'nhan_bai_muon', 'Đã nhận bài muộn', '.chinh'), viec('Bỏ', 'bo_bai_muon', 'Đã bỏ bài muộn'))),
       h('div.hang',

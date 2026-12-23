@@ -84,12 +84,14 @@ type TheCa struct {
 	VaoBangSBD bool   `json:"vao_bang_sbd,omitempty"` // ca mới không cần nhập lớp, ca cũ giữ cách xác nhận ban đầu
 	MoDe       string `json:"mo_de,omitempty"`
 	DapAn      string `json:"dap_an,omitempty"`
-	Cat        *CaCat `json:"cat,omitempty"` // ca đã xong và đã cất: chỉ nằm trên đĩa, có người xem thì mở lại
+	KhongTuKet bool   `json:"khong_tu_ket,omitempty"` // giáo viên tự bấm kết thúc và chấm, máy chủ không làm thay khi hết giờ
+	Cat        *CaCat `json:"cat,omitempty"`          // ca đã xong và đã cất: chỉ nằm trên đĩa, có người xem thì mở lại
 }
 
 type MayChu struct {
 	thuMuc string
 	gio    func() int64
+	batLuc int64 // lúc chương trình khởi động, theo giờ của gio
 
 	mu     sync.RWMutex
 	ch     CauHinh
@@ -136,6 +138,7 @@ func Mo(thuMuc string) (*MayChu, error) {
 	}
 	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}, bamCho: make(chan struct{}, 2)}
 	m.nhip.Store(nhipItNhat)
+	m.batLuc = m.gio()
 	if b, err := os.ReadFile(m.tep("cau-hinh.json")); err == nil {
 		if err := json.Unmarshal(b, &m.ch); err != nil {
 			return nil, fmt.Errorf("file cấu hình hỏng: %w", err)
@@ -598,6 +601,7 @@ func (m *MayChu) vongNen(nc context.Context) {
 	for i := 0; ; i++ {
 		ch := m.CauHinh()
 		m.chinhNhip()
+		m.hetGioCacCa()
 		if ch.Vai == VaiDuPhong && ch.MayChinh != nil {
 			m.chepTuMayChinh(nc)
 		}

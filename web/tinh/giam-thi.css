@@ -45,3 +45,6 @@
   #dong-ho { font-size:22px; }
   .thanh-tim input { font-size:16px; }
 }
+.em .gian-lan { grid-column:1 / -1; margin-top:9px; padding:5px 10px; border-radius:7px; background:#b3000f; color:#fff; font-weight:600; font-size:13px; }
+.em .gian-lan[hidden] { display:none; }
+.dem-tt [data-loc=vi_pham][aria-pressed=false] { color:#a52722; background:#ffefef; border-color:#f4cccd; }

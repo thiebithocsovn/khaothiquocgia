@@ -106,6 +106,6 @@ export function phoDiem(ds, tong) {
 
 // them: cột thêm ở cuối, dạng [tiêu đề, hàm vẽ ô].
 export function bangDiem(ds, coTruong, them) {
-  return h('div.cuon', { style: 'max-height:62vh;overflow:auto' }, h('table.b.dinh', h('thead', h('tr', ['SBD', 'Họ và tên', 'Lớp', coTruong && 'Trường', 'Phòng', 'Mã đề'].filter(Boolean).map(x => h('th', x)), h('th.p', 'Điểm'), h('th.p', 'Rời màn hình'), them && h('th', them[0]))),
-    h('tbody', ds.map(x => h('tr', h('td.so', x.sbd), h('td', x.ho_ten), h('td', x.lop), coTruong && h('td', x.truong), h('td', x.phong), h('td', x.ma_de), h('td.p', h('b', x.diem == null ? 'Chưa có' : x.vang ? 'Vắng' : diem(x.diem)), x.cho_cham > 0 && !x.vang && h('div.mo.nho', `chờ chấm ${x.cho_cham} câu`)), h('td.p', x.roi || ''), them && h('td', them[1](x)))))));
+  return h('div.cuon', { style: 'max-height:62vh;overflow:auto' }, h('table.b.dinh', h('thead', h('tr', ['SBD', 'Họ và tên', 'Lớp', coTruong && 'Trường', 'Phòng', 'Mã đề'].filter(Boolean).map(x => h('th', x)), h('th.p', 'Điểm'), h('th.p', 'Cảnh báo gian lận'), them && h('th', them[0]))),
+    h('tbody', ds.map(x => h('tr', h('td.so', x.sbd), h('td', x.ho_ten), h('td', x.lop), coTruong && h('td', x.truong), h('td', x.phong), h('td', x.ma_de), h('td.p', h('b', x.diem == null ? 'Chưa có' : x.vang ? 'Vắng' : diem(x.diem)), x.cho_cham > 0 && !x.vang && h('div.mo.nho', `chờ chấm ${x.cho_cham} câu`)), h('td.p' + (x.vi_pham ? '.do' : ''), x.vi_pham || ''), them && h('td', them[1](x)))))));
 }
