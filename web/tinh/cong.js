@@ -79,7 +79,7 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
       doiVai && h('a.doi-cong', { href: dia(hocSinh ? 'giao-vien/' : 'hoc-sinh/') },
         hinh(hocSinh ? 'thay' : 'mu'), hocSinh ? 'Đăng nhập giáo viên' : 'Học sinh vào thi'),
       h('nav', { 'aria-label': 'Trợ giúp' },
-        chonMay && bam('Kết nối máy chủ', chonMay),
+        chonMay && bam('Đổi máy chủ', chonMay),
         bam('Hướng dẫn', troGiup),
         h('a', { href: dia('gioi-thieu.html') }, 'Giới thiệu'))));
   }
@@ -120,8 +120,9 @@ export function thongTinThi(sbd = '', ma = '') {
   // k: thông tin máy chủ trả về. Không có k thì chỉ hiện một dòng nhắc.
   const hien = (chu, k) => {
     phieu.className = 'xac-nhan-em' + (k ? ' dung' : '');
-    const kyThi = k && [k.ten, k.mon && 'môn ' + k.mon, k.thoi_luong && Math.round(k.thoi_luong / 60) + ' phút'].filter(Boolean).join(', ');
-    thay(phieu, k && h('dl', [['Họ và tên', k.ho_ten], ['Lớp', k.lop], ['Kỳ thi', kyThi]].filter(x => x[1]).map(([a, v]) => h('div', h('dt', a), h('dd', v)))), h('p', chu));
+    const dong = k && [['Họ và tên', k.ho_ten], ['Số báo danh', oSbd.value.trim().toUpperCase()], ['Lớp', k.lop],
+      ['Kỳ thi', k.ten], ['Môn thi', k.mon], ['Thời gian', k.thoi_luong && Math.round(k.thoi_luong / 60) + ' phút']];
+    thay(phieu, k && h('dl', dong.filter(x => x[1]).map(([a, v]) => h('div', h('dt', a), h('dd', v)))), chu && h('p', chu));
   };
   return { oSbd, oMa, phieu, hien, cacO: [h('label.o', h('span', 'Số báo danh'), oSbd), h('label.o', h('span', 'Mã kỳ thi'), oMa)] };
 }
@@ -131,7 +132,7 @@ export function congThi(mau, trenGitHub, docTen = true, chonMay) {
     h('p', 'Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô vừa nhập hoặc báo giám thị. Nếu được yêu cầu, nhập thêm mã riêng in trên phiếu dự thi.'),
     h('p', 'Sau khi vào phòng, chờ đề tự mở. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại.')];
   if (trenGitHub) {
-    if (chonMay) huongDan.unshift(h('p', 'Nếu chưa kết nối, chọn “Kết nối máy chủ” và nhập địa chỉ do thầy cô cung cấp.'));
+    if (!docTen) huongDan.unshift(h('p', 'Dán đường dẫn kỳ thi hoặc nhập địa chỉ máy chủ do thầy cô cung cấp. Với mạng nội bộ, hãy kết nối trước khi nhập số báo danh.'));
     mau.elements.ma_ca.placeholder = 'Nhập mã kỳ thi gồm 6 chữ số';
     return cong({ hocSinh: true, trenGitHub, docTen, tieuDe: 'Đăng nhập thí sinh', huongDan, chonMay,
       than: [mau, h('p.nhac-sbd', hinh('nhac'), 'Giữ nguyên số 0 ở đầu số báo danh.')] });

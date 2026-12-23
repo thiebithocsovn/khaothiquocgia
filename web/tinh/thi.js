@@ -182,16 +182,48 @@ let maTrenDuong = (new URLSearchParams(location.search).get('ca') || '').replace
 function manVao(baoTruoc) {
   man = 'vao';
   const url = b?.url || GOC;
-  const { oSbd, oMa, phieu: the, hien, cacO } = thongTinThi(b?.em?.sbd || globalThis.KT_SBD || '', b?.ca?.ma || maTrenDuong);
-  delete globalThis.KT_SBD;
+  const daNhap = globalThis.KT_PHIEU;
+  delete globalThis.KT_PHIEU;
+  const { oSbd, oMa, phieu: the, hien, cacO } = daNhap || thongTinThi(b?.em?.sbd || '', b?.ca?.ma || maTrenDuong);
+  oSbd.readOnly = oMa.readOnly = false;
   const oLop = h('input', { name: 'lop', autocomplete: 'off', autocapitalize: 'characters', maxlength: 20, value: b?.em?.lop || '' });
   const theLop = h('label.o', { hidden: true }, 'Lớp', oLop, h('small', 'Kỳ thi này cần xác nhận thêm lớp.'));
-  const oRieng = h('input', { name: 'ma_rieng', type: 'password', autocomplete: 'off', inputmode: 'numeric', maxlength: 6 });
+  const oRieng = h('input', { name: 'ma_rieng', type: 'password', autocomplete: 'off', inputmode: 'numeric', maxlength: 6, pattern: '[0-9]{6}', title: 'Mã riêng gồm 6 chữ số' });
   const theRieng = h('label.o', { hidden: true }, 'Mã riêng', oRieng, h('small', '6 chữ số in trên phiếu dự thi của em'));
   const bao = h('div', { role: 'alert', hidden: true });
-  const nut = h('button.nut.chinh.lon', { disabled: true }, 'Vào thi');
+  const nut = h('button.nut.chinh.lon', { type: 'submit', disabled: true }, 'Vào thi');
+  const xem = h('button.nut.chinh.lon', { type: 'submit' }, 'Đăng nhập');
   const cacNhap = [oSbd, oMa, oLop, oRieng];
   let phieu = null, luot = 0, henTra, dangVao = false;
+  const sua = h('button.nut-chu.sua-phieu', { type: 'button', hidden: true, onclick: () => {
+    if (dangVao) return;
+    ++luot;
+    clearTimeout(henTra);
+    phieu = null; nut.disabled = true; bao.hidden = true;
+    oRieng.value = oLop.value = '';
+    theLop.hidden = theRieng.hidden = true;
+    oLop.required = oRieng.required = false;
+    hien(''); hienPhieu('nhap');
+    oSbd.select();
+  } }, 'Sửa thông tin');
+  // Cổng GitHub hiển thị phiếu xác nhận thay cho các ô nhập, không yêu cầu đăng nhập lại.
+  function hienPhieu(buoc) {
+    if (!MAY_CHU) return;
+    const dung = buoc === 'dung', nhap = buoc === 'nhap';
+    const them = nhap && (!theRieng.hidden || !theLop.hidden);
+    mau.dataset.buoc = buoc;
+    for (const o of cacO) o.hidden = !nhap || them;
+    const tieuDe = dung ? 'Thông tin thí sinh' : them ? 'Xác nhận thí sinh' : nhap ? 'Đăng nhập thí sinh' : 'Đang kiểm tra thông tin';
+    $('.tieu-de-cong h1', goc).textContent = tieuDe;
+    $('.than-cong', goc).setAttribute('aria-label', tieuDe);
+    nut.hidden = !dung;
+    nut.type = dung ? 'submit' : 'button';
+    sua.hidden = !dung && !them;
+    xem.hidden = !nhap;
+    xem.disabled = !nhap;
+    xem.textContent = them ? 'Xác nhận' : 'Đăng nhập';
+    the.hidden = nhap && !the.textContent;
+  }
   const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value, giao_dien: 370,
     ...(!theRieng.hidden && { ma_rieng: oRieng.value.trim() }), ...(!theLop.hidden && { lop: oLop.value.trim() }) });
   const loi = (chu, nutThem) => { thay(bao, h('p.bao.loi', chu, nutThem && [' ', nutThem])); bao.hidden = false; };
@@ -200,30 +232,42 @@ function manVao(baoTruoc) {
   async function tra(so) {
     if (!con(so)) return;
     const y = duLieu();
+    xem.disabled = true;
+    xem.textContent = 'Đang kiểm tra…';
     hien('Đang kiểm tra…');
     try {
       const k = await goi(url, '/api/ts/tra-cuu', y);
       if (!con(so)) return;
+      if ((!k.ho_ten || !k.ca) && !k.can_ma_rieng && !k.can_lop) {
+        throw new Loi(409, { loi: 'Máy chủ chưa trả về thông tin thí sinh. Em báo giám thị kiểm tra lại.' });
+      }
+      globalThis.KT_NHO_MAY?.();
       bao.hidden = true;
       theRieng.hidden = !k.can_ma_rieng; oRieng.required = !!k.can_ma_rieng;
       theLop.hidden = !k.can_lop; oLop.required = !!k.can_lop;
-      if (!k.ho_ten || !k.ca) return hien(k.can_ma_rieng ? 'Nhập thêm mã riêng để xem họ tên.' : 'Nhập thêm lớp để xem họ tên.');
+      if (!k.ho_ten || !k.ca) {
+        hien(MAY_CHU ? '' : k.can_ma_rieng ? 'Nhập thêm mã riêng để xem họ tên.' : 'Nhập thêm lớp để xem họ tên.');
+        hienPhieu('nhap');
+        if (MAY_CHU) (k.can_ma_rieng ? oRieng : oLop).focus();
+        return;
+      }
       phieu = { ...y, ca: k.ca, ho_ten: k.ho_ten };
-      hien('Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô ở trên.', k);
+      hien(MAY_CHU ? '' : 'Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô ở trên.', k);
       nut.disabled = false;
+      hienPhieu('dung');
     } catch (e) {
       if (!con(so)) return;
-      hien('Chưa xác nhận được họ tên và lớp.');
+      hien(MAY_CHU ? '' : 'Chưa xác nhận được họ tên và lớp.');
+      hienPhieu('nhap');
       if (e.ma) return loi(e.message);
       // Mất mạng hoặc máy chủ chưa bật: báo cho em biết và tự thử lại.
       const cu = MAY_CHU && await goi(url, '/api/ts/ca').then(() => true, () => false); // máy chủ còn sống mà không có đường tra cứu
       if (!con(so)) return;
-      loi(cu ? 'Máy chủ của trường đang dùng bản cũ. Em báo thầy cô tải bản KhaoThi mới.' : MAY_CHU ? 'Chưa liên lạc được máy chủ của trường. Có thể thầy cô chưa bật máy, hoặc mạng đang chậm. Trang sẽ tự thử lại.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.',
-        globalThis.KT_DOI_MAY && h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: globalThis.KT_DOI_MAY }, 'Đổi máy chủ'));
+      loi(cu ? 'Máy chủ của trường đang dùng bản cũ. Em báo thầy cô tải bản KhaoThi mới.' : MAY_CHU ? 'Chưa kết nối được với trường. Trang sẽ tự thử lại. Em có thể chọn “Đổi máy chủ” bên dưới.' : 'Chưa liên lạc được máy chủ. Kiểm tra dây mạng; trang sẽ tự thử lại.');
       henTra = setTimeout(() => tra(so), ngau(3000, 5400));
     }
   }
-  function datLich(doiEm, sau = 460) {
+  function datLich(doiEm, sau = MAY_CHU ? 700 : 460) {
     if (dangVao) return;
     const so = ++luot;
     clearTimeout(henTra); phieu = null; nut.disabled = true; bao.hidden = true;
@@ -231,15 +275,17 @@ function manVao(baoTruoc) {
       oRieng.value = oLop.value = '';
       theRieng.hidden = theLop.hidden = true; oRieng.required = oLop.required = false;
     }
-    if (!oSbd.value.trim() || oMa.value.length !== 6) return hien('Nhập đủ số báo danh và mã kỳ thi, họ tên và lớp của em sẽ tự hiện ở đây.');
-    if (!theRieng.hidden && oRieng.value.trim().length !== 6) return hien('Nhập đủ 6 chữ số của mã riêng.');
-    if (!theLop.hidden && !oLop.value.trim()) return hien('Nhập thêm lớp để xem họ tên.');
-    hien('Đang kiểm tra…');
+    if (MAY_CHU) { hien(''); hienPhieu('nhap'); }
+    if (!oSbd.value.trim() || oMa.value.length !== 6) return hien(MAY_CHU ? '' : 'Nhập đủ số báo danh và mã kỳ thi, họ tên và lớp của em sẽ tự hiện ở đây.');
+    if (!theRieng.hidden && !/^[0-9]{6}$/.test(oRieng.value)) return hien(MAY_CHU ? '' : 'Nhập đủ 6 chữ số của mã riêng.');
+    if (!theLop.hidden && !oLop.value.trim()) return hien(MAY_CHU ? '' : 'Nhập thêm lớp để xem họ tên.');
+    if (!MAY_CHU || daNhap && so === 1) { hien('Đang kiểm tra…'); hienPhieu('tra'); }
     henTra = setTimeout(() => tra(so), sau);
   }
   for (const o of cacNhap) o.addEventListener('input', () => datLich(o === oSbd || o === oMa));
   const viec = async ev => {
     ev.preventDefault();
+    if (MAY_CHU && !phieu && !xem.disabled) return datLich(false, 0);
     if (dangVao || nut.disabled || !phieu) return;
     if (Object.entries(duLieu()).some(([k, v]) => phieu[k] !== v)) return datLich(true, 0);
     const y = { ...phieu, may };
@@ -250,14 +296,14 @@ function manVao(baoTruoc) {
       if (e.k.ly_do === 'cho_doi_may') return choDoiMay(url, y);
       dangVao = false; for (const o of cacNhap) o.disabled = false;
       nut.textContent = 'Vào thi'; nut.disabled = !!e.ma; // chỉ rớt mạng thì bấm lại được ngay
-      if (e.ma) { phieu = null; hien('Em kiểm tra lại thông tin trước khi vào thi.'); }
+      if (e.ma) { phieu = null; hien('Em kiểm tra lại thông tin trước khi vào thi.'); hienPhieu('nhap'); }
       loi(e.message, e.ma && e.ma !== 429 && h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: () => datLich(false, 0) }, 'Kiểm tra lại'));
     }
   };
-  const mau = h('form.xep', { onsubmit: viec }, baoTruoc && h('p.bao', baoTruoc), cacO, theLop, theRieng, the, bao, nut);
+  const mau = h('form.xep', { onsubmit: viec }, baoTruoc && h('p.bao', baoTruoc), cacO, theLop, theRieng, the, bao, nut, MAY_CHU && [xem, sua]);
   document.body.classList.remove('lam'); boChe();
-  thay(goc, congThi(mau, !!MAY_CHU));
-  (!oSbd.value ? oSbd : oMa).focus({ preventScroll: true });
+  thay(goc, congThi(mau, !!MAY_CHU, true, globalThis.KT_DOI_MAY));
+  if (!daNhap) (!oSbd.value ? oSbd : oMa).focus({ preventScroll: true });
   datLich(false, 0);
 }
 

@@ -140,3 +140,28 @@ body:has(.cong-do) dialog::backdrop { background: #26000488; }
 .cong-do:has(.xac-nhan-em) .tin-truong { padding: 8px 12px; }
 .cong-do .xac-nhan-em { padding: 10px 14px; }
 .cong-do .xac-nhan-em dl { gap: 3px; margin-bottom: 5px; }
+/* Một phiếu đăng nhập, sau khi tra cứu chỉ hiện thông tin cần đối chiếu. */
+.cong-do form:is([data-buoc="tra"], [data-buoc="dung"]) > label,
+.cong-do .than-cong:has(form:is([data-buoc="tra"], [data-buoc="dung"], .noi-bo), .sua-phieu:not([hidden])) .nhac-sbd { display: none; }
+.cong-do form .xac-nhan-em.dung {
+  padding: .35em 0; color: var(--chi); background: transparent; border: 0;
+}
+.cong-do .xac-nhan-em.dung dl { margin: 0; gap: 0; }
+.cong-do .xac-nhan-em.dung dl > div {
+  grid-template-columns: minmax(6.8em, 30%) minmax(0, 1fr);
+  padding-block: .62em; font-size: 15px; align-items: baseline;
+}
+.cong-do .xac-nhan-em.dung dl > div + div { border-top: 1px solid #eadfdd; }
+.cong-do .xac-nhan-em.dung dt { color: #605756; font-size: .95em; }
+.cong-do .xac-nhan-em.dung dd { color: #302627; font-size: 1.08em; overflow-wrap: anywhere; }
+.cong-do .xac-nhan-em.dung dl > div:first-child dd { color: #a6000e; font-size: 1.38em; }
+.cong-do .than-cong button.sua-phieu:not(.nut) { min-height: 40px; text-decoration: underline; text-underline-offset: 3px; }
+.cong-do input:disabled { background-color: #f7f6f6; }
+.cong-do form:has([name=mc]) { gap: .85em; }
+.cong-do .than-cong:has([name=mc]) { font-size: min(1em, 16px); }
+.cong-do .than-cong label.o > input[name=mc] { font-size: max(16px, .9em); }
+@media (max-width: 480px) {
+  .cong-do .xac-nhan-em.dung dl > div { font-size: 14px; grid-template-columns: 6.6em minmax(0, 1fr); }
+  .cong-do .xac-nhan-em.dung dl > div:first-child dd { font-size: 1.25em; }
+  .cong-do .than-cong input[name=mc]::placeholder { font-size: min(14px, 3.55vw); }
+}
