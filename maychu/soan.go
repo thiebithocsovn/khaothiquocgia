@@ -217,7 +217,7 @@ func (m *MayChu) duongSoan(co func(string, hamTT)) {
 		for i := range ds {
 			ds[i] = GonCau(ds[i])
 		}
-		return map[string]any{"so": len(ds), "ghi_chu": ghiChu}, t.ThemCauHoi(r.PathValue("id"), ds, r.URL.Query().Get("noi") == "1")
+		return map[string]any{"so": len(ds), "ghi_chu": append([]string{}, ghiChu...)}, t.ThemCauHoi(r.PathValue("id"), ds, r.URL.Query().Get("noi") == "1")
 	})
 }
 

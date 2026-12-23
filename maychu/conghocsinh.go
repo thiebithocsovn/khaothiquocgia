@@ -16,6 +16,16 @@ type yeuCauVao struct {
 	May     string `json:"may"`
 	Ca      string `json:"ca"`
 	HoTen   string `json:"ho_ten"`
+
+	GiaoDien int `json:"giao_dien"` // trang học sinh từ bản 3.6 tự khai số bản
+}
+
+// duGiaoDien chặn trang học sinh cũ (thường là trang GitHub chưa cập nhật) khi đề có câu mà trang đó không hiện được.
+func (y yeuCauVao) duGiaoDien(c *truong.Ca) error {
+	if can := c.ThongTin().GiaoDien; y.GiaoDien < can {
+		return loiHTTP{ma: 409, loi: "Trang này là bản cũ, không hiện đủ câu hỏi của kỳ thi. Em báo thầy cô để lấy link trong mạng của trường.", them: map[string]any{"ly_do": "giao_dien_cu"}}
+	}
+	return nil
 }
 
 func (y yeuCauVao) thongTin(t TheCa, ip string) truong.VaoThi {
@@ -72,7 +82,7 @@ func (m *MayChu) caCuaPhieu(r *http.Request, y *yeuCauVao) (string, *truong.Ca, 
 	if !c.CoSoBaoDanh(y.SBD) {
 		return "", nil, TheCa{}, loiHTTP{ma: 404, loi: "Số báo danh này không có trong kỳ thi. Em kiểm tra đủ các số 0 ở đầu hoặc báo giám thị.", them: map[string]any{"ly_do": "chua_co"}}
 	}
-	return id, c, t, nil
+	return id, c, t, y.duGiaoDien(c)
 }
 
 func (m *MayChu) traCuuThiSinh(w http.ResponseWriter, r *http.Request) (any, error) {

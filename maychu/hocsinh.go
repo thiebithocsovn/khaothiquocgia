@@ -106,7 +106,9 @@ func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error)
 			}
 		}
 	} else {
-		ky, c, the, err = m.caCuaEm(r, y.MaCa) // máy đang dùng giao diện cũ
+		if ky, c, the, err = m.caCuaEm(r, y.MaCa); err == nil { // máy đang dùng giao diện cũ
+			err = y.duGiaoDien(c)
+		}
 	}
 	if err != nil {
 		return nil, err

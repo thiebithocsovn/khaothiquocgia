@@ -14,7 +14,7 @@ export async function veChamTay(noi, { id, doi }) {
   function veDau() {
     const n = tongCho();
     tinh.textContent = n ? `Còn ${n} bài chờ chấm` : 'Đã chấm hết các bài đã nộp';
-    thay(dau, ds.map((x, i) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === chon), onclick: () => { chon = i; veDau(); ve(); } }, `Câu gốc ${x.goc}`, h('small', conCho(x) ? `còn ${conCho(x)}/${x.bai.length}` : 'xong'))));
+    thay(dau, ds.map((x, i) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === chon), onclick: () => { chon = i; veDau(); ve(); } }, `Câu ${x.goc}`, h('small', conCho(x) ? `còn ${conCho(x)}/${x.bai.length}` : 'xong'))));
   }
 
   function theBai(x, b) {
@@ -52,7 +52,7 @@ export async function veChamTay(noi, { id, doi }) {
       bai.length ? h('div.ds-bai-tay', bai.map(b => theBai(x, b))) : h('p.bao', x.bai.length ? 'Câu này đã chấm hết.' : 'Chưa có bài nào làm câu này.'));
   }
   const hop = (chu, viec) => h('label.danh', h('input', { type: 'checkbox', onchange: ev => { viec(ev.target.checked); ve(); } }), h('span', chu));
-  thay(noi, h('section.to.xep', h('div.tieu', h('h2', 'Chấm tự luận, thực hành'), tinh), dau, h('div.hang', hop('Chỉ hiện bài chưa chấm', v => { chiCho = v; }), hop('Ẩn họ tên khi chấm', v => { anTen = v; })), than));
+  thay(noi, h('section.to.xep', h('div.tieu', h('h2', 'Chấm tự luận, thực hành'), tinh), h('p.mo.nho', 'Số câu theo bước Soạn đề. Mỗi câu gom bài của mọi mã đề, chấm lần lượt từng em.'), dau, h('div.hang', hop('Chỉ hiện bài chưa chấm', v => { chiCho = v; }), hop('Ẩn họ tên khi chấm', v => { anTen = v; })), than));
   veDau(); ve();
   return tongCho();
 }

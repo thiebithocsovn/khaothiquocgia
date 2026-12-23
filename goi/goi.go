@@ -40,6 +40,7 @@ type ThongTin struct {
 	GioDuKien time.Time `json:"gio_du_kien"`
 	ThoiLuong int64     `json:"thoi_luong"` // giây
 	CaiDat    CaiDat    `json:"cai_dat,omitzero"`
+	GiaoDien  int       `json:"giao_dien,omitempty"` // trang học sinh phải từ bản này mới hiện đủ các loại câu trong đề
 }
 
 type Ma struct{ Nap, MoDe, DapAn string }

@@ -149,13 +149,13 @@ const CT = { tu_nop: 'tự nộp', het_gio: 'hết giờ' };
 
 export async function veKetQuaCa(noi, { id, k, c, lap }) {
   if (!c || c.trang_thai === 'cho') return thay(noi, h('section.to', h('p.bao', !c ? 'Chưa mở ca thi.' : 'Có phiếu nộp bài khi học sinh nộp, và có điểm sau khi ca thi kết thúc và được chấm.')));
-  const tay = h('div'), than = h('div'), docDS = async () => (await api(`/api/ca/${id}/ket-qua`)).bai.map(x => ({ ...x, vang: x.trang_thai === 'vang' }));
+  const tay = h('div.cach'), than = h('div'), docDS = async () => (await api(`/api/ca/${id}/ket-qua`)).bai.map(x => ({ ...x, vang: x.trang_thai === 'vang' }));
   let ds = await docDS(), lopChon = '', hen;
   // Chấm tay xong một bài thì bảng điểm bên dưới tính lại.
   const doi = () => { clearTimeout(hen); hen = setTimeout(async () => { if (!noi.isConnected) return; ds = await docDS().catch(() => ds); ve(lopChon); }, 600); };
   const chamTay = c.quyen.chu ? veChamTay(tay, { id, doi }).catch(() => -1) : -1; // gói đề từ nơi khác: chưa mở được đáp án thì chưa chấm tay
   if (c.trang_thai !== 'da_cham') {
-    const ve1 = () => thay(than, h('p.bao', c.trang_thai === 'ket_thuc' ? 'Ca thi đã kết thúc. Bấm “Chấm bài” ở bước Tổ chức thi để có bảng điểm.' : 'Có bảng điểm sau khi ca thi kết thúc và được chấm.'), bangPhieu(id, ds));
+    const ve1 = () => thay(than, h('p.bao', c.trang_thai === 'ket_thuc' ? 'Ca thi đã kết thúc. Bấm “Chấm bài” ở bước Tổ chức thi để có bảng điểm.' : 'Có bảng điểm sau khi ca thi kết thúc và được chấm.'), h('div.cach', bangPhieu(id, ds)));
     ve1(); thay(noi, than, tay);
     if (c.trang_thai === 'dang_thi') lap(async () => { ds = await docDS(); ve1(); }, 5000);
     await chamTay; return;
@@ -168,7 +168,7 @@ export async function veKetQuaCa(noi, { id, k, c, lap }) {
     hop({ ten: 'Nhật ký ca thi (500 dòng mới nhất)', nut: null, huy: 'Đóng', rong: true, noiDung: [h('div.cuon', h('table.b', h('thead', h('tr', ['Lúc', 'SBD', 'Việc', 'Chi tiết', 'Người làm'].map(x => h('th', x)))), h('tbody', d.map(x => h('tr', h('td.so', gioGiay(x.luc)), h('td.so', x.sbd), h('td', VIEC[x.loai] || x.loai), h('td', CT[x.chi_tiet] || x.chi_tiet), h('td', x.nguoi))))))] });
   };
   thay(noi, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: k ? `/api/tt/ky/${id}/file-bang-diem.xlsx` : `/api/ca/${id}/bang-diem.xlsx` }, 'Tải bảng điểm Excel'), !k && h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'), h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, 'In mọi phiếu nộp bài'), h('button.nut', { onclick: nhatKy }, 'Nhật ký'),
-    lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp')))))), h('div.cach', tay), h('div', { style: 'margin-top:16px' }, than));
+    lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp')))))), tay, h('div', { style: 'margin-top:16px' }, than));
   ve('');
   await chamTay;
 }

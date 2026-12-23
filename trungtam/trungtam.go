@@ -615,6 +615,14 @@ func (t *TrungTam) XemDe(id, maDe string) (*DeThi, *DapAnDe, error) {
 	return nil, nil, errors.New("không có mã đề này")
 }
 
+// canGiaoDien: trang học sinh trước bản 3.6 bỏ qua ba loại câu mới mà không báo gì, nên phải chặn từ lúc vào phòng.
+func (k *KyThi) canGiaoDien() int {
+	if k.SoLoai[GhepNoi]+k.SoLoai[TuLuan]+k.SoLoai[ThucHanh] > 0 {
+		return 360
+	}
+	return 0
+}
+
 func (t *TrungTam) Goi(id, truong string) ([]byte, error) {
 	k, err := t.Ky(id)
 	if err != nil {
@@ -643,7 +651,7 @@ func (t *TrungTam) Goi(id, truong string) ([]byte, error) {
 	for i := range ts {
 		ts[i].Truong = ""
 	}
-	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong, CaiDat: k.CaiDat},
+	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong, CaiDat: k.CaiDat, GiaoDien: k.canGiaoDien()},
 		de, da, ts, goi.Ma{Nap: ma.Nap[truong], MoDe: ma.MoDe, DapAn: ma.DapAn}, kt, cong)
 }
 

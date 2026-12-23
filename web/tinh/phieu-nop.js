@@ -24,7 +24,7 @@ const DOC = {
 
 function bangKhac(ten, ds, co, coDung) {
   const coND = ds.some(c => c.nd), tay = ['TL', 'TH'].includes(ds[0].loai), doc = DOC[ds[0].loai] || (s => s);
-  return [h('h3', ten), h('table.b-khac', h('thead', h('tr', h('th.so', 'Câu'), coND && h('th', 'Nội dung'), h('th', tay ? (ds[0].loai === 'TH' ? 'Tệp đã nộp' : 'Bài làm') : 'Em trả lời'), coDung && !tay && h('th', 'Đáp án'), co && h('th.d', 'Điểm'))),
+  return [h('h3', ten), h('table.b-khac', h('thead', h('tr', h('th.so', 'Câu'), coND && h(tay ? 'th.nd-tay' : 'th', 'Nội dung'), h('th', tay ? (ds[0].loai === 'TH' ? 'Tệp đã nộp' : 'Bài làm') : 'Em trả lời'), coDung && !tay && h('th', 'Đáp án'), co && h('th.d', 'Điểm'))),
     h('tbody', ds.map(c => h('tr', h('td.so', c.so), coND && h('td', { html: c.nd || '' }), h('td.bai', doc(c.tra_loi, c.so_y) || h('i', 'Bỏ trống'), c.nhan_xet && h('div.nx', 'Nhận xét: ' + c.nhan_xet)), coDung && !tay && h('td', doc(c.dung, c.so_y)), co && h('td.d', diemO(c, co))))))];
 }
 

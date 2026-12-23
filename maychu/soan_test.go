@@ -92,8 +92,11 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	}
 	x.ok("PATCH", T, map[string]any{"cai_dat": map[string]any{"phieu": map[string]any{"giam_thi": "Lý Văn B", "truong": "TH & THCS Thử"}}}, "")
 
+	if st, k, _ := x.goi("POST", "/api/ts/dang-nhap", map[string]string{"sbd": "000001", "ma_ca": maCa, "may": "cu", "lop": "9A"}, ""); st != 409 || k["ly_do"] != "giao_dien_cu" {
+		t.Error("trang học sinh cũ vào được ca có câu nó không hiện", st, k)
+	}
 	vao := func(sbd string) string {
-		k, raw := x.ok("POST", "/api/ts/dang-nhap", map[string]string{"sbd": sbd, "ma_ca": maCa, "may": "m" + sbd, "lop": "9A"}, "")
+		k, raw := x.ok("POST", "/api/ts/dang-nhap", map[string]any{"sbd": sbd, "ma_ca": maCa, "may": "m" + sbd, "lop": "9A", "giao_dien": 360}, "")
 		if bytes.Contains(raw, []byte("huong_dan")) || k["ca"].(map[string]any)["loai_hinh"] != "tai_truong" {
 			t.Errorf("%s", raw)
 		}

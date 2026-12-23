@@ -89,7 +89,10 @@ button.ss:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cong-cu button:hover { background: var(--ban); }
 .cong-cu .chu { font-size: 13px; font-weight: 600; color: var(--chi-nhat); }
 .cong-cu :is(sup, sub) { font-size: 10px; line-height: 0; }
-.dong-soan .cong-cu { display: none; } .dong-soan .khoi-soan:focus-within .cong-cu { display: flex; }
+/* Thanh định dạng của từng dòng nổi lên trên: nếu nó đẩy các dòng xuống thì cú bấm tiếp theo sẽ trượt khỏi nút. */
+.dong-soan .khoi-soan { position: relative; }
+.dong-soan .cong-cu { display: none; position: absolute; right: 8px; bottom: calc(100% - 3px); z-index: 2; border: 1px solid var(--but); border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgb(20 50 45 / .16); }
+.dong-soan .khoi-soan:focus-within .cong-cu { display: flex; }
 .o-soan { min-height: 44px; padding: 9px 12px; font: 400 17px/1.55 var(--chu-de); outline: none; overflow-wrap: anywhere; }
 .o-soan.to-hon { min-height: 96px; }
 .khung-hinh { display: flex; align-items: end; gap: 12px; padding: 8px 12px; }

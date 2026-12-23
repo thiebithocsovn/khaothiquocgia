@@ -192,7 +192,7 @@ function manVao(baoTruoc) {
   const nut = h('button.nut.chinh.lon', { disabled: true }, 'Vào thi');
   const cacNhap = [oSbd, oMa, oLop, oRieng];
   let phieu = null, luot = 0, henTra, dangVao = false;
-  const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value,
+  const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value, giao_dien: 360,
     ...(!theRieng.hidden && { ma_rieng: oRieng.value.trim() }), ...(!theLop.hidden && { lop: oLop.value.trim() }) });
   const loi = (chu, nutThem) => { thay(bao, h('p.bao.loi', chu, nutThem && [' ', nutThem])); bao.hidden = false; };
   const con = so => so === luot && man === 'vao' && mau.isConnected;

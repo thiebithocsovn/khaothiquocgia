@@ -22,6 +22,7 @@ body { background: var(--ban); }
 .b-khac { width: 100%; }
 .b-khac .so { width: 11mm; text-align: center; }
 .b-khac .d { width: 21mm; text-align: center; white-space: nowrap; }
+.b-khac .nd-tay { width: 34%; }
 .b-khac .bai { white-space: pre-wrap; overflow-wrap: anywhere; }
 .nx { margin-top: 1mm; font-style: italic; }
 .ket-qua { display: flex; margin-top: 5mm; border: 1.5px solid #000; break-inside: avoid; }
@@ -42,10 +43,10 @@ body { background: var(--ban); }
 .vua-in li { padding: 4px 0; border-top: 1px solid var(--ke); }
 @media (max-width: 800px) { .to-in { justify-content: start; overflow-x: auto; } }
 @media print {
-  @page { size: A4 portrait; margin: 0; }
+  @page { size: A4 portrait; margin: 12mm 14mm 12mm 18mm; }
   .dau, .tram, #mach { display: none !important; }
   body { background: #fff; }
   .to-in { display: block; padding: 0; }
-  .to-a4 { box-shadow: none; min-height: 0; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .to-a4 { width: auto; padding: 0; box-shadow: none; min-height: 0; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .to-a4:last-child { break-after: auto; }
 }
