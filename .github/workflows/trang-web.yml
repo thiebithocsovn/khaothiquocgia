@@ -1,4 +1,4 @@
-# Dựng trang web và phần mềm chạy trong trình duyệt, rồi đưa lên GitHub Pages mỗi khi nhánh main thay đổi.
+# Dựng trang web rồi đưa lên GitHub Pages mỗi khi nhánh main thay đổi.
 name: Trang web
 on:
   push:

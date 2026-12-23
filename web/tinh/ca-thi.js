@@ -1,5 +1,5 @@
 // Hai bước cuối của một ca thi: tổ chức thi (mở ca, bắt đầu, theo dõi, kết thúc, chấm) và kết quả.
-import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, diem, chep, WEB } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, diem, chep } from './chung.js';
 import { phoDiem, bangDiem } from './de-thi.js';
 import { moCaThi } from './soan.js';
 import { veChamTay, dungTramIn, bangPhieu, linkPhieu } from './cham.js';
@@ -54,16 +54,15 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
 
   function veCong() {
     if (['ket_thuc', 'da_cham'].includes(d.trang_thai)) return null;
-    const lan = !WEB && d.dia_chi[0] && d.dia_chi[0] + '/hoc-sinh?ca=' + d.ma;
+    const lan = d.dia_chi[0] && d.dia_chi[0] + '/hoc-sinh?ca=' + d.ma;
     return h('section.to.xep.the-ca', h('h2', 'Mã kỳ thi'), h('div.ma-to', { 'aria-label': d.ma.split('').join(' ') }, d.ma.split('').map(x => h('span', { 'aria-hidden': 'true' }, x))),
       h('p', 'Học sinh nhập số báo danh và mã này, kiểm tra họ tên rồi bấm “Vào thi”.'),
       d.can_ma_rieng ? h('p', 'Ca này cần thêm mã riêng trên phiếu dự thi thì họ tên mới hiện.') : !d.vao_bang_sbd && h('p', 'Ca cũ cần xác nhận thêm lớp.'),
-      WEB ? h('div', h('a.nut.gon.chinh', { href: WEB.webHocSinh(d.ma), target: 'web-hoc-sinh' }, 'Mở Cổng học sinh dùng thử'))
-        : !d.dia_chi.length && !d.dia_chi_ngoai && h('p.bao.loi', 'Máy tổ chức thi chưa nối mạng. Hãy kiểm tra kết nối của phòng máy.'),
+      !d.dia_chi.length && !d.dia_chi_ngoai && h('p.bao.loi', 'Máy tổ chức thi chưa nối mạng. Hãy kiểm tra kết nối của phòng máy.'),
       lan && h('div.lan', h('b.nho', 'Đường dẫn trong mạng trường'), h('p.link-thi', lan),
         h('button.nut.gon.chinh', { onclick: () => chep(lan) }, 'Chép link nội bộ')),
-      !WEB && !lan && d.link && h('p.nho', 'Liên kết đã điền sẵn mã kỳ thi.'),
-      h('div.hang', !WEB && d.link && (!lan || d.dia_chi_ngoai) && h('button.nut.gon', { onclick: () => chep(d.link) }, 'Chép link qua GitHub'), h('button.nut.gon', { onclick: chieu }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
+      !lan && d.link && h('p.nho', 'Liên kết đã điền sẵn mã kỳ thi.'),
+      h('div.hang', d.link && (!lan || d.dia_chi_ngoai) && h('button.nut.gon', { onclick: () => chep(d.link) }, 'Chép link qua GitHub'), h('button.nut.gon', { onclick: chieu }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
   }
 
   function veGiao() { // đề chung: quản trị trường giao ca cho một giáo viên trông coi
@@ -74,7 +73,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
   function chieu() {
     const diaChi = (d.dia_chi[0] || d.dia_chi_ngoai || '').replace(/^https?:\/\//, '');
     const dem = h('p.dem-chieu'), e = h('div.chieu', { role: 'dialog', 'aria-label': 'Hướng dẫn vào thi' },
-      h('div', h('p.ten-chieu', d.thong_tin.ten), h('p', 'Mở Cổng học sinh', !WEB && diaChi && [' hoặc vào địa chỉ ', h('b', diaChi)]),
+      h('div', h('p.ten-chieu', d.thong_tin.ten), h('p', 'Mở Cổng học sinh', diaChi && [' hoặc vào địa chỉ ', h('b', diaChi)]),
         h('p', 'Nhập số báo danh và mã kỳ thi'), h('div.ma-chieu', d.ma.split('').map(x => h('span', x))), h('p', 'Đúng họ tên và lớp thì bấm “Vào thi”'),
         d.can_ma_rieng && h('p', 'Ca này cần mã riêng trên phiếu.'), dem), h('button.nut', { onclick: () => dong() }, 'Đóng'));
     const t = setInterval(() => {

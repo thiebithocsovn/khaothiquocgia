@@ -11,7 +11,7 @@ const GOC = MAY_CHU || location.origin; // máy chủ thi; trang này có thể 
 const cho = ms => new Promise(r => setTimeout(r, ms));
 const ngau = (a, b) => a + Math.random() * (b - a);
 
-const KHO = 'ktqg.' + (globalThis.KT?.kho || '');
+const KHO = 'ktqg.';
 const nho = {
   doc(k) { try { return JSON.parse(localStorage.getItem(KHO + k)); } catch { return null; } },
   ghi(k, v) { try { v == null ? localStorage.removeItem(KHO + k) : localStorage.setItem(KHO + k, JSON.stringify(v)); return true; } catch { return false; } },

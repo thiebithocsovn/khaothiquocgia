@@ -1,6 +1,6 @@
 // Trang soạn ca thi: năm khung trên một trang, tự lưu từng trường, và tự cập nhật khi cửa sổ khác
 // (ở localhost hay mở từ GitHub) sửa cùng ca thi. Mọi cửa sổ đọc ghi chung một máy chủ.
-import { $, h, thay, api, mach, lam, hop, hai, gioPhut, diem, chep, chonFile, congThuc, WEB } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, hai, gioPhut, diem, chep, chonFile, congThuc } from './chung.js';
 import { hinh } from './cong.js';
 import { LOAI, moSoanCau } from './soan-cau.js';
 import { moDanCau } from './dan-cau.js';
@@ -129,7 +129,6 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
   const noiGH = h('div.noi-gh');
   function veNoi() {
     const g = d.git_hub;
-    if (WEB) return thay(noiGH, h('span', 'Bản dùng thử: dữ liệu chỉ nằm trong trình duyệt này.'));
     thay(noiGH, h('i.cham' + (g.dia_chi ? '.xanh' : ''), { 'aria-hidden': 'true' }),
       g.dia_chi ? h('span', 'Localhost và GitHub đang dùng chung dữ liệu', g.tam && ' (địa chỉ tạm, đổi mỗi lần bật)') : h('span', 'Trang GitHub chưa vào được từ máy khác vì máy này chưa có địa chỉ Internet.'),
       g.dia_chi ? h('button.nut.gon', { type: 'button', onclick: () => chep(g.link) }, 'Chép link GitHub của ca này') : quanTri ? h('a', { href: '#/may-chu' }, 'Khai địa chỉ') : h('span.mo', 'Nhờ quản trị khai ở mục Máy chủ.'));

@@ -1,6 +1,6 @@
 // Xem tệp học sinh nộp ngay trong trang chấm. Word và PowerPoint vẽ trong khung cách ly; Excel do máy chủ đọc ra chữ và số;
 // PDF, hình và tệp chữ dùng sẵn của trình duyệt. Không gửi bài ra ngoài.
-import { h, thay, api, den, coTep } from './chung.js';
+import { h, thay, api, coTep } from './chung.js';
 
 const HINH = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
 const CHU = new Set(['txt', 'csv', 'md', 'py', 'html', 'htm', 'css', 'json', 'xml', 'c', 'cpp', 'h', 'java', 'pas', 'sql', 'log']);
@@ -19,7 +19,7 @@ async function lay(ca, t) {
 }
 
 function khungCachLy(loai, b) {
-  const f = h('iframe.xem-khung', { sandbox: 'allow-scripts', src: den('/xem-tep'), title: 'Bài làm của học sinh', referrerpolicy: 'no-referrer' });
+  const f = h('iframe.xem-khung', { sandbox: 'allow-scripts', src: '/xem-tep', title: 'Bài làm của học sinh', referrerpolicy: 'no-referrer' });
   const xong = () => { clearTimeout(het); removeEventListener('message', nghe); };
   const nghe = ev => {
     if (ev.source !== f.contentWindow || !ev.data?.xemTep) return;

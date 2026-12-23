@@ -1,6 +1,6 @@
 // Khung chung của trang chủ, đăng nhập giáo viên và lối vào thi.
 // GitHub Pages chỉ kết nối máy chủ. Biểu mẫu có mật khẩu nằm trên máy chủ của trường.
-import { h, thay, hop, truongDaNho, docTruong, WEB } from './chung.js';
+import { h, thay, hop, truongDaNho, docTruong } from './chung.js';
 
 const net = {
   lich: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M14 14h2 M8 17h2',
@@ -58,16 +58,16 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
     hoTro.textContent = t.ho_tro || ''; hoTro.hidden = !t.ho_tro;
     document.title = (hocSinh ? 'Học sinh vào thi' : 'Đăng nhập giáo viên') + ' · ' + ten.textContent;
   };
-  const hs = trenGitHub ? new URL('../../hoc-sinh/', import.meta.url).href : '/hoc-sinh';
+  const hs = trenGitHub ? new URL('../hoc-sinh/', import.meta.url).href : '/hoc-sinh';
   const troGiup = () => xem('Hướng dẫn', huongDan);
   const gioiThieu = () => xem('Giới thiệu', [h('p', loiDan[0]), h('p', 'Nhà trường quản lý tài khoản, duyệt kỳ thi và tổng hợp điểm. Dữ liệu thi được lưu trên máy chủ của trường.')]);
   const nutHocSinh = (noiDung, lop = '') => h('a' + lop, { href: hs }, noiDung);
-  const hienLoiVaoThi = !hocSinh && doiVai && !WEB;
+  const hienLoiVaoThi = !hocSinh && doiVai;
   const khung = h('div.cong',
     h('header', h('div.gioi-han',
       h('div.hieu', h('i', hinh('sach')), h('span', ten, h('small', 'Hệ thống khảo thí'))),
       h('nav', { 'aria-label': 'Điều hướng chính' },
-        trenGitHub ? h('a.gioi-thieu', { href: new URL('../../gioi-thieu.html', import.meta.url).href }, 'Giới thiệu') : bam('Giới thiệu', gioiThieu, '.gioi-thieu'),
+        trenGitHub ? h('a.gioi-thieu', { href: new URL('../gioi-thieu.html', import.meta.url).href }, 'Giới thiệu') : bam('Giới thiệu', gioiThieu, '.gioi-thieu'),
         bam('Hướng dẫn', troGiup, '.tro-giup'),
         hienLoiVaoThi && nutHocSinh([hinh('mu'), 'Học sinh', hinh('dong')], '.tim')))),
     h('main', h('div.gioi-han',
@@ -75,9 +75,8 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
         h('span.nhan', hinh(hocSinh ? 'mu' : 'truong'), hocSinh ? 'Cổng học sinh' : 'Cổng giáo viên'),
         h('h1', hocSinh ? 'Sẵn sàng cho' : 'Tổ chức kỳ thi', h('span', hocSinh ? 'giờ làm bài' : 'ngay tại trường')),
         h('p', hocSinh ? 'Đối chiếu họ tên và lớp trước khi vào phòng. Khi đến giờ, đề sẽ tự mở trên máy của em.'
-          : WEB ? 'Đây là bản dùng thử trên một trình duyệt. Để cả trường thi cùng lúc, hãy dùng bản Windows trên máy giáo viên.'
           : 'Giáo viên tạo đề, mở phòng và chấm bài trên một máy tính. Học sinh dùng trình duyệt để thi qua mạng trường.'),
-        h('div.tien-ich', hinh(hocSinh ? 'khien' : 'disk'), hocSinh ? 'Bài làm tự lưu và gửi lại khi có mạng' : WEB ? 'Dữ liệu thử nằm trong trình duyệt này' : 'Lưu trên máy chủ của trường, không mất phí cơ sở dữ liệu')),
+        h('div.tien-ich', hinh(hocSinh ? 'khien' : 'disk'), hocSinh ? 'Bài làm tự lưu và gửi lại khi có mạng' : 'Lưu trên máy chủ của trường, không mất phí cơ sở dữ liệu')),
       h('section.than-cong', { 'aria-label': tieuDe },
         h('div.dau-the', h('div', h('h2', tieuDe), h('p', moTa))),
         !hocSinh && !trenGitHub && h('div.chon-muc', { role: 'group', 'aria-label': 'Tài khoản giáo viên' },
@@ -110,6 +109,5 @@ export function congThi(mau, trenGitHub, docTen = true) {
     h('p', 'Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô vừa nhập hoặc báo giám thị. Nếu được yêu cầu, nhập thêm mã riêng in trên phiếu dự thi.'),
     h('p', 'Sau khi vào phòng, chờ đề tự mở. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại.')];
   return cong({ hocSinh: true, trenGitHub, docTen, tieuDe: 'Học sinh vào thi', moTa: 'Nhập thông tin trên phiếu dự thi', huongDan,
-    than: [mau, h('p.phu-cong', bam('Hướng dẫn vào thi', () => xem('Trước khi vào thi', huongDan), '.nut-chu'),
-      trenGitHub && [' · ', h('a', { href: '../thu/' }, 'Làm thử 5 câu')])] });
+    than: [mau, h('p.phu-cong', bam('Hướng dẫn vào thi', () => xem('Trước khi vào thi', huongDan), '.nut-chu'))] });
 }

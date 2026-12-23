@@ -1,6 +1,6 @@
 // Khu làm việc của giáo viên: đăng nhập, danh sách ca thi, trang của từng ca, coi thi hộ.
 // Địa chỉ sau dấu # cho biết đang ở đâu, nên nút quay lại của trình duyệt dùng được bình thường.
-import { $, h, thay, api, mach, lam, hop, ngayGio, den, chonFile, WEB } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, ngayGio, chonFile } from './chung.js';
 import { hinh, oNhap } from './cong.js';
 import { congGv } from './cong-gv.js';
 import { cacBuocSoan } from './de-thi.js';
@@ -41,20 +41,19 @@ function dangNhap() {
     hien.setAttribute('aria-pressed', String(mk.type === 'text'));
   } }, hinh('mat'));
   const nho = h('input', { type: 'checkbox' });
-  if (!WEB) try { ten.value = localStorage.getItem('ktqg.ten_gv') || ''; nho.checked = !!ten.value; } catch { /* máy dùng chung */ }
+  try { ten.value = localStorage.getItem('ktqg.ten_gv') || ''; nho.checked = !!ten.value; } catch { /* máy dùng chung */ }
   theVao(bieuMau(null, [
     !toi.ma_hoa && h('p.bao.canh', 'Đường truyền này chưa được mã hóa. Chỉ dùng khi thi thử.'),
     oNhap('Email hoặc tên đăng nhập', 'nguoi', ten), oNhap('Mật khẩu', 'khoa', mk, hien),
-    !WEB && h('label.ghi-nho', nho, 'Ghi nhớ tên đăng nhập')],
+    h('label.ghi-nho', nho, 'Ghi nhớ tên đăng nhập')],
   'Đăng nhập', async () => {
     await api('/api/gv/dang-nhap', { dang_nhap: ten.value, mat_khau: mk.value });
-    if (!WEB) try { if (nho.checked) localStorage.setItem('ktqg.ten_gv', ten.value); else localStorage.removeItem('ktqg.ten_gv'); } catch { /* vẫn đăng nhập được */ }
+    try { if (nho.checked) localStorage.setItem('ktqg.ten_gv', ten.value); else localStorage.removeItem('ktqg.ten_gv'); } catch { /* vẫn đăng nhập được */ }
     await batDau();
   },
   h('p.phu-cong', h('button.nut-chu', { type: 'button', onclick: () => hop({ ten: 'Quên mật khẩu?', nut: null, huy: 'Đóng', noiDung: h('p', 'Giáo viên liên hệ quản trị trường để đặt lại mật khẩu. Quản trị trường liên hệ quản trị hệ thống.') }) }, 'Quên mật khẩu?')),
   h('p.phu-cong', 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: dangKy }, 'Đăng ký')),
-  toi.nhieu_truong && h('p.phu-cong', 'Trường chưa có trong hệ thống? ', h('button.nut-chu', { type: 'button', onclick: dangKyTruong }, 'Đăng ký trường')),
-  WEB && h('p.mo', 'Tài khoản dùng thử: quantri, truongmau, giaovien. Mật khẩu mẫu: ', h('b', WEB.matKhau), '.')), false);
+  toi.nhieu_truong && h('p.phu-cong', 'Trường chưa có trong hệ thống? ', h('button.nut-chu', { type: 'button', onclick: dangKyTruong }, 'Đăng ký trường'))), false);
 }
 
 async function dangKy() {
@@ -132,10 +131,9 @@ function tinhTrang(x) {
 }
 
 function viTriDuLieu() {
-  const ten = WEB ? 'Bản dùng thử' : toi.tai_cho ? 'Lưu trên máy này' : 'Lưu trên máy chủ trường';
-  const xem = () => hop({ ten: 'Dữ liệu và thử tải', nut: null, huy: 'Đóng', noiDung: WEB
-    ? [h('p', 'Bản dùng thử lưu trong trình duyệt. Máy khác không thể tham gia. Để tổ chức thi thật, mở KhaoThi.exe trên máy giáo viên.')]
-    : [h('p', 'Chương trình lưu đề, bài làm và điểm bằng SQLite trên máy chạy KhaoThi.exe. Mỗi ca có một tệp riêng.'),
+  const ten = toi.tai_cho ? 'Lưu trên máy này' : 'Lưu trên máy chủ trường';
+  const xem = () => hop({ ten: 'Dữ liệu và thử tải', nut: null, huy: 'Đóng', noiDung: [
+      h('p', 'Chương trình lưu đề, bài làm và điểm bằng SQLite trên máy chạy KhaoThi.exe. Mỗi ca có một tệp riêng.'),
       toi.thu_muc && h('p.link-thi', toi.thu_muc),
       h('h3', 'Trước ca thi đông học sinh'),
       h('p', 'Khi chưa có ca thi thật, chạy Thu-tai-3000.cmd trong thư mục chương trình. Phép thử dùng dữ liệu tạm, sau đó mở lại và đối chiếu từng câu.'),
@@ -285,7 +283,7 @@ async function trangThi(id, chon) {
 function trangCoiThi() {
   khung('coi-thi', h('section.to', { style: 'max-width:480px' }, bieuMau('Coi thi hộ một phòng', [h('p', 'Giáo viên phụ trách ca thi đưa cho bạn hai mã dưới đây. Bạn theo dõi được phòng đó, cộng giờ và cho học sinh đổi máy.'),
     o('Mã kỳ thi', 'ca', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số, giống mã học sinh dùng'), o('Mã phòng', 'phong', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số')],
-  'Vào phòng', async f => { const k = await api('/api/gt/vao', { ma_ca: f.ca.value, ma_phong: f.phong.value }); location.href = den('/giam-thi?ca=' + k.ky); })));
+  'Vào phòng', async f => { const k = await api('/api/gt/vao', { ma_ca: f.ca.value, ma_phong: f.phong.value }); location.href = '/giam-thi?ca=' + k.ky; })));
 }
 
 // ---------- Chuyển trang ----------
@@ -320,7 +318,7 @@ addEventListener('hashchange', () => { if (toi.dang_nhap) { scrollTo(0, 0); veTr
 async function batDau() {
   luot++;
   try { toi = await api('/api/toi'); } catch (e) { thay(goc, h('main.giua', h('div.to.xep', h('h1', 'Chưa liên lạc được máy chủ'), h('p', 'Kiểm tra mạng và cửa sổ chương trình trên máy chủ.'), h('button.nut', { onclick: batDau }, 'Thử lại')))); return; }
-  if (toi.vai === '') return location.replace(den('/thiet-lap'));
+  if (toi.vai === '') return location.replace('/thiet-lap');
   if (toi.dang_nhap) { if (toi.nhieu_truong && toi.vai_tro !== 'giao_vien' && !location.hash.startsWith('#/')) history.replaceState(null, '', '#/theo-doi'); await veTrang(); }
   else if (location.hash === '#dang-ky-truong' && toi.nhieu_truong) dangKyTruong();
   else if (location.hash === '#dang-ky') dangKy();

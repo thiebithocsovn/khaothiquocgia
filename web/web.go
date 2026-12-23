@@ -1,5 +1,3 @@
-//go:build !js
-
 // Package web chứa toàn bộ giao diện, nhúng sẵn vào chương trình.
 package web
 
