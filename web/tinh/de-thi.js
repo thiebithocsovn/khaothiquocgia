@@ -1,8 +1,10 @@
 // Các bước soạn đề: câu hỏi, danh sách học sinh, trộn đề. Máy trung tâm có thêm gửi trường và gộp kết quả.
-import { h, thay, api, mach, lam, hop, ngayGio, diem, chonFile, deCau, phuongAn, congThuc } from './chung.js';
+import { h, thay, api, mach, lam, hop, ngayGio, diem, chonFile, deCau, phuongAn, congThuc, chuY, LOAI_TEP } from './chung.js';
 import { veSoan } from './soan.js';
 
 const chuCai = i => String.fromCharCode(65 + i);
+const cachNop = c => c.nop === 'truc_tiep' ? 'giáo viên chấm trực tiếp tại lớp' : c.nop === 'lien_ket' ? 'chỉ nộp liên kết' : `${c.loai_tep ? 'tệp ' + LOAI_TEP[c.loai_tep][0] : 'mọi loại tệp'} hoặc liên kết`;
+const dsTieuChi = (ds, y) => h('ul.ds-tieu-chi', ds.map(t => h('li', h('span', t.y > 0 && y?.length > 0 && h('b', chuY(t.y - 1) + ' '), t.ten || h('i', 'chưa có nội dung')), h('span.d', diem(t.diem) + ' đ'))));
 // Một câu kèm đáp án, cho người ra đề soát lại.
 export function cauXem(c, truoc, dung) {
   const d = String(dung ?? c.dap_an ?? '');
@@ -11,7 +13,8 @@ export function cauXem(c, truoc, dung) {
       c.phai?.map((p, j) => !d.includes(chuCai(j)) && h('li.mo', { 'data-k': '•' }, h('span', 'Ý nhiễu: ', phuongAn(p)))))
     : c.pa ? h('ol', c.pa.map((p, i) => h('li' + (d === chuCai(i) ? '.dung' : ''), { 'data-k': chuCai(i) + '.' }, h('span', phuongAn(p)))))
     : c.loai === 'TLN' ? h('p', 'Đáp án: ', h('b', d.split('|').map(x => x.trim()).join(' hoặc ')))
-    : h('p.huong-dan', h('b', 'Hướng dẫn chấm: '), d || 'chưa có');
+    : [c.nop && h('p.cach-nop', h('b', 'Nhận bài: '), cachNop(c)), c.tieu_chi?.length > 0 && dsTieuChi(c.tieu_chi, c.y),
+      (d || !c.tieu_chi?.length) && h('p.huong-dan', h('b', c.tieu_chi?.length ? 'Gợi ý đáp án: ' : 'Hướng dẫn chấm: '), d || 'chưa có')];
   return h('div.cau', deCau(c, truoc), than, dung != null && h('p.mo', { style: 'font:400 13px var(--chu);margin-top:6px' }, `${diem(c.diem)} điểm`));
 }
 
@@ -43,7 +46,7 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam, ...them }) {
 
   function veTron(noi) {
     const san = hoanTat[0] && tongEm > 0, xem = h('div');
-    const xemDe = async ma => { const d = await lam(null, () => api(T('/de/' + ma))); if (d) thay(xem, h('h3', { style: 'margin-bottom:8px' }, `Mã đề ${ma}`), congThuc(h('div.xem-de', d.de.cau.map((c, i) => cauXem(c, d.de.cau[i - 1], d.dap_an.cau[i].dung))))); };
+    const xemDe = async ma => { const d = await lam(null, () => api(T('/de/' + ma))); if (d) thay(xem, h('h3', { style: 'margin-bottom:8px' }, `Mã đề ${ma}`), congThuc(h('div.xem-de', d.de.cau.map((c, i) => cauXem({ ...c, tieu_chi: d.dap_an.cau[i].tieu_chi }, d.de.cau[i - 1], d.dap_an.cau[i].dung))))); };
     const ma = Array.from({ length: k.so_ma_de }, (_, i) => String(k.ma_de_dau + i));
     thay(noi, h('section.to.xep', banKhoa(), h('h2', 'Trộn đề'),
       h('p', `Tạo ${k.so_ma_de} mã đề, từ ${ma[0]} đến ${ma.at(-1)}. Câu hỏi đảo trong từng phần, phương án đảo trong từng câu; các em ngồi liền số báo danh nhận mã đề khác nhau.`),

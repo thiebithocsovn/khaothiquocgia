@@ -3,6 +3,7 @@
 import { $, h, thay, api, mach, lam, hop, hai, gioPhut, diem, chep, chonFile, congThuc, WEB } from './chung.js';
 import { hinh } from './cong.js';
 import { LOAI, moSoanCau } from './soan-cau.js';
+import { moDanCau } from './dan-cau.js';
 
 const LOAI_HINH = [
   ['tai_truong', 'Kiểm tra tại trường', 'Giao diện từng câu, điều hướng tự do, chấm điểm hiện hành.'],
@@ -202,15 +203,10 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     if (k?.tiep) return soan(loai);
     if (k && !c) requestAnimationFrame(() => setTimeout(() => dsCau.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 300));
   }
-  async function nhapTep() {
-    const cach = h('div.xep', d.so_cau > 0 && [h('label.danh', h('input', { type: 'radio', name: 'cach', value: '1', checked: true }), h('span', `Nối vào sau ${d.so_cau} câu đang có`)), h('label.danh', h('input', { type: 'radio', name: 'cach', value: '0' }), h('span', 'Thay cả đề bằng file mới'))]);
-    let noiVao = false;
-    const ok = await hop({ ten: 'Nhập đề từ Word hoặc Excel', nut: 'Chọn file', luu: f => { noiVao = f.cach?.value === '1'; }, noiDung: [
-      h('p', 'Word: mỗi câu bắt đầu bằng “Câu 1.”, phương án đúng gạch chân hoặc có dòng “Đáp án: B”. Đọc được hình và công thức Equation. Excel: điền theo file mẫu.'),
-      h('div.hang', h('a.nut.gon', { href: '/api/tt/mau/cau-hoi.docx' }, 'Tải mẫu Word'), h('a.nut.gon', { href: '/api/tt/mau/cau-hoi.xlsx' }, 'Tải mẫu Excel')), cach] });
-    if (!ok) return;
-    const [f] = await chonFile('.docx,.xlsx'); if (!f) return;
-    if (/\.(doc|xls)$/i.test(f.name)) return hop({ ten: 'File kiểu cũ', nut: null, huy: 'Đóng', noiDung: [h('p', `Mở “${f.name}” bằng Word hoặc Excel, chọn Lưu thành (Save As) và lưu dạng .docx hoặc .xlsx rồi nhập lại.`)] });
+  // Trả về true khi file đã vào đề.
+  async function nhapTep(noiVao) {
+    const [f] = await chonFile('.docx,.xlsx'); if (!f) return false;
+    if (/\.(doc|xls)$/i.test(f.name)) { hop({ ten: 'File kiểu cũ', nut: null, huy: 'Đóng', noiDung: [h('p', `Mở “${f.name}” bằng Word hoặc Excel, chọn Lưu thành (Save As) và lưu dạng .docx hoặc .xlsx rồi nhập lại.`)] }); return false; }
     const b = new FormData(); b.append('file', f);
     datTT('Đang đọc ' + f.name + '…');
     try {
@@ -218,13 +214,18 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
       await tai(); datTT('Đã lưu lúc ' + gioPhut(Date.now()), 'duoc');
       if (r.ghi_chu.length) hop({ ten: `Đã nhập ${r.so} câu, ${r.ghi_chu.length} chỗ cần xem lại`, nut: null, huy: 'Đã hiểu', noiDung: [h('ul.ds-canh', r.ghi_chu.slice(0, 40).map(x => h('li', x)))] });
       else mach(`Đã nhập ${r.so} câu hỏi`);
-    } catch (e) { datTT(''); hop({ ten: 'File chưa nhập được', nut: null, huy: 'Đóng', noiDung: [h('p.bao.loi', e.message), h('p', 'Sửa trong file rồi nhập lại. Đề đang có vẫn giữ nguyên.')] }); }
+      return true;
+    } catch (e) { datTT(''); hop({ ten: 'File chưa nhập được', nut: null, huy: 'Đóng', noiDung: [h('p.bao.loi', e.message), h('p', 'Sửa trong file rồi nhập lại. Đề đang có vẫn giữ nguyên.')] }); return false; }
+  }
+  async function nhapDan() {
+    const n = await moDanCau({ T, soCau: d.so_cau, cauXem, nhapTep });
+    if (n) { await tai(); datTT('Đã lưu lúc ' + gioPhut(Date.now()), 'duoc'); mach(`Đã nhập ${n} câu hỏi`); }
   }
   const them = (chu, loai, lop = '') => h('button.nut.gon' + lop, { type: 'button', onclick: () => soan(loai) }, h('span', { 'aria-hidden': 'true' }, '+'), chu);
   const kCau = h('section.khung-cau', { id: 'k-cau' }, h('div.dau-cau', h('div', h('h2', 'Danh sách câu hỏi (', soCau, ')'), tong,
     h('p.xanh', 'Điểm mỗi câu/ý chấm từ 0,25đ, tăng theo bước 0,25đ'),
     danhDau('Quy tổng điểm về thang 10', 'cai_dat.thang_10', x => x.cai_dat.thang_10), danhDau('Làm tròn điểm tổng về số nguyên', 'cai_dat.lam_tron', x => x.cai_dat.lam_tron)),
-  !khoa && h('div.nut-cau', them('Thêm câu Tự luận', 'TL', '.tim-nhat'), them('Thêm bài Thực hành', 'TH', '.xanh-nhat'), h('button.nut.gon', { type: 'button', onclick: nhapTep }, hinh('tai'), 'Nhập từ Word/Excel'),
+  !khoa && h('div.nut-cau', them('Thêm câu Tự luận', 'TL', '.tim-nhat'), them('Thêm bài Thực hành', 'TH', '.xanh-nhat'), h('button.nut.gon', { type: 'button', onclick: nhapDan }, hinh('tai'), 'Nhập từ Word/Excel'),
     them('Thêm câu hỏi Ghép nối', 'GN'), them('Thêm câu hỏi Trả lời ngắn', 'TLN'), them('Thêm câu hỏi Đúng/Sai', 'DS'), them('Thêm câu hỏi', 'TN'))), dsCau);
 
   thay(noi, h('div.soan',

@@ -1,5 +1,6 @@
 // Hộp soạn một câu hỏi: đủ sáu loại, có công thức và hình. Nội dung chỉ gồm chữ và sáu thẻ định dạng.
 import { h, thay, congThuc } from './chung.js';
+import { phanTay } from './soan-tay.js';
 
 export const LOAI = {
   TN: ['Nhiều lựa chọn', 0.25], DS: ['Đúng/Sai', 1], TLN: ['Trả lời ngắn', 0.5],
@@ -140,12 +141,7 @@ export function moSoanCau({ loai, cau, luu }) {
         if (g.ds.length + nhieu.ds.length > 12) throw new Error('Cột phải có nhiều nhất 12 ý, tính cả ý nhiễu.');
         return { pa: g.ds.map(x => x.t.doc()), phai: [...g.ds.map(x => x.q.doc()), ...nhieu.ds.filter(x => !x.o.trong()).map(x => x.o.doc())], dap_an: CHU.slice(0, g.ds.length) };
       };
-    } else {
-      const da = h('textarea', { rows: 4, maxlength: 4000, value: c.dap_an || '', oninput: doi });
-      thay(rieng, h('label.o', 'Hướng dẫn chấm', da, h('small', 'Học sinh không thấy phần này. Giáo viên chấm ở bước Kết quả, theo bước 0,25 điểm.')),
-        loai === 'TH' && h('p.bao', 'Học sinh làm trên máy rồi nộp tệp ngay trong bài thi: nhiều nhất 5 tệp mỗi câu, mỗi tệp tới 10 MB. Vì phải mở phần mềm khác, ca thi có câu thực hành không giữ toàn màn hình và không báo rời màn hình.'));
-      doc = () => ({ dap_an: da.value });
-    }
+    } else doc = phanTay({ loai, c, moi: !cau, rieng, doi, oSoan, oDiem: diem });
 
     const nutLuu = h('button.nut.chinh', { type: 'submit', value: 'luu' }, 'Lưu câu hỏi');
     const nutTiep = !cau && h('button.nut', { type: 'submit', value: 'tiep' }, 'Lưu và thêm câu nữa');

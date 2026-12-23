@@ -460,6 +460,11 @@ func (m *MayChu) Handler() http.Handler {
 		x.HandleFunc("GET "+d, trang(t))
 	}
 	x.HandleFunc("GET /cai-may", caiMay)
+	xemTep := trang("xem-tep")
+	x.HandleFunc("GET /xem-tep", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", cspXemTep)
+		xemTep(w, r)
+	})
 	for _, d := range []string{"/quan-tri", "/trung-tam"} { // địa chỉ của bản trước
 		x.HandleFunc("GET "+d, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/giao-vien", http.StatusSeeOther) })
 	}
@@ -473,7 +478,7 @@ func (m *MayChu) Handler() http.Handler {
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http:; font-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http:; font-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 		if ch := m.CauHinh(); r.TLS == nil && !taiCho(r) && !ch.ChoHTTP && !congKhaiHTTP(r.URL.Path) && (ch.ChiHTTPS || !choHocSinh(r.URL.Path)) {
 			if strings.HasPrefix(r.URL.Path, "/api/") {
 				traLoi(w, loi(403, "Hãy mở trang bằng địa chỉ https."))
@@ -485,6 +490,10 @@ func (m *MayChu) Handler() http.Handler {
 		x.ServeHTTP(w, r)
 	})
 }
+
+// cspXemTep dành cho khung vẽ tệp của học sinh. Trang chấm mở khung này ở chế độ cách ly (sandbox), nên mã trong tệp
+// không đụng được tới phiên của giáo viên, và ở đây cũng không gọi ra mạng được.
+const cspXemTep = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src 'self' data: blob:; frame-ancestors 'self'; form-action 'none'; base-uri 'none'"
 
 // congKhaiHTTP là những thứ máy học sinh cần trước khi tin cậy được HTTPS: chứng chỉ và trang hướng dẫn.
 func congKhaiHTTP(p string) bool {

@@ -113,6 +113,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 	})
 	m.duongDuyet(co)
 	m.duongSoan(co)
+	m.duongDan(co)
 	co("GET /api/tt/ky/{id}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		k, err := t.Ky(r.PathValue("id"))
 		if err != nil {

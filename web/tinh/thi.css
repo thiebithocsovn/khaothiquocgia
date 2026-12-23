@@ -177,3 +177,10 @@ input:focus-visible + .tron { outline: 3px solid #7fb0ea; outline-offset: 2px; }
 .phieu .s.nay { background: var(--but); color: #fff; }
 @media (max-width: 960px) { .di-lai { margin: 0 -16px; padding: 10px 16px; } }
 @media (max-width: 700px) { .y-gn { grid-template-columns: minmax(0, 1fr); } .cot-trai { grid-row: 2; } .cot-phai { grid-column: 1; } .di-lai .nut { min-width: 100px; } }
+
+/* Câu thực hành: các ý, nộp liên kết */
+.cac-y { display: grid; gap: 6px; margin-top: 10px; } .cac-y > div { display: flex; gap: 10px; } .cac-y b { flex: none; }
+.cac-y img { display: block; max-width: 100%; margin-top: 6px; }
+.nop-lk { display: flex; flex-wrap: wrap; gap: 9px; } .nop-lk input { flex: 1; min-width: 220px; min-height: 44px; padding: 8px 13px; border: 1.5px solid var(--muc); border-radius: 9px; font-size: 15.5px; user-select: text; }
+.nop-tep .hoac { padding-top: 12px; border-top: 1px solid var(--muc-ke); }
+.nop-tep a.ten-tep { overflow-wrap: anywhere; min-width: 0; }

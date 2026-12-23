@@ -12,22 +12,30 @@ import (
 )
 
 // KhoiDan là một phần của nội dung dán vào trang soạn: các dòng chữ, hoặc một bảng. Chữ là HTML gọn với các thẻ
-// b, i, u, sup, sub, mark (chữ tô màu) và img (hình đã nằm sẵn trong nội dung).
+// b, i, u, sup, sub, mark (chữ tô nền), <c rrggbb> (màu chữ) và img (hình đã nằm sẵn trong nội dung).
 type KhoiDan struct {
 	Dong []string   `json:"d,omitempty"`
 	Bang [][]string `json:"b,omitempty"`
 }
 
 var (
-	reTheDan = regexp.MustCompile(`(?i)<(/?)(b|i|u|sup|sub|mark)>|<img src="data:image/(?:png|jpeg|gif);base64,([A-Za-z0-9+/=]+)">|<[^>]*>`)
+	reTheDan = regexp.MustCompile(`(?i)<(/?)(b|i|u|sup|sub|mark)>|<c ([0-9a-f]{6})>|</c>|<img src="data:image/(?:png|jpeg|gif);base64,([A-Za-z0-9+/=]+)">|<[^>]*>`)
 	// Chép từ nơi khác hay bị dồn cả câu vào một dòng: “… D. bốn Đáp án: A”.
 	reDaDon = regexp.MustCompile(`(?i)\s(đáp\s*án\s*(?:đúng\s*)?:)`)
 	reCot   = regexp.MustCompile(`\t|\|`)
 )
 
 func dongTuHTML(s string) (d dong) {
-	dem := map[string]int{}
+	dem, mau := map[string]int{}, ""
 	k := &kieu{}
+	doi := func() {
+		k = &kieu{dam: dem["b"] > 0, nghieng: dem["i"] > 0, gach: dem["u"] > 0, to: dem["mark"] > 0, mau: strings.ToUpper(mau)}
+		if dem["sup"] > 0 {
+			k.viTri = 1
+		} else if dem["sub"] > 0 {
+			k.viTri = -1
+		}
+	}
 	viet := func(x string) {
 		for _, r := range html.UnescapeString(x) {
 			if r != '\n' && r != '\r' && r != '\ufffc' {
@@ -42,14 +50,15 @@ func dongTuHTML(s string) (d dong) {
 		switch {
 		case m[4] >= 0:
 			dem[strings.ToLower(s[m[4]:m[5]])] += map[bool]int{true: -1, false: 1}[m[3] > m[2]]
-			k = &kieu{dam: dem["b"] > 0, nghieng: dem["i"] > 0, gach: dem["u"] > 0, to: dem["mark"] > 0}
-			if dem["sup"] > 0 {
-				k.viTri = 1
-			} else if dem["sub"] > 0 {
-				k.viTri = -1
-			}
+			doi()
 		case m[6] >= 0:
-			if b, err := base64.StdEncoding.DecodeString(s[m[6]:m[7]]); err == nil {
+			mau = s[m[6]:m[7]]
+			doi()
+		case s[m[0]:m[1]] == "</c>":
+			mau = ""
+			doi()
+		case m[8] >= 0:
+			if b, err := base64.StdEncoding.DecodeString(s[m[8]:m[9]]); err == nil {
 				d = append(d, kyTu{'\ufffc', &kieu{anh: b}})
 			}
 		}

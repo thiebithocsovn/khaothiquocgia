@@ -2,7 +2,7 @@
 //
 // Bài làm luôn nằm ở hai nơi: trong máy này (localStorage) và trên máy chủ (gửi sau vài giây).
 // Mỗi lần sửa một câu mang số thứ tự tăng dần `lan`, nên máy chủ biết bản nào mới hơn.
-import { $, h, thay, hop, mach, dongHo, gioGiay, deCau, phuongAn, congThuc, MAY_CHU } from './chung.js';
+import { $, h, thay, hop, mach, dongHo, gioGiay, deCau, phuongAn, congThuc, coTep, LOAI_TEP, MAY_CHU } from './chung.js';
 import { congThi, thongTinThi } from './cong.js';
 
 const HE_SO_PHIEN = 1e6;
@@ -192,7 +192,7 @@ function manVao(baoTruoc) {
   const nut = h('button.nut.chinh.lon', { disabled: true }, 'Vào thi');
   const cacNhap = [oSbd, oMa, oLop, oRieng];
   let phieu = null, luot = 0, henTra, dangVao = false;
-  const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value, giao_dien: 360,
+  const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value, giao_dien: 370,
     ...(!theRieng.hidden && { ma_rieng: oRieng.value.trim() }), ...(!theLop.hidden && { lop: oLop.value.trim() }) });
   const loi = (chu, nutThem) => { thay(bao, h('p.bao.loi', chu, nutThem && [' ', nutThem])); bao.hidden = false; };
   const con = so => so === luot && man === 'vao' && mau.isConnected;
@@ -346,7 +346,7 @@ const TEN_PHAN = {
   TLN: ['Câu trả lời ngắn', 'Gõ đáp số vào ô. Số thập phân dùng dấu phẩy hoặc dấu chấm đều được.'],
   GN: ['Câu ghép nối', 'Với mỗi ý bên trái, chọn chữ cái của ý phù hợp ở cột bên phải.'],
   TL: ['Câu tự luận', 'Viết bài làm vào khung. Bài tự lưu trong lúc em viết.'],
-  TH: ['Bài thực hành', 'Làm trên phần mềm của máy, lưu tệp rồi nộp tệp ở đây.'],
+  TH: ['Bài thực hành', 'Làm trên máy theo từng yêu cầu, rồi nộp bài ở cuối câu.'],
 };
 const LOAI = Object.keys(TEN_PHAN), LA_MA = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const nhieuY = c => c.loai === 'DS' || c.loai === 'GN';
@@ -508,7 +508,8 @@ function veCau(c, dem = true) {
     e.querySelectorAll('.y-noi').forEach((y, k) => y.querySelectorAll('input').forEach(i => { i.checked = g[k] === i.value; }));
     $('.o-ngan', p).textContent = g.replace(/-/g, '') ? [...g].map((x, i) => i + 1 + (x === '-' ? '…' : x)).join(' ') : '';
   } else if (c.loai === 'TH') {
-    $('.o-ngan', p).textContent = g.trim() ? `${g.split('\n').length} tệp` : '';
+    const n = g.trim() ? g.split('\n').length : 0;
+    $('.o-ngan', p).textContent = !n ? '' : c.nop === 'truc_tiep' ? 'Đã xong' : g.includes('://') ? `${n} bài nộp` : `${n} tệp`;
   } else {
     const o = $('input, textarea', e); if (o.value !== g) { o.value = g; o.cao?.(); }
     $('.o-ngan', p).textContent = c.loai === 'TL' ? (g.trim() ? 'Đã viết' : '') : g;
@@ -523,23 +524,50 @@ function veCau(c, dem = true) {
 
 const tepCho = new Map(); // câu -> các tệp đang gửi. Chỉ ở trong bộ nhớ: tải lại trang thì phải chọn lại.
 const dangGuiTep = () => [...tepCho.values()].flat().filter(t => !t.hong).length;
-const coTep = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB';
-const TEP_TO = 10 * 1048576, TEP_NHIEU = 5;
+const TEP_TO = 10 * 1048576, TEP_NHIEU = 5, LK_NHIEU = 5;
+const lienKet = c => giaTri(c.so).split('\n').filter(x => /^https?:\/\//.test(x));
+
+// Trả về địa chỉ đầy đủ, hoặc chuỗi rỗng khi không phải liên kết.
+function docLienKet(s) {
+  s = s.trim();
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  try { const u = new URL(s); return /^[^.\s]+(\.[^.\s]+)+$/.test(u.hostname) && !u.username && u.href.length <= 2000 ? u.href : ''; } catch { return ''; }
+}
 
 function veTep(c) {
   const e = $('#tep' + c.so); if (!e) return;
-  const da = b.tep?.[c.so] || [], dang = tepCho.get(c.so) || [], oTep = h('input', { type: 'file', multiple: true, hidden: true, onchange: () => { chonTep(c, [...oTep.files]); oTep.value = ''; } });
+  if (c.nop === 'truc_tiep') {
+    const xong = giaTri(c.so) !== '';
+    return void thay(e, h('p', 'Câu này thầy cô chấm trực tiếp tại máy của em. Làm xong thì bấm nút dưới đây rồi giơ tay.'),
+      h('div.hang', h('button.nut' + (xong ? '' : '.chinh'), { type: 'button', disabled: khoaBai, onclick: () => { dat(c, xong ? '' : 'Đã làm xong'); veTep(c); } }, xong ? 'Chưa xong, làm tiếp' : 'Em đã làm xong'), xong && h('b.xong-tep', { role: 'status' }, 'Đã báo làm xong. Chờ thầy cô đến chấm.')));
+  }
+  const lk = c.nop ? lienKet(c) : [], loai = LOAI_TEP[c.loai_tep];
+  const oLK = h('input', { type: 'text', inputmode: 'url', maxlength: 2000, autocomplete: 'off', spellcheck: 'false', placeholder: 'Dán liên kết vào đây', 'aria-label': `Liên kết bài làm câu ${c.so}`, value: e.dataset.goDo || '', oninput: ev => { e.dataset.goDo = ev.target.value; } });
+  const nhanLK = ev => {
+    ev.preventDefault();
+    const u = docLienKet(oLK.value);
+    e.dataset.loi = !oLK.value.trim() ? 'Em chưa dán liên kết.' : !u ? 'Đây chưa phải là một liên kết. Em chép lại cả địa chỉ, bắt đầu bằng https://' : lk.includes(u) ? 'Liên kết này đã nộp rồi.' : '';
+    if (e.dataset.loi) return veTep(c);
+    e.dataset.goDo = ''; ghiTep(c, [...lk, u]);
+  };
+  const phanLK = c.nop && [lk.length > 0 && h('ul.ds-tep', lk.map(u => h('li', h('a.ten-tep', { href: u, target: '_blank', rel: 'noopener noreferrer' }, u), h('b.xong-tep', 'Đã nộp'), !khoaBai && h('button.nut-chu', { type: 'button', onclick: () => ghiTep(c, lk.filter(x => x !== u)) }, 'Bỏ')))),
+    !khoaBai && lk.length < LK_NHIEU && h('form.nop-lk', { onsubmit: nhanLK }, oLK, h('button.nut', { type: 'submit' }, 'Nộp liên kết'))];
+  if (c.nop === 'lien_ket') return void thay(e, e.dataset.loi && h('p.bao.loi', { role: 'alert' }, e.dataset.loi), phanLK, h('p.mo.nho', 'Câu này chỉ nộp liên kết. Nhớ mở quyền xem cho thầy cô.'));
+  const da = b.tep?.[c.so] || [], dang = tepCho.get(c.so) || [], oTep = h('input', { type: 'file', multiple: true, hidden: true, accept: loai?.[1], onchange: () => { chonTep(c, [...oTep.files]); oTep.value = ''; } });
   const loi = e.dataset.loi;
   thay(e, h('ul.ds-tep', da.map(t => h('li', h('span.ten-tep', t.ten), h('span.mo', coTep(t.co)), h('b.xong-tep', 'Đã nộp'), !khoaBai && h('button.nut-chu', { type: 'button', onclick: () => boTep(c, t) }, 'Bỏ'))),
     dang.map(t => h('li', h('span.ten-tep', t.tep.name), h('span.mo', coTep(t.tep.size)), t.hong ? [h('span.hong-tep', t.hong), h('button.nut-chu', { type: 'button', onclick: () => guiTep(c, t) }, 'Gửi lại'), h('button.nut-chu', { type: 'button', onclick: () => { tepCho.set(c.so, tepCho.get(c.so).filter(x => x !== t)); veTep(c); } }, 'Bỏ')] : h('span', { role: 'status' }, 'Đang gửi…')))),
   loi && h('p.bao.loi', { role: 'alert' }, loi), oTep,
-  h('div.hang', h('button.nut.chinh', { type: 'button', disabled: da.length + dang.length >= TEP_NHIEU, onclick: () => oTep.click() }, da.length ? 'Nộp thêm tệp' : 'Chọn tệp để nộp'), h('span.mo.nho', `Nhiều nhất ${TEP_NHIEU} tệp, mỗi tệp tới 10 MB. Nộp nhầm thì bấm Bỏ rồi nộp lại.`)));
+  h('div.hang', h('button.nut.chinh', { type: 'button', disabled: da.length + dang.length >= TEP_NHIEU, onclick: () => oTep.click() }, da.length ? 'Nộp thêm tệp' : 'Chọn tệp để nộp'), h('span.mo.nho', `${loai ? `Nhận tệp ${loai[0]}. ` : ''}Nhiều nhất ${TEP_NHIEU} tệp, mỗi tệp tới 10 MB. Nộp nhầm thì bấm Bỏ rồi nộp lại.`)),
+  phanLK && [h('p.mo.nho.hoac', 'Hoặc nộp liên kết thay cho tệp:'), phanLK]);
 }
 function chonTep(c, ds) {
   const e = $('#tep' + c.so), con = TEP_NHIEU - (b.tep?.[c.so]?.length || 0) - (tepCho.get(c.so)?.length || 0);
+  const loai = LOAI_TEP[c.loai_tep], dung = f => !loai || loai[1].split(',').some(d => f.name.toLowerCase().endsWith(d)), sai = ds.filter(f => !dung(f));
+  ds = ds.filter(dung);
   const to = ds.filter(f => f.size > TEP_TO), rong = ds.filter(f => !f.size);
   const nhan = ds.filter(f => f.size && f.size <= TEP_TO);
-  e.dataset.loi = to.length ? `Tệp “${to[0].name}” lớn quá 10 MB.` : rong.length ? `Tệp “${rong[0].name}” trống. Em lưu bài rồi nộp lại.` : nhan.length > con ? `Chỉ nộp thêm được ${con} tệp.` : '';
+  e.dataset.loi = sai.length ? `Câu này chỉ nhận tệp ${loai[0]}. Em mở “${sai[0].name}”, lưu lại đúng loại rồi nộp.` : to.length ? `Tệp “${to[0].name}” lớn quá 10 MB.` : rong.length ? `Tệp “${rong[0].name}” trống. Em lưu bài rồi nộp lại.` : nhan.length > con ? `Chỉ nộp thêm được ${con} tệp.` : '';
   for (const tep of nhan.slice(0, con)) guiTep(c, { tep });
   veTep(c);
 }
@@ -574,8 +602,8 @@ async function boTep(c, t) {
   try { await goi(b.url, '/api/ts/tep?xoa=' + t.id, {}); b.tep = { ...b.tep, [c.so]: b.tep[c.so].filter(x => x.id !== t.id) }; ghiTep(c); }
   catch (e) { mach(e.message, true); }
 }
-// Tên các tệp là câu trả lời, nhờ vậy phần đếm câu đã làm và phần lưu bài dùng chung với mọi loại câu.
-function ghiTep(c) { const g = (b.tep[c.so] || []).map(t => t.ten).join('\n'); luuMay(); veTep(c); if (giaTri(c.so) !== g) dat(c, g); }
+// Tên các tệp và các liên kết là câu trả lời, nhờ vậy phần đếm câu đã làm và phần lưu bài dùng chung với mọi loại câu.
+function ghiTep(c, lk = c.nop ? lienKet(c) : []) { const g = [...(b.tep?.[c.so] || []).map(t => t.ten), ...lk].join('\n'); luuMay(); if (giaTri(c.so) !== g) dat(c, g); veTep(c); }
 
 function veTrangThaiLuu() {
   const e = $('#luu'); if (!e) return;

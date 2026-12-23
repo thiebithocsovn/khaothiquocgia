@@ -103,7 +103,10 @@ Câu 4: Trong câu này “Đáp án: A” chỉ là chữ thường
 }
 
 func TestDanGiuDinhDang(t *testing.T) {
-	ds, l := dan(t, "<b>Câu 1.</b> H<sub>2</sub>O &lt; x<sup>2</sup> là <i>gì</i>?<script>alert(1)</script>\nA. một\n<mark>B. hai</mark>\nC. ba\n<b>Câu 2.</b> Chọn\n<u>A</u>. x\nB. y")
+	ds, l := dan(t, "<b>Câu 1.</b> H<sub>2</sub>O &lt; x<sup>2</sup> là <i>gì</i>?<script>alert(1)</script>\nA. một\n<mark>B. hai</mark>\nC. ba\n<b>Câu 2.</b> Chọn\n<u>A</u>. x\nB. y\nCâu 3. Màu\n<c 0070c0>A.</c> x\n<c ff0000>B. y</c>\n<c 0070c0>C.</c> z")
+	if len(ds) != 3 || ds[2].DapAn != "B" {
+		t.Errorf("%+v", ds)
+	}
 	if l != "" || ds[0].NoiDung != "H<sub>2</sub>O &lt; x<sup>2</sup> là <i>gì</i>?alert(1)" || ds[0].DapAn != "B" || ds[1].DapAn != "A" {
 		t.Errorf("%+v %s", ds, l)
 	}

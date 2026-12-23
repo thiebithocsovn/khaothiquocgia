@@ -221,6 +221,43 @@ func (m *MayChu) duongSoan(co func(string, hamTT)) {
 	})
 }
 
+// duongDan nhận câu hỏi dán vào trang soạn. Lần đầu chỉ đọc và trả về để xem trước; có luu thì mới ghi vào đề.
+func (m *MayChu) duongDan(co func(string, hamTT)) {
+	co("POST /api/tt/ky/{id}/dan", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
+		var y struct {
+			Khoi []word.KhoiDan `json:"khoi"`
+			Luu  bool           `json:"luu"`
+			Noi  bool           `json:"noi"`
+		}
+		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			return nil, loi(415, "Yêu cầu không đúng dạng.")
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 40<<20)).Decode(&y); err != nil {
+			return nil, loi(400, "Phần vừa dán không đọc được, hoặc các hình quá lớn.")
+		}
+		ds, ghiChu, err := word.DocDan(y.Khoi)
+		if err != nil {
+			return nil, loi(400, cauDay(err))
+		}
+		for i := range ds {
+			ds[i] = GonCau(ds[i])
+		}
+		if y.Luu {
+			if err := t.ThemCauHoi(r.PathValue("id"), ds, y.Noi); err != nil {
+				return nil, err
+			}
+			return map[string]any{"so": len(ds)}, nil
+		}
+		loiCau := map[int][]string{} // số câu -> các lỗi phải sửa trước khi mở ca
+		for _, c := range ds {
+			for _, x := range KiemTra([]CauHoi{c}) {
+				loiCau[c.So] = append(loiCau[c.So], strings.TrimPrefix(x, fmt.Sprintf("Câu %d: ", c.So)))
+			}
+		}
+		return map[string]any{"cau": append([]CauHoi{}, ds...), "loi": loiCau, "ghi_chu": append([]string{}, ghiChu...)}, nil
+	})
+}
+
 func dat[T any](noi, moi *T) {
 	if moi != nil {
 		*noi = *moi
@@ -316,6 +353,7 @@ func (m *MayChu) duongCham(ca func(string, hamCa)) {
 			SBD     string   `json:"sbd"`
 			Cau     int      `json:"c"`
 			Diem    *float64 `json:"diem"`
+			Dat     []int    `json:"dat"` // các tiêu chí đã tích
 			NhanXet string   `json:"nhan_xet"`
 		}
 		if err := docJSON(r, &y); err != nil {
@@ -324,7 +362,7 @@ func (m *MayChu) duongCham(ca func(string, hamCa)) {
 		if err := m.nhanBai(); err != nil {
 			return nil, loi(409, err.Error()+" Chấm bài trên máy đang nhận bài.")
 		}
-		if err := c.ChamTay(y.SBD, y.Cau, y.Diem, y.NhanXet, n.Ten); err != nil {
+		if err := c.ChamTieuChi(y.SBD, y.Cau, y.Diem, y.Dat, y.NhanXet, n.Ten); err != nil {
 			return nil, err
 		}
 		if tt, _ := c.TrangThai(); tt == truong.DaCham {
@@ -348,6 +386,18 @@ func (m *MayChu) duongCham(ca func(string, hamCa)) {
 		h.Set("Content-Disposition", `attachment; filename="`+tenTep(sbd)+duoi+`"; filename*=UTF-8''`+url.PathEscape(sbd+"_"+ten))
 		w.Write(b)
 		return daTra{}, nil
+	}))
+	// Bảng tính được đọc ở máy chủ rồi gửi ra chữ và số để trang chấm vẽ lại.
+	ca("GET /api/ca/{ky}/tep/{tep}/bang", chiChu(func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
+		_, _, b, err := c.DocTep(r.PathValue("tep"))
+		if err != nil {
+			return nil, loi(404, "Không có tệp này, hoặc tệp chưa kịp chép sang máy dự phòng.")
+		}
+		x, err := excel.XemBang(b)
+		if err != nil {
+			return nil, loi(400, cauDay(err))
+		}
+		return x, nil
 	}))
 	ca("GET /api/ca/{ky}/phieu-nop", func(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
 		var sbd []string

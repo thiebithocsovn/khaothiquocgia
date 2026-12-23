@@ -108,13 +108,28 @@ export function congThuc(e) {
 
 const anh = (s, chu) => s && /^data:image\//.test(s) ? h('img', { src: s, alt: chu }) : null;
 
-// Phần đề của một câu: đoạn dẫn, nội dung, hình. Không có phần chọn đáp án.
+// Loại tệp học sinh được nộp: tên và các đuôi. Phải khớp CacLoaiTep trong noidung/thuchanh.go.
+export const LOAI_TEP = {
+  word: ['Word (.docx)', '.docx'],
+  excel: ['Excel (.xlsx)', '.xlsx'],
+  powerpoint: ['PowerPoint (.pptx)', '.pptx'],
+  pdf: ['PDF (.pdf)', '.pdf'],
+  anh: ['Hình ảnh (.png, .jpg)', '.png,.jpg,.jpeg,.bmp,.gif,.webp'],
+  scratch: ['Scratch (.sb3)', '.sb3'],
+  python: ['Python (.py)', '.py'],
+};
+export const chuY = i => String.fromCharCode(97 + i) + ')';
+export const coTep = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB';
+
+// Phần đề của một câu: đoạn dẫn, nội dung, hình, các ý thực hành. Không có phần chọn đáp án.
 export function deCau(c, truoc) {
   return [
     c.dan && c.dan !== truoc?.dan && h('div.dan', { html: c.dan }),
     h('div.nd', h('strong', `Câu ${c.so}. `), h('span', { html: c.nd }), anh(c.anh, `Hình của câu ${c.so}`)),
+    c.y?.length > 0 && cacY(c.y),
   ];
 }
+export const cacY = ds => h('div.cac-y', ds.map((y, i) => h('div', h('b', chuY(i)), h('span', phuongAn(y)))));
 export const phuongAn = p => [h('span', { html: p.nd }), anh(p.anh, 'Hình của phương án')];
 
 export function khongMatKhi(ham, ms) { // lặp lại, không chồng nhau, dừng khi trang bị ẩn

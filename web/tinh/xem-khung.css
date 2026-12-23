@@ -1,0 +1,9 @@
+/* Khung vẽ tệp Word, PowerPoint. Không dùng chung kiểu với trang giáo viên để bài hiện như trên giấy trắng. */
+html { background: #dfe5e3; }
+body { margin: 0; font: 15px/1.5 system-ui, 'Segoe UI', sans-serif; color: #17302b; }
+#tin { margin: 0; padding: 28px 22px; text-align: center; }
+#tin.loi { color: #8d1717; }
+#tep { min-height: 1px; }
+.trang-wrapper { background: none !important; padding: 12px !important; display: flex; flex-flow: column; align-items: center; }
+.trang-wrapper > section.trang { background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .22) !important; margin-bottom: 14px !important; }
+#tep a { color: #1d4a97; text-decoration: underline; cursor: default; }

@@ -7,7 +7,7 @@
   try { vo = goc?.parent?.KHAOTHI_VO; } catch { /* trang khác nguồn */ }
   if (!vo) { location.replace('../'); return; }
   const may = goc.name;
-  const TRANG = { '/hoc-sinh': 'thi', '/giam-thi': 'giam-thi', '/giao-vien': 'giao-vien', '/thiet-lap': 'thiet-lap', '/phieu': 'phieu', '/phieu-nop': 'phieu-nop' };
+  const TRANG = { '/hoc-sinh': 'thi', '/giam-thi': 'giam-thi', '/giao-vien': 'giao-vien', '/thiet-lap': 'thiet-lap', '/phieu': 'phieu', '/phieu-nop': 'phieu-nop', '/xem-tep': 'xem-tep' };
   const laMayChu = d => d.startsWith('/api/') || d.startsWith('/cai-dat/');
 
   globalThis.KT = {
