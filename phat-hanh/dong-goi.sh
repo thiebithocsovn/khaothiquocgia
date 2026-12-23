@@ -6,4 +6,5 @@ rm -rf "$ra/KhaoThi" "$ra/KhaoThi-Windows.zip"
 mkdir -p "$ra/KhaoThi"
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$ra/KhaoThi/KhaoThi.exe" .
 python3 phat-hanh/huong-dan.py "$ra/KhaoThi/HUONG-DAN.txt"
+cp "$ra/KhaoThi/KhaoThi.exe" "$ra/KhaoThi.exe" # tải về mở thẳng, không cần giải nén
 cd "$ra" && zip -q -r KhaoThi-Windows.zip KhaoThi && ls -l KhaoThi-Windows.zip

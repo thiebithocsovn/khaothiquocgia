@@ -116,6 +116,7 @@ type MayChu struct {
 	dung        context.CancelFunc
 	nhatKyMu    sync.Mutex
 	dungLuc     sync.Map     // ca -> lần cuối có người mở, để biết ca nào cất được
+	mayKhac     atomic.Int64 // lần gần nhất một máy khác trong mạng nội bộ gọi tới
 	ngoaiThay   atomic.Value // tên miền vừa thấy đi qua đường hầm mà chưa khai báo
 	ham         duongHam
 	gitHub      noiGitHub
@@ -455,7 +456,7 @@ func (m *MayChu) Handler() http.Handler {
 		http.Redirect(w, r, den, http.StatusSeeOther)
 	})
 	caiMay := trang("cai-may")
-	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/phieu": "phieu"} {
+	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/may-chu": "thiet-lap", "/phieu": "phieu"} {
 		x.HandleFunc("GET "+d, trang(t))
 	}
 	x.HandleFunc("GET /cai-may", caiMay)
@@ -468,6 +469,7 @@ func (m *MayChu) Handler() http.Handler {
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r = m.quaDuongHam(r)
+		m.ghiMayKhac(r)
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
@@ -599,7 +601,7 @@ func (m *MayChu) vongNen(nc context.Context) {
 		if i%30 == 29 {
 			m.catCaCu(6*time.Hour, 30*time.Minute)
 		}
-		if i%15 == 14 {
+		if i%15 == 14 || len(m.ipHienTai()) == 0 { // chưa nối mạng thì dò liên tục để địa chỉ hiện ra ngay
 			if ip := may.DiaChi(); !slices.EqualFunc(ip, m.ipHienTai(), func(a, b net.IP) bool { return a.Equal(b) }) {
 				m.mu.Lock()
 				if err := m.capLaiChungChi(); err != nil {

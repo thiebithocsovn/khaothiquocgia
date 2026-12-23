@@ -13,3 +13,16 @@
 .hai-nut { display: grid; gap: 10px; }
 .hoac { display: flex; align-items: center; gap: 14px; color: var(--chi-nhat); }
 .hoac::before, .hoac::after { content: ''; flex: 1; border-top: 1px solid var(--ke); }
+
+/* Trang máy chủ: địa chỉ cho học sinh và thiết lập lần đầu. */
+.trang-may-chu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; max-width: 980px; margin: 0 auto; padding: clamp(18px, 5vw, 56px) 16px; }
+.trang-may-chu > .to { margin: 0; }
+.the-dia-chi { border-top: 5px solid var(--khung); }
+.dang-chay { display: flex; align-items: center; gap: 8px; color: #0b6b4f; font-weight: 600; }
+.dang-chay::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #12a37a; }
+.dia-chi-to { font-size: clamp(27px, 7.4vw, 40px); line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--khung); overflow-wrap: anywhere; user-select: all; }
+.the-dia-chi ol { padding-left: 20px; display: grid; gap: 8px; margin: 10px 0 0; }
+.trang-may-chu summary { cursor: pointer; color: var(--but); }
+.kieu-may { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e3e8ed; cursor: pointer; }
+.kieu-may input { width: 19px; height: 19px; margin-top: 2px; flex: none; }
+.kieu-may .mo { display: block; }

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"math/big"
 	"net"
+	"slices"
 	"sort"
 	"time"
 )
@@ -121,12 +122,8 @@ func (c *CA) cap(ip []net.IP, ten []string) (*tls.Certificate, error) {
 var ChiDinh net.IP
 
 // DiaChi liệt kê IPv4 nội bộ của máy; địa chỉ mạng dây thật đứng trước mạng ảo.
-func DiaChi() (r []net.IP) {
-	type d struct {
-		ip   net.IP
-		hang int
-	}
-	var ds []d
+func DiaChi() []net.IP {
+	var ds []cardMang
 	ifs, _ := net.Interfaces()
 	for _, i := range ifs {
 		if i.Flags&net.FlagUp == 0 || i.Flags&net.FlagLoopback != 0 {
@@ -134,26 +131,54 @@ func DiaChi() (r []net.IP) {
 		}
 		as, _ := i.Addrs()
 		for _, a := range as {
-			n, ok := a.(*net.IPNet)
-			if !ok || n.IP.To4() == nil {
-				continue
+			if n, ok := a.(*net.IPNet); ok && laNoiBo(n.IP) {
+				ds = append(ds, cardMang{n.IP.To4(), hangMang(i.Name, n.IP)})
 			}
-			for _, m := range noiBo {
-				if m.Contains(n.IP) {
-					ds = append(ds, d{n.IP.To4(), hangMang(i.Name, n.IP)})
-					break
-				}
-			}
+		}
+	}
+	r := xepDiaChi(ds, ipRaMang())
+	if ChiDinh != nil {
+		r = append([]net.IP{ChiDinh}, slices.DeleteFunc(r, ChiDinh.Equal)...)
+	}
+	return r
+}
+
+type cardMang struct {
+	ip   net.IP
+	hang int
+}
+
+func laNoiBo(ip net.IP) bool {
+	return ip.To4() != nil && slices.ContainsFunc(noiBo, func(m *net.IPNet) bool { return m.Contains(ip) })
+}
+
+// ipRaMang là địa chỉ máy này dùng khi đi ra ngoài. Nối kiểu UDP chỉ hỏi hệ điều hành đường đi, không gửi gói tin nào.
+func ipRaMang() net.IP {
+	c, err := net.Dial("udp4", "8.8.8.8:53")
+	if err != nil {
+		return nil
+	}
+	defer c.Close()
+	if a, ok := c.LocalAddr().(*net.UDPAddr); ok {
+		return a.IP.To4()
+	}
+	return nil
+}
+
+// xepDiaChi đưa card đang thật sự nối mạng lên đầu. Máy có cài máy ảo thường có thêm card tên “Ethernet 3” mà không máy
+// nào khác vào được, nên không thể chỉ dựa vào tên.
+func xepDiaChi(ds []cardMang, raMang net.IP) (r []net.IP) {
+	if len(ds) == 0 && laNoiBo(raMang) { // hệ điều hành không cho liệt kê card mạng
+		return []net.IP{raMang}
+	}
+	for i := range ds {
+		if ds[i].ip.Equal(raMang) && ds[i].hang < 3 {
+			ds[i].hang = -1
 		}
 	}
 	sort.SliceStable(ds, func(i, j int) bool { return ds[i].hang < ds[j].hang })
-	if ChiDinh != nil {
-		r = append(r, ChiDinh)
-	}
 	for _, x := range ds {
-		if !x.ip.Equal(ChiDinh) {
-			r = append(r, x.ip)
-		}
+		r = append(r, x.ip)
 	}
-	return
+	return r
 }

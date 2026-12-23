@@ -36,5 +36,14 @@ jobs:
         run: |
           sh phat-hanh/dong-goi.sh "$RUNNER_TEMP/goi"
           cd "$RUNNER_TEMP/goi"
-          printf 'Giải nén vào một thư mục riêng rồi bấm đúp KhaoThi.exe. Cách dùng nằm trong HUONG-DAN.txt.\n\nSHA-256 của file zip: %s\n' "$(sha256sum KhaoThi-Windows.zip | cut -d' ' -f1)" > ghi-chu.txt
-          gh release create "${{ steps.ban.outputs.v }}" KhaoThi-Windows.zip --target "$GITHUB_SHA" --title "Khảo thí ${{ steps.ban.outputs.v }}" --notes-file ghi-chu.txt
+          {
+            echo 'Tải **KhaoThi.exe** về một máy Windows rồi mở file đó: địa chỉ máy chủ hiện ra ngay. Không phải giải nén hay cài đặt.'
+            echo
+            echo 'Bản .zip có kèm HUONG-DAN.txt và giữ dữ liệu trong cùng thư mục.'
+            echo
+            echo 'SHA-256:'
+            echo '```'
+            sha256sum KhaoThi.exe KhaoThi-Windows.zip
+            echo '```'
+          } > ghi-chu.txt
+          gh release create "${{ steps.ban.outputs.v }}" KhaoThi.exe KhaoThi-Windows.zip --target "$GITHUB_SHA" --title "Khảo thí ${{ steps.ban.outputs.v }}" --notes-file ghi-chu.txt
