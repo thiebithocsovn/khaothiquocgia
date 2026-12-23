@@ -32,16 +32,15 @@ if (q.has('ca') || q.has('mc')) {
 }
 
 // Hỏi máy chủ của trường có đang mở không. Chỉ hỏi được địa chỉ Internet; localhost thì trình duyệt không cho trang này hỏi.
-async function tham(m, noi, tiep) {
+async function tham(m, mau, tiep) {
   const huy = new AbortController(), het = setTimeout(() => huy.abort(), 9000);
   try {
     const r = await fetch(goc_may(m) + '/api/trang-chu', { cache: 'no-store', credentials: 'omit', signal: huy.signal });
     if (!r.ok) throw new Error();
     await r.json();
-    if (!noi.isConnected) return;
-    tiep?.();
+    if (mau.isConnected) tiep?.();
   } catch {
-    if (noi.isConnected) noi.hidden = false;
+    if (mau.isConnected) mau.prepend(h('p.bao.loi', { role: 'alert' }, 'Chưa kết nối được với trường. Vui lòng thử lại sau.'));
   } finally { clearTimeout(het); }
 }
 
@@ -60,17 +59,15 @@ function ve(ky) {
     if (ky !== k) { history.replaceState(null, '', k ? '#dang-ky' : location.pathname); ve(k); }
   };
   const den = duong(m || 'localhost') + (ky ? location.hash === '#dang-ky-truong' ? '#dang-ky-truong' : '#dang-ky' : sau());
-  const noi = h('p.bao.loi', { role: 'alert', hidden: true }, 'Chưa kết nối được với trường. Vui lòng thử lại sau.');
   const huongDan = [h('p', 'Mở KhaoThi.exe trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
     h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
     h('p', h('a', { href: TAI }, 'Tải KhaoThi.exe'), ' · ',
       h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt'))];
   const mau = h('div.xep',
-    TEN_MIEN.test(m) && noi,
     h('a.nut.chinh.lon', { href: den }, ky ? 'Tiếp tục đăng ký' : sau() ? 'Mở ca thi này' : 'Đăng nhập giáo viên', hinh('dong')),
     h('p.phu-cong', ky ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: () => chon(!ky) }, ky ? 'Đăng nhập' : 'Đăng ký')));
   thay(goc, congGv(mau, huongDan, () => chon(false), () => chon(true), ky, true));
   if (TEN_MIEN.test(m)) {
-    tham(m, noi, sau() && !ky ? () => location.replace(den) : null); // máy đang mở thì vào thẳng ca thi
+    tham(m, mau, sau() && !ky ? () => location.replace(den) : null); // máy đang mở thì vào thẳng ca thi
   }
 }
