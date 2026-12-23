@@ -35,12 +35,13 @@ if (q.has('ca') || q.has('mc')) {
 async function tham(m, noi, tiep) {
   const huy = new AbortController(), het = setTimeout(() => huy.abort(), 9000);
   try {
-    const t = await (await fetch(goc_may(m) + '/api/trang-chu', { cache: 'no-store', credentials: 'omit', signal: huy.signal })).json();
+    const r = await fetch(goc_may(m) + '/api/trang-chu', { cache: 'no-store', credentials: 'omit', signal: huy.signal });
+    if (!r.ok) throw new Error();
+    await r.json();
     if (!noi.isConnected) return;
-    thay(noi, h('i.cham.xanh', { 'aria-hidden': 'true' }), 'Đã nối với máy chủ ' + (t.ten_truong || 'của trường') + '. Dữ liệu ở đây và ở localhost là một.');
     tiep?.();
   } catch {
-    if (noi.isConnected) thay(noi, h('i.cham', { 'aria-hidden': 'true' }), 'Chưa nối được với máy chủ của trường. Kiểm tra máy đang bật, KhaoThi.exe đang mở và đường hầm Internet đang chạy.');
+    if (noi.isConnected) noi.hidden = false;
   } finally { clearTimeout(het); }
 }
 
@@ -59,18 +60,17 @@ function ve(ky) {
     if (ky !== k) { history.replaceState(null, '', k ? '#dang-ky' : location.pathname); ve(k); }
   };
   const den = duong(m || 'localhost') + (ky ? location.hash === '#dang-ky-truong' ? '#dang-ky-truong' : '#dang-ky' : sau());
-  const noi = h('p.noi-may', { role: 'status' });
+  const noi = h('p.bao.loi', { role: 'alert', hidden: true }, 'Chưa kết nối được với trường. Vui lòng thử lại sau.');
   const huongDan = [h('p', 'Mở KhaoThi.exe trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
     h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
-    h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt')];
+    h('p', h('a', { href: TAI }, 'Tải KhaoThi.exe'), ' · ',
+      h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt'))];
   const mau = h('div.xep',
-    TEN_MIEN.test(m) ? noi : h('p.mo.nho', m ? 'Tiếp tục trên máy chủ của trường tại ' + m + '.' : 'Mở KhaoThi.exe trên máy này để đăng nhập và tổ chức thi.'),
+    TEN_MIEN.test(m) && noi,
     h('a.nut.chinh.lon', { href: den }, ky ? 'Tiếp tục đăng ký' : sau() ? 'Mở ca thi này' : 'Đăng nhập giáo viên', hinh('dong')),
-    !TEN_MIEN.test(m) && h('p.phu-cong', 'Trường chưa có máy chủ? ', h('a', { href: TAI }, 'Tải KhaoThi.exe'), '. Mở file là địa chỉ máy chủ hiện ra, không phải cài.'),
     h('p.phu-cong', ky ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: () => chon(!ky) }, ky ? 'Đăng nhập' : 'Đăng ký')));
   thay(goc, congGv(mau, huongDan, () => chon(false), () => chon(true), ky, true));
   if (TEN_MIEN.test(m)) {
-    thay(noi, h('i.cham', { 'aria-hidden': 'true' }), 'Đang nối với ' + m + '…');
     tham(m, noi, sau() && !ky ? () => location.replace(den) : null); // máy đang mở thì vào thẳng ca thi
   }
 }
