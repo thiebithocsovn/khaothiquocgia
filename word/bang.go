@@ -85,6 +85,7 @@ type Bang struct {
 type Doan struct {
 	Chu       string
 	Dam, Giua bool
+	SangTrang bool // bắt đầu một trang mới
 	Bang      *Bang
 }
 
@@ -110,6 +111,9 @@ func Viet(v VanBan) []byte {
 		b.WriteString(`</w:t></w:r></w:p>`)
 	}
 	for _, d := range v.Doan {
+		if d.SangTrang {
+			b.WriteString(`<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>`)
+		}
 		if d.Bang == nil {
 			doan(d.Chu, d.Dam, d.Giua, 80)
 			continue

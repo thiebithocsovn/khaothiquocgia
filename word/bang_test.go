@@ -46,6 +46,9 @@ func TestVietVanBanDocLaiDuoc(t *testing.T) {
 			{{Chu: "1"}, {Chu: "2\n(0,5 điểm)"}, {Chu: ""}},
 		}}},
 	}})
+	if x := Viet(VanBan{Doan: []Doan{{Chu: "Một"}, {Chu: "Hai", SangTrang: true}}}); !LaWord(x) || len(x) <= len(Viet(VanBan{Doan: []Doan{{Chu: "Một"}, {Chu: "Hai"}}})) {
+		t.Error("không có dấu sang trang")
+	}
 	if !LaWord(b) {
 		t.Fatal("không phải file Word")
 	}

@@ -604,6 +604,6 @@ func (b *BanDo) XuatWord(m MaTran, ten string) []byte {
 	mon := strings.ToUpper(b.Mon) + " – LỚP " + strings.TrimSpace(strings.TrimPrefix(strings.ToUpper(b.Lop), "LỚP"))
 	return word.Viet(word.VanBan{Ngang: true, Doan: []word.Doan{
 		{Chu: "MA TRẬN " + strings.ToUpper(ten), Dam: true, Giua: true}, {Chu: mon, Dam: true, Giua: true}, {Bang: mt},
-		{Chu: "BẢN ĐẶC TẢ " + strings.ToUpper(ten), Dam: true, Giua: true}, {Chu: mon, Dam: true, Giua: true}, {Bang: dt},
+		{Chu: "BẢN ĐẶC TẢ " + strings.ToUpper(ten), Dam: true, Giua: true, SangTrang: true}, {Chu: mon, Dam: true, Giua: true}, {Bang: dt},
 	}})
 }
