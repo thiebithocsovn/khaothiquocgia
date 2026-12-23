@@ -1,0 +1,142 @@
+/* Chỉ tô nền lúc đang ở cổng đăng nhập. Phòng chờ và màn hình thi dùng thi.css. */
+body:has(.cong-do, .dang-mo) {
+  --but: #ae000e;
+  --but-dam: #87000a;
+  display: flex; flex-direction: column;
+  min-height: 100vh; min-height: 100svh;
+  background: url(dong-son.svg) center / 100% 100% no-repeat,
+    radial-gradient(ellipse 80% 75% at 50% 2%, #e20610 0%, #bf000c 40%, transparent 85%),
+    linear-gradient(170deg, #8d000b, #92000d 38%, #4e0006);
+}
+body:has(.cong-do, .dang-mo) #goc { margin: auto 0; }
+body:has(.cong-do, .dang-mo) .luu-y {
+  color: #ffdfde; background: transparent;
+  text-wrap: balance; font-size: clamp(11px, .93vw, 13px); padding: 3px 16px 10px;
+}
+.dang-mo { text-align: center; padding: 32px; color: #fff; }
+.dang-mo a { color: inherit; }
+.cong-do {
+  --chi: #303032; --chi-nhat: #55545a; --tim: #b1000e; --but: #ac000d; --but-dam: #88000a;
+  background: none; color: #fff;
+  font-size: clamp(14px, min(1.22vw, 2.16svh), 20px);
+  padding: 1.35em 16px .3em;
+  display: flex; flex-direction: column; align-items: center;
+}
+.nhan-hieu {
+  display: flex; align-items: center; justify-content: center;
+  font-size: min(1em, 3vw); line-height: 1.18;
+  gap: 1.1em; margin-bottom: 1.5em;
+}
+.nhan-hieu img { display: block; width: 8.7em; height: 5.75em; }
+.nhan-hieu b { display: block; font-size: 3.48em; letter-spacing: .006em; }
+.nhan-hieu span { display: block; font-size: 1.68em; font-weight: 600; margin-top: .05em; }
+.cong-do .than-cong {
+  width: min(100%, 35em); padding: 1.72em 2.7em 1.65em; border: 0;
+  border-radius: 1.28em; box-shadow: 0 .55em 2.4em #3c000428, 0 2px 6px #3c00041a;
+  color: var(--chi); background: white;
+}
+.cong-do .than-cong > * + * { margin-top: 1.3em; }
+.tieu-de-cong { text-align: center; }
+.tieu-de-cong h1 { font-size: 2.24em; line-height: 1.3; color: var(--tim); letter-spacing: -.02em; }
+.tieu-de-cong b, .tieu-de-cong p { display: block; margin-top: 8px; font-size: .93em; color: var(--chi-nhat); }
+.cong-do .than-cong .xep { gap: 1.12em; }
+.cong-do .than-cong label.o { font-size: 1.17em; font-weight: 700; line-height: 1.4; }
+.cong-do label.o > span::after { content: ' *'; color: #d00011; }
+.cong-do .than-cong label.o > input {
+  font-size: max(16px, .96em); min-height: 2.85em; margin-top: .35em;
+  padding: .44em .7em; border: 1.5px solid #99999e; border-radius: .47em;
+  color: #222126; line-height: 1.4;
+}
+.cong-do .than-cong input::placeholder { font-size: 1em; color: #69696e; opacity: 1; }
+.cong-do .than-cong label.o > input:is([name=sbd], [name=ma_ca]) {
+  padding-left: 4.1em; background-repeat: no-repeat; background-position: .9em center; background-size: 1.8em;
+}
+.cong-do input[name=sbd] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' stroke='%23636367' stroke-linejoin='round' stroke-linecap='round' stroke-width='2' fill='none'%3E%3Crect x='2' y='6' width='28' height='21' rx='2'/%3E%3Ccircle cx='10.5' cy='14' r='3'/%3E%3Cpath d='M6 22q4.5-7 9 0m4-10h7m-7 4h7m-7 4h4'/%3E%3C/svg%3E");
+}
+.cong-do input[name=ma_ca] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23636367' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M4 4h5v5H4zM13.5 4h5v5h-5zM23 4h5v5h-5zM4 13.5h5v5H4zM13.5 13.5h5v5h-5zM23 13.5h5v5h-5zM4 23h5v5H4zM13.5 23h5v5h-5zM23 23h5v5h-5z'/%3E%3C/svg%3E");
+}
+.cong-do .than-cong label.o > input:focus { outline: 3px solid #c000121c; outline-offset: 1px; border-color: var(--tim); }
+.cong-do .than-cong .nut.lon {
+  font-size: 1.3em; font-weight: 700; min-height: 2.6em;
+  border-radius: .45em; line-height: 1.3; padding: .5em; gap: .35em;
+}
+.cong-do .than-cong form .nut.chinh {
+  font-size: 1.56em; min-height: 2.2em; padding: .35em; margin-top: .39em; border-radius: .34em;
+}
+.cong-do form .nut.chinh::after {
+  content: ''; width: 1.1em; height: 1em; background: currentColor;
+  clip-path: polygon(0 45%,79% 45%,49% 14%,57% 6%,100% 50%,57% 94%,49% 86%,79% 55%,0 55%);
+}
+.cong-do .than-cong .nut.chinh:disabled { background: #946168; color: white; }
+.cong-do .than-cong .nhac-sbd {
+  display: flex; align-items: center; justify-content: center; gap: .62em;
+  color: var(--chi-nhat); font-size: 1.04em; margin-top: 1.25em; line-height: 1.45;
+}
+.nhac-sbd .net { width: 1.55em; height: 1.55em; }
+.cong-do a.doi-cong:not(.nut) {
+  display: inline-flex; align-items: center; gap: .55em; min-height: 44px;
+  font-size: 1.38em; font-weight: 600; margin-top: .92em;
+  text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: .07em;
+}
+.cong-do .doi-cong .net { width: 1.55em; height: 1.55em; }
+.cong-do nav { justify-content: center; flex-wrap: wrap; gap: 0; margin-top: .72em; color: #ffefdf; }
+.cong-do nav :is(a, button):not(.nut) { padding: 0 .85em; min-height: 38px; display: inline-flex; align-items: center; }
+.cong-do nav > * + * { position: relative; }
+.cong-do nav > * + *::before { position: absolute; left: 0; height: 1em; border-left: 1px solid #ffdfd780; content: ''; }
+.cong-do :is(a.doi-cong, nav a, nav button):not(.nut):hover { color: #ffe289; }
+.cong-do :focus-visible { outline-color: #ffdf7d; }
+.cong-do .than-cong :focus-visible { outline-color: var(--tim); }
+.cong-do .than-cong :is(.xep > p, .ho-tro, .noi-may, .tin-truong) { font-size: clamp(14px, .9em, 17px); }
+body:has(.cong-do) dialog { border-radius: 16px; }
+body:has(.cong-do) dialog h2 { color: var(--but); font-size: 21px; }
+body:has(.cong-do) dialog::backdrop { background: #26000488; }
+@media (max-width: 800px) {
+  .cong-do { font-size: clamp(14px, 3.35vw, 16px); }
+  .cong-do .than-cong { padding: 1.7em 1.5em; }
+  .cong-do .than-cong label.o > input:is([name=sbd], [name=ma_ca]) { padding-left: 2.8em; background-position: .7em center; background-size: 1.5em; }
+  .cong-do .tieu-de-cong h1 { font-size: 1.85em; }
+  .cong-do .than-cong .nhac-sbd { font-size: .94em; }
+  .cong-do nav { font-size: 12px; }
+  .cong-do nav :is(a, button):not(.nut) { min-height: 44px; padding: 0 .62em; }
+}
+@media (max-width: 480px) {
+  .cong-do { padding: 24px 14px 0; }
+  .cong-do .than-cong { padding: 24px clamp(15px, 5.3vw, 23px); }
+  .cong-do .than-cong input::placeholder { font-size: min(14px, 3.7vw); }
+  .cong-do .than-cong .nhac-sbd { font-size: min(14px, 3.6vw); gap: .4em; }
+  .cong-do .tieu-de-cong h1 { font-size: clamp(21px, 6.5vw, 28px); }
+  .cong-do .than-cong form .nut.chinh { font-size: 20px; min-height: 48px; }
+  .cong-do a.doi-cong:not(.nut) { font-size: 18px; }
+}
+@media (max-width: 360px) {
+  .cong-do nav { font-size: 11px; }
+  .cong-do nav :is(a, button):not(.nut) { padding: 0 .48em; }
+  .cong-do .than-cong .nhac-sbd { font-size: 12px; }
+}
+@media (min-width: 1200px) {
+  .cong-do nav { font-size: clamp(14px, .96vw, 16px); }
+}
+@media (max-width: 480px) and (max-height: 640px) {
+  .cong-do { padding-top: 12px; }
+  .nhan-hieu { margin-bottom: 1em; }
+  .cong-do .than-cong { padding-block: 17px; }
+  .cong-do .than-cong > * + *, .cong-do .than-cong .nhac-sbd { margin-top: .9em; }
+  .cong-do .than-cong .xep { gap: .87em; }
+  .cong-do a.doi-cong:not(.nut), .cong-do nav { margin-top: .3em; }
+}
+/* Chừa chỗ cho tên trường, mã riêng và phiếu xác nhận mà không đẩy nút vào thi xuống quá xa. */
+@media (min-width: 761px) {
+  .cong-do:has(.xac-nhan-em) { padding-top: 1em; font-size: clamp(14px, 1.8svh, 17px); }
+  .cong-do:has(.xac-nhan-em) .nhan-hieu { font-size: .7em; margin-bottom: 1.2em; }
+  .cong-do:has(.xac-nhan-em) .than-cong { width: min(100%, 39em); padding: 1.35em 2.1em; }
+  .cong-do:has(.xac-nhan-em) .tieu-de-cong h1 { font-size: 1.85em; }
+  .cong-do:has(.xac-nhan-em) .than-cong form .nut.chinh { margin-top: 0; }
+  .cong-do:has(.xac-nhan-em) .than-cong label.o { font-size: 1.05em; }
+}
+.cong-do:has(.xac-nhan-em) .than-cong > * + * { margin-top: .82em; }
+.cong-do:has(.xac-nhan-em) form.xep { gap: .8em; }
+.cong-do:has(.xac-nhan-em) .tin-truong { padding: 8px 12px; }
+.cong-do .xac-nhan-em { padding: 10px 14px; }
+.cong-do .xac-nhan-em dl { gap: 3px; margin-bottom: 5px; }

@@ -2,19 +2,27 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khảo thí · Hệ thống thi trực tuyến</title>
-<meta name="description" content="Giáo viên đăng nhập để tổ chức kỳ thi. Học sinh nhập số báo danh và mã kỳ thi, kiểm tra họ tên rồi vào thi.">
-<link rel="icon" href="tinh/cong.svg">
+<meta name="theme-color" content="#a5000e">
+<title>Khảo Thí · Hệ thống thi trực tuyến</title>
+<meta name="description" content="Nhập số báo danh và mã kỳ thi, kiểm tra họ tên rồi vào phòng thi. Giáo viên đăng nhập để tổ chức kỳ thi.">
+<link rel="icon" href="sach.svg">
 <link rel="stylesheet" href="tinh/chung.css">
 <link rel="stylesheet" href="tinh/cong.css">
+<link rel="stylesheet" href="tinh/thi.css">
+<link rel="stylesheet" href="tinh/thu-vien/katex.min.css">
+<link rel="stylesheet" href="cong-do.css">
+<script defer src="tinh/thu-vien/katex.min.js"></script>
+<script defer src="tinh/thu-vien/mhchem.min.js"></script>
+<script defer src="tinh/thu-vien/auto-render.min.js"></script>
+<script defer src="tinh/thu-vien/giai-ma.js"></script>
 </head>
 <body>
-<div id="goc"><p class="luu-y" role="status">Đang mở trang đăng nhập… <a href="hoc-sinh/">Học sinh vào thi</a></p></div>
+<div id="goc"><p class="dang-mo" role="status">Đang mở cổng thí sinh…</p></div>
 <p class="luu-y">Đây không phải trang của cơ quan nhà nước và không tổ chức kỳ thi quốc gia nào.</p>
 <noscript>Vui lòng bật JavaScript để đăng nhập hoặc vào thi.</noscript>
-<script type="module" src="giao-vien/cua.js"></script>
+<script type="module" src="hoc-sinh/noi.js"></script>
 </body>
 </html>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%">
+  <style>
+    .doc { display: none; }
+    @media (max-width: 760px) {
+      .ngang { display: none; }
+      .doc { display: inline; }
+      .luon { opacity: .24; }
+    }
+    @media (max-height: 710px) {
+      .doc { opacity: .34; }
+      .chim-doc { display: none; }
+    }
+  </style>
+  <defs>
+    <!-- Chim Lạc, dùng lại ở các vành trống và góc phải màn hình. -->
+    <g id="chim" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4">
+      <path d="M1 80l85-10q31-4 43-30l6-13q3-8 11-9l61-17-56 25q-6 3-9 11l-4 10q-10 22-24 30L90 88l6-10z"/>
+      <path d="M13 78l75-4q35-5 46-32l6-14m9-6 22-7M90 70l-9-30-24-16 30-3q9-1 13 7l14 29M65 25l21 1q7 0 10 7l13 28M72 30l14 1q4 0 6 6l12 27M79 35l6 1q2 0 3 4l10 27M87 45l6 23M94 44l11-1m-10 5 12-1m-10 5 11-1M68 72l-9-10-38 6 37-2 5 6M48 73l-3-4"/>
+      <path d="M110 77q-7 13-25 20l14-2q14-5 20-22M122 57l11 8m-8-12 11 7m-8-11 10 6m-7-10 9 5m-7-9 9 4m-6-9 8 4M102 82l29-17"/>
+      <circle cx="144" cy="24" r="2.6"/>
+      <path d="M89 70 25 76m86-18 8 3m-5-6 8 3"/>
+    </g>
+    <!-- Lặp các nét khắc quanh tâm trống. -->
+    <g id="tia">
+      <path d="M-20-99 0-181 20-99 0 2Z" fill="currentColor" stroke="none"/>
+      <path d="M-12-144 0-177 12-144 0-155Z M-7-133 0-143 7-133" transform="rotate(11.25)" fill="none" stroke-width="3"/>
+    </g>
+    <g id="ngoai" fill="none" stroke-width="3">
+      <path d="M-10-350 0-377 10-350ZM-2-354 0-363 2-354Z"/>
+      <circle cy="-336" r="4" fill="currentColor" stroke="none"/>
+      <circle cy="-336" r="4" fill="currentColor" stroke="none" transform="rotate(2.25)"/>
+    </g>
+    <g id="rang"><use xlink:href="#ngoai"/><use xlink:href="#ngoai" transform="rotate(4.5)"/><use xlink:href="#ngoai" transform="rotate(9)"/><use xlink:href="#ngoai" transform="rotate(13.5)"/><use xlink:href="#ngoai" transform="rotate(18)"/></g>
+    <g id="cung">
+      <use xlink:href="#rang"/>
+      <use xlink:href="#rang" transform="scale(.60)"/>
+      <use xlink:href="#chim" transform="rotate(-10.5) translate(-58 -302) scale(.55 .6)" stroke-width="4"/>
+    </g>
+    <g id="doi"><use xlink:href="#tia"/><use xlink:href="#tia" transform="rotate(22.5)"/><use xlink:href="#cung"/><use xlink:href="#cung" transform="rotate(22.5)"/></g>
+    <g id="phan-tu"><use xlink:href="#doi"/><use xlink:href="#doi" transform="rotate(45)"/></g>
+    <g id="mat-trong" fill="none" stroke="currentColor" stroke-width="3">
+      <use xlink:href="#phan-tu"/><use xlink:href="#phan-tu" transform="rotate(90)"/><use xlink:href="#phan-tu" transform="rotate(180)"/><use xlink:href="#phan-tu" transform="rotate(270)"/>
+      <circle r="192"/><circle r="196"/><circle r="208"/><circle r="230"/><circle r="236"/><circle r="318"/><circle r="324"/><circle r="330"/><circle r="344"/><circle r="382"/><circle r="387"/>
+      <path stroke-width="1.5" stroke-dasharray="2 5" d="M0-313a313 313 0 1 1 0 626 313 313 0 1 1 0-626Z"/>
+    </g>
+    <linearGradient id="song" x1="0" y1="0" x2=".24" y2="1">
+      <stop stop-color="#f51b22"/><stop offset=".49" stop-color="#bd0010"/><stop offset="1" stop-color="#77000b"/>
+    </linearGradient>
+    <linearGradient id="lua" x1="0" y1="0" x2="1" y2=".1">
+      <stop stop-color="#8f000b"/><stop offset=".52" stop-color="#ba0311"/><stop offset="1" stop-color="#680009"/>
+    </linearGradient>
+    <linearGradient id="vien">
+      <stop stop-color="#94000a"/><stop offset=".25" stop-color="#fab354"/><stop offset=".37" stop-color="#ffb253" stop-opacity=".14"/><stop offset=".58" stop-color="#ffb253" stop-opacity=".1"/><stop offset=".8" stop-color="#ffc45c"/><stop offset="1" stop-color="#a32c14"/>
+    </linearGradient>
+  </defs>
+  <svg class="ngang" x="0" y="-1%" width="23.5%" height="85%" viewBox="0 -391 392 782" preserveAspectRatio="xMinYMid meet">
+    <use xlink:href="#mat-trong" x="-8" color="#ff6652" opacity=".39"/>
+  </svg>
+  <svg class="ngang" x="75%" y="18%" width="23%" height="44%" viewBox="0 0 386 258" preserveAspectRatio="xMaxYMid meet" stroke="#ffc35b">
+    <use xlink:href="#chim" x="176" y="8"/>
+    <use xlink:href="#chim" transform="translate(78 116) scale(.71)"/>
+    <use xlink:href="#chim" transform="translate(4 190) scale(.48)"/>
+  </svg>
+  <svg class="doc" x="0" y="0" width="43%" height="61%" viewBox="0 -240 390 780" preserveAspectRatio="xMinYMin meet">
+    <use xlink:href="#mat-trong" color="#ff7663" opacity=".22"/>
+  </svg>
+  <svg class="doc chim-doc" x="60%" y="1.4%" width="37%" height="8%" viewBox="0 0 386 258" preserveAspectRatio="xMaxYMin meet" stroke="#ffcd6c" opacity=".88">
+    <use xlink:href="#chim" x="176" y="8"/>
+    <use xlink:href="#chim" transform="translate(78 116) scale(.71)"/>
+    <use xlink:href="#chim" transform="translate(4 190) scale(.48)"/>
+  </svg>
+  <svg width="100%" height="100%" viewBox="0 0 1672 940" preserveAspectRatio="none">
+  <path fill="url(#song)" opacity=".87" d="M0 800C330 819 644 965 943 891Q1285 768 1672 635V940H0Z"/>
+  <path fill="url(#lua)" opacity=".84" d="M0 839C463 968 946 894 1258 871Q1513 856 1672 807V940H0Z"/>
+  <path class="luon" fill="none" stroke="url(#vien)" stroke-width="2" d="M-8 820C530 970 1020 886 1680 747"/>
+  </svg>
+</svg>

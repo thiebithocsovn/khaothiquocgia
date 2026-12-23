@@ -20,6 +20,8 @@ const net = {
   khien: 'M12 2l9 4v5q0 7-9 11Q3 18 3 11V6z M8 12l3 3 5-6',
   may: 'M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M12 18v3 M8 21h8',
   nguoi: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2q0-4 5-4h6q5 0 5 4v2',
+  thay: 'M16.5 6.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0 M3 21q0-9 9-9t9 9z M11 13l1 2 1-2m-1 2-1.2 2.5L12 19l1.2-1.5L12 15',
+  nhac: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 7v.5 M11 11h1v6h1',
   nhom: 'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M2 21v-2q0-4 5-4h4q5 0 5 4v2 M17 4a4 4 0 0 1 0 8 M19 15q3 1 3 5',
   khoa: 'M5 10h14q2 0 2 2v7q0 2-2 2H5q-2 0-2-2v-7q0-2 2-2 M7 10V7a5 5 0 0 1 10 0v3',
   mat: 'M2 12q10-15 20 0-10 15-20 0z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
@@ -50,25 +52,45 @@ const loiDan = [
 ];
 
 export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, dangNhap, dangMoKy = false,
-  trenGitHub = false, docTen = true, doiVai = true }) {
+  trenGitHub = false, docTen = true, doiVai = true, chonMay }) {
   const ten = h('b', 'Khảo thí'), bao = h('section.tin-truong', { hidden: true }, h('h2', 'Thông báo'), h('p')),
     hoTro = h('p.ho-tro', { hidden: true });
   const dat = t => {
     ten.textContent = t.ten_truong || 'Khảo thí';
+    if (trenGitHub) ten.hidden = !t.ten_truong;
     bao.lastChild.textContent = t.thong_bao || ''; bao.hidden = !t.thong_bao;
     hoTro.textContent = t.ho_tro || ''; hoTro.hidden = !t.ho_tro;
     document.title = (hocSinh ? 'Học sinh vào thi' : 'Đăng nhập giáo viên') + ' · ' + ten.textContent;
   };
-  const hs = trenGitHub ? new URL('../hoc-sinh/', import.meta.url).href : '/hoc-sinh';
   const troGiup = () => xem('Hướng dẫn', huongDan);
+  const docThongTin = khung => {
+    if (docTen) { dat(truongDaNho()); docTruong().then(t => { if (khung.isConnected) dat(t); }); }
+    return khung;
+  };
+  if (trenGitHub) {
+    const dia = d => new URL('../' + d, import.meta.url).href;
+    ten.hidden = true;
+    return docThongTin(h('main.cong.cong-do',
+      h('div.nhan-hieu', h('img', { src: dia('sach.svg'), alt: '' }),
+        h('div', h('b', 'KHẢO THÍ'), h('span', 'Hệ thống thi trực tuyến'))),
+      h('section.than-cong', { 'aria-label': tieuDe },
+        h('div.tieu-de-cong', h('h1', tieuDe), ten, moTa && h('p', moTa)),
+        bao, than, hoTro),
+      doiVai && h('a.doi-cong', { href: dia(hocSinh ? 'giao-vien/' : 'hoc-sinh/') },
+        hinh(hocSinh ? 'thay' : 'mu'), hocSinh ? 'Đăng nhập giáo viên' : 'Học sinh vào thi'),
+      h('nav', { 'aria-label': 'Trợ giúp' },
+        chonMay && bam('Kết nối máy chủ', chonMay),
+        bam('Hướng dẫn', troGiup),
+        h('a', { href: dia('gioi-thieu.html') }, 'Giới thiệu'))));
+  }
   const gioiThieu = () => xem('Giới thiệu', [h('p', loiDan[0]), h('p', 'Nhà trường quản lý tài khoản, duyệt kỳ thi và tổng hợp điểm. Dữ liệu thi được lưu trên máy chủ của trường.')]);
-  const nutHocSinh = (noiDung, lop = '') => h('a' + lop, { href: hs }, noiDung);
+  const nutHocSinh = (noiDung, lop = '') => h('a' + lop, { href: '/hoc-sinh' }, noiDung);
   const hienLoiVaoThi = !hocSinh && doiVai;
   const khung = h('div.cong',
     h('header', h('div.gioi-han',
       h('div.hieu', h('i', hinh('sach')), h('span', ten, h('small', 'Hệ thống khảo thí'))),
       h('nav', { 'aria-label': 'Điều hướng chính' },
-        trenGitHub ? h('a.gioi-thieu', { href: new URL('../gioi-thieu.html', import.meta.url).href }, 'Giới thiệu') : bam('Giới thiệu', gioiThieu, '.gioi-thieu'),
+        bam('Giới thiệu', gioiThieu, '.gioi-thieu'),
         bam('Hướng dẫn', troGiup, '.tro-giup'),
         hienLoiVaoThi && nutHocSinh([hinh('mu'), 'Học sinh', hinh('dong')], '.tim')))),
     h('main', h('div.gioi-han',
@@ -80,12 +102,11 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
         h('div.tien-ich', hinh(hocSinh ? 'khien' : 'disk'), hocSinh ? 'Bài làm tự lưu và gửi lại khi có mạng' : 'Lưu trên máy chủ của trường, không mất phí cơ sở dữ liệu')),
       h('section.than-cong', { 'aria-label': tieuDe },
         h('div.dau-the', h('div', h('h2', tieuDe), h('p', moTa))),
-        !hocSinh && !trenGitHub && h('div.chon-muc', { role: 'group', 'aria-label': 'Tài khoản giáo viên' },
+        !hocSinh && h('div.chon-muc', { role: 'group', 'aria-label': 'Tài khoản giáo viên' },
           bam('Đăng nhập', dangNhap, dangMoKy ? '' : '.chon'), bam('Đăng ký', dangKy, dangMoKy ? '.chon' : '')),
         bao, than, hoTro,
         hienLoiVaoThi && h('div.doi-vai', nutHocSinh([hinh('nhom'), 'Học sinh vào thi']))))));
-  if (docTen) { dat(truongDaNho()); docTruong().then(t => { if (khung.isConnected) dat(t); }); }
-  return khung;
+  return docThongTin(khung);
 }
 
 // Hai ô và tờ xác nhận, dùng cho cả trang chưa biết máy chủ lẫn trang đã kết nối.
@@ -102,13 +123,19 @@ export function thongTinThi(sbd = '', ma = '') {
     const kyThi = k && [k.ten, k.mon && 'môn ' + k.mon, k.thoi_luong && Math.round(k.thoi_luong / 60) + ' phút'].filter(Boolean).join(', ');
     thay(phieu, k && h('dl', [['Họ và tên', k.ho_ten], ['Lớp', k.lop], ['Kỳ thi', kyThi]].filter(x => x[1]).map(([a, v]) => h('div', h('dt', a), h('dd', v)))), h('p', chu));
   };
-  return { oSbd, oMa, phieu, hien, cacO: [h('label.o', 'Số báo danh', oSbd), h('label.o', 'Mã kỳ thi', oMa)] };
+  return { oSbd, oMa, phieu, hien, cacO: [h('label.o', h('span', 'Số báo danh'), oSbd), h('label.o', h('span', 'Mã kỳ thi'), oMa)] };
 }
 
-export function congThi(mau, trenGitHub, docTen = true) {
+export function congThi(mau, trenGitHub, docTen = true, chonMay) {
   const huongDan = [h('p', 'Nhập đầy đủ số báo danh, gồm cả các số 0 ở đầu, và mã kỳ thi 6 chữ số do thầy cô đưa. Họ tên, lớp và kỳ thi của em sẽ tự hiện.'),
     h('p', 'Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô vừa nhập hoặc báo giám thị. Nếu được yêu cầu, nhập thêm mã riêng in trên phiếu dự thi.'),
     h('p', 'Sau khi vào phòng, chờ đề tự mở. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại.')];
+  if (trenGitHub) {
+    if (chonMay) huongDan.unshift(h('p', 'Nếu chưa kết nối, chọn “Kết nối máy chủ” và nhập địa chỉ do thầy cô cung cấp.'));
+    mau.elements.ma_ca.placeholder = 'Nhập mã kỳ thi gồm 6 chữ số';
+    return cong({ hocSinh: true, trenGitHub, docTen, tieuDe: 'Đăng nhập thí sinh', huongDan, chonMay,
+      than: [mau, h('p.nhac-sbd', hinh('nhac'), 'Giữ nguyên số 0 ở đầu số báo danh.')] });
+  }
   return cong({ hocSinh: true, trenGitHub, docTen, tieuDe: 'Học sinh vào thi', moTa: 'Nhập thông tin trên phiếu dự thi', huongDan,
     than: [mau, h('p.phu-cong', bam('Hướng dẫn vào thi', () => xem('Trước khi vào thi', huongDan), '.nut-chu'))] });
 }
