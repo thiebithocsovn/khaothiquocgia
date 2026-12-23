@@ -35,6 +35,8 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 		}{ch.TrangChu, ch.NhieuTruong}, nil
 	}))
 	x.Handle("POST /api/thiet-lap", ham(m.thietLap))
+	x.Handle("GET /api/may-chu-nay", ham(m.mayNay))
+	x.Handle("POST /api/may-chu-nay", ham(m.moTuongLua))
 	x.Handle("GET /api/qt/may-chu", m.quanTri(m.xemMayChu))
 	x.Handle("POST /api/qt/lenh", m.quanTri(m.lenhMayChu))
 

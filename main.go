@@ -5,14 +5,17 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -26,7 +29,16 @@ var phienBan = "3.6.0"
 
 const bienCon = "KHAOTHI_CON"
 
+// tepDiaChi nằm trong thư mục dữ liệu, ghi địa chỉ của chương trình đang chạy. Lỡ bấm mở lần nữa thì mở lại đúng trang đó.
+const tepDiaChi = "dang-chay.txt"
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "-mo-tuong-lua" { // bản chạy bằng quyền quản trị, xem may.XinMoTuongLua
+		if may.MoTuongLua() != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	may.ChuanBiManHinh("Khảo thí")
 	if len(os.Args) > 1 && os.Args[1] == "thu-tai" {
 		fs := flag.NewFlagSet("thu-tai", flag.ExitOnError)
@@ -67,7 +79,9 @@ func main() {
 	if os.Getenv(bienCon) == "" {
 		os.Exit(trongChung())
 	}
-	if err := chay(*thuMuc, *cs, *ct, *im || os.Getenv(bienCon) != "1"); err != nil {
+	if err := chay(*thuMuc, *cs, *ct, *im || os.Getenv(bienCon) != "1"); errors.Is(err, errDangChay) {
+		os.Exit(4)
+	} else if err != nil {
 		log.Print(err)
 		os.Exit(3) // lỗi khởi động: chạy lại cũng không hết
 	}
@@ -112,8 +126,12 @@ func trongChung() int {
 				return 0
 			case <-time.After(300 * time.Millisecond):
 			}
-			if c.ProcessState.ExitCode() == 3 {
+			switch c.ProcessState.ExitCode() {
+			case 3:
 				return cho(3)
+			case 4: // đã có bản đang chạy và trang của nó vừa được mở lại
+				time.Sleep(3 * time.Second)
+				return 0
 			}
 			// Không ai yêu cầu tắt thì mọi lần dừng, kể cả mã thoát 0, đều là sự cố.
 			fmt.Printf("%s Máy chủ dừng đột ngột (%v). Đang bật lại…\n", time.Now().Format("15:04:05"), err)
@@ -136,7 +154,11 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 		if err != nil {
 			return err
 		}
-		thuMuc = filepath.Join(filepath.Dir(tep), "KhaoThi-DuLieu")
+		cucBo := ""
+		if runtime.GOOS == "windows" {
+			cucBo, _ = os.UserCacheDir() // C:\Users\<tên>\AppData\Local
+		}
+		thuMuc = noiDuLieu(filepath.Dir(tep), cucBo)
 	}
 	if err := os.MkdirAll(thuMuc, 0o700); err != nil {
 		nha, e := os.UserHomeDir()
@@ -145,9 +167,16 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 		}
 		thuMuc = filepath.Join(nha, "KhaoThi-DuLieu")
 	}
-	khoa, err := khoaThuMuc(thuMuc)
+	khoa, trang, err := giuThuMuc(thuMuc, 12*time.Second)
 	if err != nil {
 		return err
+	}
+	if trang != "" {
+		fmt.Println("Chương trình đang chạy sẵn. Đã mở lại trang máy chủ:", trang)
+		if !im {
+			may.MoTrinhDuyet(trang)
+		}
+		return errDangChay
 	}
 	defer khoa.Close()
 	m, err := maychu.Mo(thuMuc)
@@ -177,32 +206,89 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 		return macDinh
 	}
 	return m.PhucVu(nc, cong(cs, 443, 8443), cong(ct, 80, 8080), func(url string) {
-		fmt.Println("Dữ liệu:", thuMuc)
-		trang := url + "/giao-vien"
+		trang := url + "/may-chu"
 		vai := m.CauHinh().Vai
-		if vai == "" || vai == maychu.VaiChinh || vai == maychu.VaiTatCa {
-			if ds := m.DiaChiThi(); len(ds) > 0 {
+		if vai == maychu.VaiTrungTam {
+			trang = url + "/giao-vien"
+		} else {
+			ds := m.DiaChiThi()
+			inDiaChi(ds)
+			if len(ds) > 0 && vai != maychu.VaiDuPhong {
 				if tep, err := bieuTuongHocSinh(ds[0]); err != nil {
 					fmt.Println("Chưa lưu được biểu tượng cho học sinh:", err)
 				} else {
-					fmt.Println("Chép một lần sang màn hình máy học sinh:", tep)
+					fmt.Println("Biểu tượng để chép sang máy học sinh:", tep)
 				}
 			}
 		}
-		switch vai {
-		case "":
-			trang = url + "/thiet-lap"
-		case maychu.VaiTrungTam:
-		default:
-			if d := m.DiaChiThi(); len(d) > 0 {
-				fmt.Println("Mạng trường:", strings.Join(d, "  hoặc  "))
-			}
+		fmt.Println("Dữ liệu:", thuMuc)
+		fmt.Println("Trang máy chủ trên máy này:", trang)
+		if err := os.WriteFile(filepath.Join(thuMuc, tepDiaChi), []byte(trang), 0o600); err != nil {
+			log.Print(err)
 		}
-		fmt.Println("Trang giáo viên trên máy này:", trang)
 		if !im {
 			may.MoTrinhDuyet(trang)
 		}
 	})
+}
+
+// giuThuMuc giành quyền dùng thư mục dữ liệu. Có bản khác đang chạy tốt thì trả về trang của bản đó. Bản khác đang tắt dở
+// (vừa đóng cửa sổ rồi mở lại ngay) thì chờ nó tắt xong.
+func giuThuMuc(d string, toiDa time.Duration) (khoa *os.File, dangChay string, err error) {
+	c := http.Client{Timeout: time.Second}
+	for han := time.Now().Add(toiDa); ; time.Sleep(200 * time.Millisecond) {
+		if khoa, err = khoaThuMuc(d); err == nil {
+			return khoa, "", nil
+		}
+		b, _ := os.ReadFile(filepath.Join(d, tepDiaChi))
+		if trang := string(b); strings.HasPrefix(trang, "http://localhost") {
+			goc := strings.TrimSuffix(strings.TrimSuffix(trang, "/may-chu"), "/giao-vien")
+			if r, e := c.Get(strings.Replace(goc, "localhost", "127.0.0.1", 1) + "/api/toi"); e == nil {
+				r.Body.Close()
+				if r.StatusCode == 200 {
+					return nil, trang, nil
+				}
+			}
+		}
+		if time.Now().After(han) {
+			return nil, "", err
+		}
+	}
+}
+
+var errDangChay = errors.New("chương trình đang chạy sẵn")
+
+// inDiaChi in địa chỉ thật to trong cửa sổ chương trình, phòng khi trình duyệt không tự mở.
+func inDiaChi(ds []string) {
+	ke := strings.Repeat("=", 60)
+	fmt.Println("\n" + ke)
+	if len(ds) == 0 {
+		fmt.Println("  Máy này chưa nối mạng nên chưa có địa chỉ cho học sinh.")
+	} else {
+		fmt.Println("  ĐỊA CHỈ MÁY CHỦ:  " + strings.TrimPrefix(ds[0], "http://"))
+		for _, d := range ds[1:] {
+			fmt.Println("             hoặc:  " + strings.TrimPrefix(d, "http://"))
+		}
+		fmt.Println("  Học sinh mở trình duyệt, gõ địa chỉ này là vào thi.")
+	}
+	fmt.Println(ke + "\n")
+}
+
+// noiDuLieu chọn chỗ cất dữ liệu. Bản đang dùng từ trước và bản giải nén từ .zip giữ dữ liệu cạnh chương trình. Tải thẳng
+// file .exe về mở thì dữ liệu nằm một chỗ cố định của người dùng: mở từ thư mục Tải xuống, đổi tên file hay tải bản mới
+// đều gặp lại đúng dữ liệu đó, và dọn thư mục Tải xuống không làm mất.
+func noiDuLieu(canh, cucBo string) string {
+	const ten = "KhaoThi-DuLieu"
+	d := filepath.Join(canh, ten)
+	for _, x := range []string{d, filepath.Join(canh, "HUONG-DAN.txt")} {
+		if _, err := os.Stat(x); err == nil {
+			return d
+		}
+	}
+	if cucBo == "" {
+		return d
+	}
+	return filepath.Join(cucBo, "KhaoThi", ten)
 }
 
 // Một biểu tượng cố định cho mọi ca, không mang tài khoản hoặc dữ liệu thí sinh.

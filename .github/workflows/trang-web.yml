@@ -24,7 +24,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Kiểm tra phần lõi
-        run: go test ./noidung ./matma ./goi ./excel ./trungtam ./truong ./maychu
+        run: go test ./noidung ./matma ./goi ./excel ./trungtam ./truong ./word ./maychu
       - name: Dựng trang
         run: sh trang/dung.sh _trang "$(git rev-parse --short HEAD)"
       - uses: actions/upload-pages-artifact@v3

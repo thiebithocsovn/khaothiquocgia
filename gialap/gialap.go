@@ -3,6 +3,7 @@ package gialap
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -10,12 +11,14 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
 	"os"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -40,7 +43,7 @@ func (d *do) ghi(loai string, t time.Duration, err error) {
 
 func (d *do) in(w io.Writer) (tongLoi int) {
 	fmt.Fprintf(w, "\n%-14s %9s %7s %11s %11s %13s\n", "Việc", "Số lượt", "Lỗi", "Nửa số (ms)", "99% (ms)", "Chậm nhất (ms)")
-	for _, k := range []string{"đăng nhập", "tải đề", "nhận khóa", "lưu bài", "nộp bài"} {
+	for _, k := range []string{"tra họ tên", "đăng nhập", "tải đề", "nhận khóa", "lưu bài", "nộp bài"} {
 		m := d.ms[k]
 		if len(m) == 0 {
 			continue
@@ -143,7 +146,7 @@ func Chay(args []string) error {
 	}
 	jar, _ := cookiejar.New(nil)
 	// Chương trình đo không kiểm chứng chỉ: nó chỉ gửi bài giả, không gửi gì cần giữ kín ngoài mật khẩu của người chạy.
-	tr := &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, MaxIdleConnsPerHost: 20000, MaxIdleConns: 20000, Proxy: nil}
+	tr := &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, MaxIdleConnsPerHost: 20000, MaxIdleConns: 20000, Proxy: nil, DialContext: moiKetNoiMotMay()}
 	qt := &may{*goc, &http.Client{Jar: jar, Timeout: 5 * time.Minute, Transport: tr}}
 	hs := &may{*goc, &http.Client{Timeout: 60 * time.Second, Transport: tr}}
 	if err := qt.goi("POST", "/api/gv/dang-nhap", "", map[string]string{"dang_nhap": *tk, "mat_khau": *mk}, nil); err != nil {
@@ -219,8 +222,27 @@ func Chay(args []string) error {
 				Ms int64 `json:"nhip_ms"`
 			} `json:"nhip"`
 		}
+		// Đúng như học sinh thật: tra họ tên trước, thấy đúng tên và lớp rồi mới bấm “Vào thi”.
+		y := map[string]string{"ma_ca": e.ca.ma, "sbd": e.SBD, "lop": e.Lop, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD}
+		if do1("tra họ tên", func() error {
+			var t struct {
+				Ca    string `json:"ca"`
+				HoTen string `json:"ho_ten"`
+				Lop   string `json:"lop"`
+			}
+			if err := hs.goi("POST", "/api/ts/tra-cuu", "", y, &t); err != nil {
+				return err
+			}
+			if t.HoTen == "" || t.Lop != e.Lop {
+				return fmt.Errorf("họ tên hoặc lớp của %s hiện sai", e.SBD)
+			}
+			y["ca"], y["ho_ten"] = t.Ca, t.HoTen
+			return nil
+		}) != nil {
+			return
+		}
 		if do1("đăng nhập", func() error {
-			return hs.goi("POST", "/api/ts/dang-nhap", "", map[string]string{"ma_ca": e.ca.ma, "sbd": e.SBD, "lop": e.Lop, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD}, &k)
+			return hs.goi("POST", "/api/ts/dang-nhap", "", y, &k)
 		}) != nil {
 			return
 		}
@@ -321,4 +343,18 @@ func Chay(args []string) error {
 	}
 	fmt.Println("ĐẠT: không có lượt lỗi, không mất câu nào.")
 	return nil
+}
+
+// moiKetNoiMotMay cho mỗi kết nối tới chính máy này một địa chỉ 127.x.x.x khác nhau. Máy chủ giới hạn số lượt theo
+// địa chỉ, nên nếu mọi em giả lập chung một địa chỉ thì bị chặn oan, không giống phòng máy thật.
+func moiKetNoiMotMay() func(context.Context, string, string) (net.Conn, error) {
+	var so atomic.Uint32
+	return func(nc context.Context, mang, dia string) (net.Conn, error) {
+		d := net.Dialer{Timeout: 30 * time.Second}
+		if h, _, _ := net.SplitHostPort(dia); h == "localhost" || h == "127.0.0.1" {
+			i := so.Add(1)
+			mang, d.LocalAddr = "tcp4", &net.TCPAddr{IP: net.IPv4(127, 1, byte(i>>8), byte(i))}
+		}
+		return d.DialContext(nc, mang, dia)
+	}
 }

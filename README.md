@@ -4,10 +4,11 @@
 
 ## Bắt đầu trên máy giáo viên
 
-1. Giải nén bản Windows 64 bit vào thư mục riêng trên ổ cứng của máy tổ chức. Nếu nâng cấp, đóng chương trình và sao lưu **cả thư mục dữ liệu** trước. Giữ bản cũ và bản sao ở nơi riêng. Dùng cùng phiên bản cho máy dự phòng.
-2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
-3. Mở **KhaoThi.exe**. Khi thiết lập lần đầu, giữ lựa chọn **Máy giáo viên tổ chức thi tại trường**, điền trường và tạo tài khoản quản trị. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
-4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để nhập hai tệp Excel theo mẫu. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
+1. **Máy mới:** tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở. Muốn giữ dữ liệu ngay cạnh chương trình thì dùng bản [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng.
+   **Nâng cấp máy đang dùng:** đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`, rồi chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Mở file mới ở thư mục khác thì chương trình bắt đầu với dữ liệu trống; dữ liệu cũ vẫn nằm ở thư mục cũ. Dùng cùng phiên bản cho máy dự phòng.
+2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** (có trong bản .zip) khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
+3. Mở **KhaoThi.exe**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
+4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
 5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
 6. Bấm **Bắt đầu tính giờ**. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
 7. Khi kết thúc, kiểm tra học sinh chưa nộp và các bài đến muộn trước khi khóa ca. Chấm bài, tải bảng điểm Excel và sao lưu dữ liệu. Trong **Ca thi**, mục **Lưu trên máy này** cho quản trị tại máy chủ biết chính xác thư mục đang dùng.
@@ -90,8 +91,12 @@ Mỗi trường là một khu riêng: trường này không thấy giáo viên, 
 
 ## Cài máy chủ
 
-1. Tải [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng rồi bấm đúp `KhaoThi.exe`. Chỉ dùng bản phát hành của kho này và cho phép ứng dụng trên mạng riêng của trường.
-2. Trình duyệt tự mở trang thiết lập. Chọn **Máy giáo viên tổ chức thi tại trường** hoặc **Máy chủ chung cho nhiều trường** và tạo tài khoản quản trị đầu tiên.
+1. Trên một máy Windows, tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở file đó. Không phải giải nén hay cài đặt.
+   - Windows có thể báo “Windows protected your PC” vì chương trình chưa có chữ ký số: bấm **More info**, rồi **Run anyway**. Chỉ dùng file tải từ kho này.
+   - Tường lửa hỏi thì bấm **Allow access** (Cho phép), nếu không máy học sinh không vào được.
+2. **Địa chỉ máy chủ hiện ngay** trên trang vừa mở và trong cửa sổ chương trình, ví dụ `192.168.1.10`. Đó là địa chỉ học sinh gõ vào trình duyệt. Lần đầu, tạo tài khoản quản trị ở khung bên cạnh; mặc định là máy chủ chung cho nhiều trường, đổi ở dòng *Kiểu máy*.
+   - Mở địa chỉ đó trên một máy học sinh. Vào được thì trang máy chủ báo “Máy khác đã vào được”. Không vào được thì bấm *Cho phép qua tường lửa*.
+   - Lần sau mở lại chương trình, hoặc lỡ mở hai lần, trang địa chỉ này lại hiện ra.
 3. Đặt biểu tượng **Cong-hoc-sinh.url** lên màn hình các máy phòng thi như hướng dẫn ở trên.
 4. Giáo viên làm việc ở máy khác thì mở `https://192.168.1.10/giao-vien`. Lần đầu trình duyệt cảnh báo vì chứng chỉ do máy chủ tự cấp; chạy file `cai-may-thi.bat` một lần trên máy giáo viên là hết. Vào qua địa chỉ Internet thì không có cảnh báo này.
 
@@ -170,7 +175,7 @@ Trong Command Prompt, chạy thử một ca riêng trên máy giáo viên, khôn
 
 ## Dữ liệu nằm ở đâu
 
-Mặc định là thư mục `KhaoThi-DuLieu` cạnh file chương trình. Nếu không tạo được tại đó, chương trình thử trong thư mục người dùng. Xem đường dẫn thực tế trên cửa sổ máy chủ. Sao lưu thì tắt chương trình rồi chép cả thư mục.
+Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải thẳng `KhaoThi.exe` thì dữ liệu nằm ở `%LOCALAPPDATA%\KhaoThi\KhaoThi-DuLieu`: tải bản mới về mở là gặp lại dữ liệu cũ, dọn thư mục Tải xuống không mất. Dùng bản giải nén từ [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), hoặc đang dùng từ bản 3.4 trở về trước, thì dữ liệu nằm trong thư mục `KhaoThi-DuLieu` cạnh chương trình; nâng cấp bằng cách chép file mới đè lên file cũ. Sao lưu thì tắt chương trình rồi chép cả thư mục.
 
 | File | Nội dung |
 |---|---|
@@ -195,6 +200,7 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 
 - Trọn vòng bằng trình duyệt thật với ba trường: đăng ký trường, duyệt, đăng ký giáo viên, xin và cấp quyền mở ca, đề chung, theo dõi, chấm, tổng hợp điểm, khóa trường.
 - Học sinh vào bằng trang GitHub, máy chủ nằm sau một đường hầm **giả lập**: làm trọn bài, đứt mạng giữa giờ rồi nối lại, máy chủ đổi địa chỉ giữa giờ; không mất câu nào.
+- 1.000 em trong **cùng một ca**: tra họ tên, vào thi, lưu và nộp bài, 0 lượt lỗi, không mất câu nào, máy chủ dùng khoảng 210 MB bộ nhớ.
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
