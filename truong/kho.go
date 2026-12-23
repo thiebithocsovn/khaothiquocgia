@@ -42,6 +42,16 @@ CREATE TABLE IF NOT EXISTS tra_loi_muon (
   PRIMARY KEY (sbd, cau)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS nhat_ky (
   id INTEGER PRIMARY KEY, luc INTEGER NOT NULL, sbd TEXT NOT NULL, nguoi TEXT NOT NULL, loai TEXT NOT NULL, chi_tiet TEXT NOT NULL, rev INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tep_nop (
+  id TEXT PRIMARY KEY, sbd TEXT NOT NULL, cau INTEGER NOT NULL, ten TEXT NOT NULL, co INTEGER NOT NULL, luc INTEGER NOT NULL, bo INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tep_du_lieu (id TEXT PRIMARY KEY, du_lieu BLOB NOT NULL); -- chép sang máy dự phòng riêng, từng tệp một
+CREATE TABLE IF NOT EXISTS diem_tay (
+  sbd TEXT NOT NULL, cau INTEGER NOT NULL, diem REAL, nhan_xet TEXT NOT NULL, nguoi TEXT NOT NULL, luc INTEGER NOT NULL, rev INTEGER NOT NULL,
+  PRIMARY KEY (sbd, cau)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS phieu_in (sbd TEXT PRIMARY KEY, luc INTEGER NOT NULL, lan INTEGER NOT NULL, rev INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS i5 ON tep_nop(rev);
+CREATE INDEX IF NOT EXISTS i6 ON diem_tay(rev);
+CREATE INDEX IF NOT EXISTS i7 ON phieu_in(rev);
 CREATE INDEX IF NOT EXISTS i1 ON bai_thi(rev);
 CREATE INDEX IF NOT EXISTS i2 ON cau_tra_loi(rev);
 CREATE INDEX IF NOT EXISTS i3 ON tra_loi_muon(rev);
@@ -241,6 +251,9 @@ var bangChep = []struct{ ten, cot, khoa string }{
 	{"cau_tra_loi", "sbd, cau, gia_tri, lan, luc, rev", ""},
 	{"tra_loi_muon", "sbd, cau, gia_tri, lan, luc, xu_ly, rev", ""},
 	{"nhat_ky", "id, luc, sbd, nguoi, loai, chi_tiet, rev", ""},
+	{"tep_nop", "id, sbd, cau, ten, co, luc, bo, rev", ""},
+	{"diem_tay", "sbd, cau, diem, nhan_xet, nguoi, luc, rev", ""},
+	{"phieu_in", "sbd, luc, lan, rev", ""},
 }
 
 // GoiThayDoi chứa mọi dòng đổi sau một số rev; áp lại nhiều lần vẫn ra cùng kết quả.
@@ -329,6 +342,11 @@ func (k *kho) apDung(g GoiThayDoi) error {
 			if _, err := tx.Exec(dau+b.ten+" ("+b.cot+") VALUES (?"+dauHoi(len(h)-1)+")", h...); err != nil {
 				return err
 			}
+		}
+	}
+	if len(g.Dong["tep_nop"]) > 0 { // tệp em đã bỏ thì bản sao cũng không giữ
+		if _, err := tx.Exec("DELETE FROM tep_du_lieu WHERE id IN (SELECT id FROM tep_nop WHERE bo=1)"); err != nil {
+			return err
 		}
 	}
 	if _, err := tx.Exec("UPDATE so_rev SET rev=?", g.Den); err != nil {

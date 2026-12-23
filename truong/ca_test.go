@@ -30,21 +30,26 @@ func (b *bo) dongHo() int64 { return b.gio }
 
 func dungCa(t *testing.T, soEm int) *bo {
 	t.Helper()
-	b := &bo{t: t, gio: 1_800_000_000_000, f: filepath.Join(t.TempDir(), "Ca thi số 1.db")}
-	b.ma = goi.Ma{Nap: matma.TaoMa(), MoDe: matma.TaoMa(), DapAn: matma.TaoMa()}
-	var ts []ThiSinh
-	for i := 1; i <= soEm; i++ {
-		ts = append(ts, ThiSinh{SBD: fmt.Sprintf("%03d", i), HoTen: fmt.Sprintf("Em %d", i), Phong: fmt.Sprintf("P%d", (i-1)/20+1), MaDe: "101", MaRieng: "123456", Lop: fmt.Sprintf("9 a%d", (i-1)/20+1), Anh: []byte{1}})
-	}
 	var cau []CauThi
 	da := DapAnDe{MaDe: "101"}
 	for i := 1; i <= 4; i++ {
 		cau = append(cau, CauThi{So: i, Loai: TracNghiem, NoiDung: "?"})
 		da.Cau = append(da.Cau, DapAnCau{So: i, Loai: TracNghiem, Dung: "A", Diem: 2.5})
 	}
+	return dungCaVoi(t, soEm, cau, da, CaiDat{})
+}
+
+func dungCaVoi(t *testing.T, soEm int, cau []CauThi, da DapAnDe, cd CaiDat) *bo {
+	t.Helper()
+	b := &bo{t: t, gio: 1_800_000_000_000, f: filepath.Join(t.TempDir(), "Ca thi số 1.db")}
+	b.ma = goi.Ma{Nap: matma.TaoMa(), MoDe: matma.TaoMa(), DapAn: matma.TaoMa()}
+	var ts []ThiSinh
+	for i := 1; i <= soEm; i++ {
+		ts = append(ts, ThiSinh{SBD: fmt.Sprintf("%03d", i), HoTen: fmt.Sprintf("Em %d", i), Phong: fmt.Sprintf("P%d", (i-1)/20+1), MaDe: "101", MaRieng: "123456", Lop: fmt.Sprintf("9 a%d", (i-1)/20+1), Anh: []byte{1}})
+	}
 	dk, _ := goi.KhoaDe([]DeThi{{MaDe: "101", Cau: cau}})
 	cong, _ := goi.TaoKhoaTrungTam()
-	raw, err := goi.Dong(goi.ThongTin{KyThi: "k1", Ten: "Thi", MaTruong: "T1", ThoiLuong: 3600}, dk, []DapAnDe{da}, ts, b.ma, goi.TaoKhoaTruong().Rieng, cong)
+	raw, err := goi.Dong(goi.ThongTin{KyThi: "k1", Ten: "Thi", MaTruong: "T1", ThoiLuong: 3600, CaiDat: cd}, dk, []DapAnDe{da}, ts, b.ma, goi.TaoKhoaTruong().Rieng, cong)
 	if err != nil {
 		t.Fatal(err)
 	}

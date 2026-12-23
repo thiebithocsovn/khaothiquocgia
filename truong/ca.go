@@ -90,6 +90,7 @@ type KetQuaDangNhap struct {
 	Ca      map[string]any `json:"ca"`
 	TraLoi  []TraLoiGui    `json:"tra_loi"`
 	MayChu  []string       `json:"may_chu"`
+	Tep     []TepNop       `json:"tep,omitempty"` // tệp em đã nộp, để mở lại trên máy khác vẫn thấy
 	TraNhip TraNhip        `json:"nhip"`
 }
 
@@ -117,6 +118,11 @@ type bai struct {
 	muon           map[int]traLoi
 	coMuon         bool // từng có bài muộn được nhận
 	diem           float64
+	choCham        int // số câu có bài làm mà giáo viên chưa chấm
+	tep            map[int][]TepNop
+	tay            map[int]diemTay
+	inLuc          int64
+	nopTep         sync.Mutex // giữ trước mu
 	xinMay         string
 	xinIP          string
 	xinLuc         int64
@@ -129,7 +135,8 @@ type Ca struct {
 	gio func() int64
 	vo  goi.Goi
 
-	lenh sync.Mutex // mỗi lúc một lệnh mở đề, kết thúc, chấm
+	lenh   sync.Mutex // mỗi lúc một lệnh mở đề, kết thúc, chấm
+	khoaIn sync.Mutex // mỗi lúc một trạm in nhận bài
 
 	// Thứ tự khóa: bai.mu trước, Ca.mu sau. Không chờ ghi đĩa khi đang giữ Ca.mu.
 	mu        sync.RWMutex
@@ -138,6 +145,8 @@ type Ca struct {
 	ketThuc   int64
 	khoa      map[string][]byte
 	dapAn     map[string]DapAnDe
+	dapAnTam  map[string]DapAnDe // mở sớm để chấm bài đã nộp giữa ca, chỉ nằm trong bộ nhớ
+	deMo      map[string]*DeThi
 	theoPhien map[string]*bai
 
 	bai   map[string]*bai
@@ -267,7 +276,7 @@ func (c *Ca) nap() error {
 		}
 		return r.Err()
 	}
-	return errors.Join(
+	if err := errors.Join(
 		quet("SELECT ma_de, du_lieu FROM de_thi", func(r *sql.Rows) error {
 			var m string
 			var d []byte
@@ -277,7 +286,7 @@ func (c *Ca) nap() error {
 		}),
 		quet(`SELECT t.sbd, ho_ten, ngay_sinh, lop, phong, ma_de, ma_rieng, phien, phien_so, may, ip, cong_gio, nop_luc, nop_kieu, roi_man_hinh, coalesce(diem, 0), coalesce(length(anh),0)>0
 			FROM thi_sinh t JOIN bai_thi b ON b.sbd = t.sbd ORDER BY phong, t.sbd`, func(r *sql.Rows) error {
-			b := &bai{traLoi: map[int]traLoi{}, muon: map[int]traLoi{}, sai: map[string][2]int64{}}
+			b := &bai{traLoi: map[int]traLoi{}, muon: map[int]traLoi{}, sai: map[string][2]int64{}, tep: map[int][]TepNop{}, tay: map[int]diemTay{}}
 			err := r.Scan(&b.ts.SBD, &b.ts.HoTen, &b.ts.NgaySinh, &b.ts.Lop, &b.ts.Phong, &b.ts.MaDe, &b.ts.MaRieng, &b.phien, &b.phienSo, &b.may, &b.ip,
 				&b.congGio, &b.nopLuc, &b.nopKieu, &b.roiManHinh, &b.diem, &b.coAnh)
 			b.tuKhoa = khoaTim(b.ts.SBD + " " + b.ts.HoTen + " " + b.ts.Lop + " " + b.ts.Phong)
@@ -311,7 +320,14 @@ func (c *Ca) nap() error {
 			}
 			return err
 		}),
-	)
+	); err != nil {
+		return err
+	}
+	if err := c.napPhanNop(); err != nil {
+		return err
+	}
+	c.demChoCham()
+	return nil
 }
 
 func bam(phien string) string {
@@ -495,9 +511,12 @@ func (c *Ca) Vao(y VaoThi) (*KetQuaDangNhap, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	k := &KetQuaDangNhap{Phien: phien, PhienSo: so, ThiSinh: b.ts, Ca: map[string]any{
-		"ky_thi": c.vo.KyThi, "ten": c.vo.Ten, "mon": c.vo.Mon, "truong": c.vo.TenTruong, "thoi_luong": c.vo.ThoiLuong,
+		"ky_thi": c.vo.KyThi, "ten": c.vo.Ten, "mon": c.vo.Mon, "truong": c.vo.TenTruong, "thoi_luong": c.vo.ThoiLuong, "loai_hinh": c.vo.CaiDat.LoaiHinh,
 	}}
 	k.ThiSinh.MaRieng = ""
+	for _, ds := range b.tep {
+		k.Tep = append(k.Tep, ds...)
+	}
 	for n, t := range b.traLoi {
 		k.TraLoi = append(k.TraLoi, TraLoiGui{n, t.Lan, t.GiaTri})
 	}
@@ -545,7 +564,7 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 		return TraNhip{}, errors.New("gói tin quá lớn")
 	}
 	for i := range y.TraLoi {
-		if t := &y.TraLoi[i]; t.C < 1 || t.C > 500 || t.L < 1 || len(t.G) > 400 {
+		if t := &y.TraLoi[i]; t.C < 1 || t.C > 500 || t.L < 1 || len(t.G) > traLoiDai {
 			return TraNhip{}, errors.New("câu trả lời không hợp lệ")
 		}
 	}
@@ -940,23 +959,19 @@ func (c *Ca) MoDapAn(ma, nguoi string) error {
 	return c.cham(ds)
 }
 
+// cham tính lại điểm và ghi xuống đĩa.
 func (c *Ca) cham(ds []*bai) error {
-	diem := make([]float64, len(ds))
-	c.mu.RLock()
-	dapAn := c.dapAn
-	c.mu.RUnlock()
+	kq := make([]KetQuaCham, len(ds))
+	dapAn := c.dapAnHien()
 	for i, b := range ds {
 		b.mu.Lock()
-		tl := map[int]string{}
-		for n, t := range b.traLoi {
-			tl[n] = t.GiaTri
-		}
+		tl, tay := b.baiLam(dapAn[b.ts.MaDe])
 		b.mu.Unlock()
-		diem[i], _ = ChamBai(dapAn[b.ts.MaDe], tl)
+		kq[i] = ChamDu(dapAn[b.ts.MaDe], tl, tay, c.vo.CaiDat)
 	}
 	return <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
 		for i, b := range ds {
-			if _, err := tx.Exec("UPDATE bai_thi SET diem=?, rev=? WHERE sbd=?", diem[i], rev, b.ts.SBD); err != nil {
+			if _, err := tx.Exec("UPDATE bai_thi SET diem=?, rev=? WHERE sbd=?", kq[i].Diem, rev, b.ts.SBD); err != nil {
 				return err
 			}
 		}
@@ -964,7 +979,7 @@ func (c *Ca) cham(ds []*bai) error {
 	}, func() {
 		for i, b := range ds {
 			b.mu.Lock()
-			b.diem = diem[i]
+			b.diem, b.choCham = kq[i].Diem, len(kq[i].ChoCham)
 			b.mu.Unlock()
 		}
 	})
@@ -993,6 +1008,8 @@ type DongGiamThi struct {
 	ChoPhepDen int64   `json:"cho_phep_den,omitempty"`
 	CauMuon    int     `json:"cau_muon"`
 	Diem       float64 `json:"diem"`
+	ChoCham    int     `json:"cho_cham,omitempty"`
+	InLuc      int64   `json:"in_luc,omitempty"`
 }
 
 // tinhTrang cần giữ b.mu.
@@ -1079,7 +1096,7 @@ func (c *Ca) SoEmThieuLop() (n int) {
 func (c *Ca) dongGiamThi(b *bai, tt string, luc int64) DongGiamThi {
 	c.mu.RLock()
 	d := DongGiamThi{SBD: b.ts.SBD, CoAnh: b.coAnh, DaTaiDe: b.daTaiDe, HoTen: b.ts.HoTen, NgaySinh: b.ts.NgaySinh, Lop: b.ts.Lop, Phong: b.ts.Phong, MaDe: b.ts.MaDe, SoLuu: len(b.traLoi), RoiManHinh: b.roiManHinh,
-		CongGio: b.congGio, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem}
+		CongGio: b.congGio, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem, ChoCham: b.choCham, InLuc: b.inLuc}
 
 	if b.xinMay != "" && luc-b.xinLuc < 20_000 {
 		d.XinDoiMay = b.xinIP
@@ -1147,10 +1164,8 @@ func (c *Ca) KetQua() KetQua {
 	for _, s := range c.thuTu {
 		b := c.bai[s]
 		b.mu.Lock()
-		q := KetQuaBai{SBD: s, MaDe: b.ts.MaDe, Vang: b.phienSo == 0, NopLuc: b.nopLuc, NopKieu: b.nopKieu, CongGio: b.congGio / 1000, RoiManHinh: b.roiManHinh, BaiMuon: b.coMuon, TraLoi: map[int]string{}, Diem: b.diem}
-		for n, t := range b.traLoi {
-			q.TraLoi[n] = t.GiaTri
-		}
+		q := KetQuaBai{SBD: s, MaDe: b.ts.MaDe, Vang: b.phienSo == 0, NopLuc: b.nopLuc, NopKieu: b.nopKieu, CongGio: b.congGio / 1000, RoiManHinh: b.roiManHinh, BaiMuon: b.coMuon, Diem: b.diem, ChoCham: b.choCham}
+		q.TraLoi, q.DiemTay = b.baiLam(c.dapAnHien()[b.ts.MaDe])
 		b.mu.Unlock()
 		k.Bai = append(k.Bai, q)
 	}
