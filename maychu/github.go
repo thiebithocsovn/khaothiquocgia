@@ -20,8 +20,14 @@ duyệt của học sinh và máy chủ này. Trang biết máy chủ ở đâu 
 
 const (
 	trangGitHub = "https://thiebithocsovn.github.io/khaothiquocgia/"
+	trangVercel = "https://khaothiso.vercel.app/" // cùng một trang, dựng từ cùng kho mã nguồn
 	suaGitHub   = "https://github.com/thiebithocsovn/khaothiquocgia/edit/main/trang/may-chu.json"
 )
+
+// trangChinhThuc cho biết yêu cầu gọi chéo có đến từ một trong hai trang của phần mềm không.
+func trangChinhThuc(goc string) bool {
+	return goc == "https://thiebithocsovn.github.io" || goc+"/" == trangVercel
+}
 
 type noiGitHub struct {
 	mu  sync.Mutex

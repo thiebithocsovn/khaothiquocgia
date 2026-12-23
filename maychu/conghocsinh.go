@@ -37,7 +37,7 @@ func (m *MayChu) congHocSinh(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Vary", "Origin")
 	goc := r.Header.Get("Origin")
-	if goc == "https://thiebithocsovn.github.io" {
+	if trangChinhThuc(goc) {
 		w.Header().Set("Access-Control-Allow-Origin", goc)
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "POST")

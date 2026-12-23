@@ -5,6 +5,8 @@ import { cong, congThi, thongTinThi } from '../tinh/cong.js';
 const goc = document.getElementById('goc'), q = new URLSearchParams(location.search);
 const KHO = 'ktqg.may_chu';
 const TRONG_TRUONG = /^(localhost|((10|127)\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2})(:\d{1,5})?$/;
+// Trang này nằm ở hai nơi. Link thầy cô gửi có thể mang địa chỉ nơi kia, đó không phải máy chủ của trường.
+const TRANG = [location.host, 'thiebithocsovn.github.io', 'khaothiso.vercel.app'];
 const TEN_MIEN = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/;
 const gon = s => String(s || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 const maCa = s => (s || '').replace(/\D/g, '').slice(0, 6);
@@ -70,7 +72,7 @@ function docDiaChi(chu) {
     const host = chu.replace(/^https?:\/\//i, '').split(/[/?#]/)[0].toLowerCase();
     const u = new URL(/^https?:\/\//i.test(chu) ? chu : 'https://' + chu);
     if (u.username || u.password || (TRONG_TRUONG.test(u.host) && !TRONG_TRUONG.test(host))) return {};
-    const congChung = u.origin === location.origin;
+    const congChung = TRANG.includes(u.host);
     const dia = congChung ? gon(u.searchParams.get('mc')) || ghi : u.host;
     const ca = maCa(u.searchParams.get('ca'));
     if (TEN_MIEN.test(dia)) return { dia, ca };

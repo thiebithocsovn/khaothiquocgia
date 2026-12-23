@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.9.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.9.1.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -137,7 +137,9 @@ Mỗi trường là một khu riêng: trường này không thấy giáo viên, 
 
 ## Trang chủ
 
-[Trang GitHub](https://thiebithocsovn.github.io/khaothiquocgia/) có bản Windows để tải và hai lối vào cho giáo viên, học sinh. Đăng nhập giáo viên trên trang mở cùng **KhaoThi.exe**. Mật khẩu được nhập trực tiếp trên máy chủ của trường. Nếu trường có tên miền HTTPS cố định, quản trị có thể cấu hình một lần trong mục **Máy chủ** và tệp **trang/may-chu.json** để cổng GitHub kết nối với trường. Giữ máy chủ hoạt động suốt ca thi.
+Trang chủ mở được ở hai địa chỉ, nội dung như nhau: **[khaothiso.vercel.app](https://khaothiso.vercel.app/)** và [trang GitHub](https://thiebithocsovn.github.io/khaothiquocgia/). Cả hai tự cập nhật khi nhánh `main` thay đổi. Địa chỉ Vercel cần máy chủ của trường từ bản 3.9.1; máy chủ cũ hơn chỉ nhận trang GitHub. Nên chọn một địa chỉ cho cả ca thi: đang làm bài ở địa chỉ này mà mở địa chỉ kia thì phải nhập lại số báo danh.
+
+Trang có bản Windows để tải và hai lối vào cho giáo viên, học sinh. Đăng nhập giáo viên trên trang mở cùng **KhaoThi.exe**. Mật khẩu được nhập trực tiếp trên máy chủ của trường. Nếu trường có tên miền HTTPS cố định, quản trị có thể cấu hình một lần trong mục **Máy chủ** và tệp **trang/may-chu.json** để cổng GitHub kết nối với trường. Giữ máy chủ hoạt động suốt ca thi.
 
 **Bảo vệ thông tin học sinh.** Người biết cả mã kỳ thi lẫn số báo danh trong ca đang mở có thể thấy họ tên, lớp và xin vào phòng. Thiếu mã kỳ thi thì máy chủ không trả lời gì về học sinh. Nếu mở cổng ra Internet hoặc thi quan trọng, hãy bật mã riêng và dùng HTTPS. Cổng học sinh không trả danh sách toàn lớp, và chặn khi có máy gõ thử mã liên tục.
 

@@ -112,6 +112,15 @@ func TestCongHocSinhGioiHan(t *testing.T) {
 	if w.Code != 403 || w.Header().Get("Access-Control-Allow-Origin") != "" {
 		t.Fatal("cho phép trang khác đọc tên")
 	}
+	for goc, duoc := range map[string]bool{"https://thiebithocsovn.github.io": true, "https://khaothiso.vercel.app": true, "https://khaothiso-abc.vercel.app": false, "http://khaothiso.vercel.app": false, "https://khaothiso.vercel.app.ngoai.example": false} {
+		r := httptest.NewRequest("OPTIONS", d, nil)
+		r.Header.Set("Origin", goc)
+		w := httptest.NewRecorder()
+		x.m.Handler().ServeHTTP(w, r)
+		if co := w.Header().Get("Access-Control-Allow-Origin") == goc; co != duoc || co != (w.Code == 204) {
+			t.Error(goc, w.Code, w.Header())
+		}
+	}
 	// Cả phòng máy có thể ra mạng chung một địa chỉ, nên một lớp tra cùng lúc phải lọt hết.
 	_, ma := x.moCaMau()
 	for i := 1; i <= luotTraTrongTruong+1; i++ {

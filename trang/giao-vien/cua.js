@@ -45,7 +45,7 @@ async function tham(m, mau, tiep) {
 }
 
 function hoiMayLa(ky) {
-  const mau = h('div.xep', h('p', 'Link này dẫn đến máy chủ ', h('b', la), '. Trang GitHub chưa biết địa chỉ này.'),
+  const mau = h('div.xep', h('p', 'Link này dẫn đến máy chủ ', h('b', la), '. Trang này chưa biết địa chỉ đó.'),
     h('p.bao.canh', 'Chỉ tiếp tục nếu đây đúng là máy chủ của trường. Thầy cô sẽ nhập mật khẩu ở đó.'),
     h('button.nut.chinh.lon', { type: 'button', onclick: () => { ghi = la; la = ''; try { localStorage.setItem(KHO, ghi); } catch { /* không nhớ cũng được */ } ve(ky); } }, 'Đúng, tiếp tục'),
     h('button.nut.lon', { type: 'button', onclick: () => { la = ''; ve(ky); } }, 'Không phải'));
