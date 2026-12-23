@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.6.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.7.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -25,11 +25,31 @@ Bấm **Tạo ca thi** là mở thẳng trang soạn. Mỗi trường tự lưu 
 | **Phiếu xác nhận nộp bài** | Phiếu A4 Mẫu số 01: thông tin học sinh, bảng đáp án, kết quả, chữ ký |
 | **Danh sách câu hỏi** | Nhiều lựa chọn, đúng/sai, trả lời ngắn, ghép nối, tự luận, thực hành nộp tệp |
 
-**Nhập từ Word:** mỗi câu bắt đầu bằng “Câu 1.”; phương án đúng gạch chân, tô màu, hoặc có dòng “Đáp án: B”; bảng đáp án cuối đề cũng đọc được. Công thức gõ bằng Equation của Word được giữ. Công thức MathType và hình vẽ của Word không đọc được, chương trình báo tên câu để chụp lại thành hình. Trang soạn có nút tải file mẫu.
+**Dán câu hỏi:** bấm **Nhập từ Word/Excel**, chọn loại câu để xem mẫu, rồi dán câu hỏi chép từ Word, Excel hay gõ tay vào khung. Bấm **Đọc câu hỏi** để xem trước; câu nào thiếu thì báo đỏ. Dán nhiều câu, nhiều loại cùng lúc đều được. Mẫu của câu thực hành:
+
+```
+Câu 1 [TH]: Soạn thông báo Hội khỏe Phù Đổng bằng Word.
+a) Gõ nội dung thông báo theo mẫu.
+b) Định dạng tiêu đề và chèn một hình minh họa.
+Nộp bài: Word (.docx)
+Tiêu chí chấm:
+a) Gõ đúng nội dung yêu cầu | 1
+b) Căn giữa tiêu đề | 0,5
+b) Có chữ in đậm | 0,5
+b) Chèn được hình ảnh | 0,5
+```
+
+Dòng *Nộp bài* ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Scratch, Python, Liên kết, hoặc Chấm trực tiếp. Hình trong Word không chép kèm chữ được: dán riêng từng hình, hoặc nhập cả file.
+
+**Nhập từ file Word:** mỗi câu bắt đầu bằng “Câu 1.”; phương án đúng gạch chân, tô màu, hoặc có dòng “Đáp án: B”; bảng đáp án cuối đề cũng đọc được. Công thức gõ bằng Equation của Word được giữ. Công thức MathType và hình vẽ của Word không đọc được, chương trình báo tên câu để chụp lại thành hình. Trang soạn có nút tải file mẫu.
 
 **Điểm:** mỗi câu đặt theo bước 0,25. Ca mới quy tổng điểm về thang 10, tắt được; có thể làm tròn về số nguyên. Ca tạo từ bản trước giữ nguyên cách chấm cũ.
 
-**Tự luận và thực hành:** giáo viên chấm ở bước **Kết quả**, theo từng câu. Chưa chấm xong thì điểm ghi là tạm tính. Đề có câu thực hành thì máy học sinh không giữ toàn màn hình và không báo rời màn hình, vì các em phải mở phần mềm khác.
+**Câu thực hành** gồm nội dung, các ý a, b, c, cách nhận bài và tiêu chí chấm. Có ba cách nhận bài: nộp tệp hoặc liên kết, chỉ nộp liên kết, giáo viên chấm trực tiếp tại lớp. Chọn loại tệp thì học sinh chỉ nộp được đúng loại đó. Có tiêu chí thì điểm của câu bằng tổng các tiêu chí. Câu tự luận cũng đặt được các ý chấm như vậy. Học sinh không thấy tiêu chí và gợi ý đáp án.
+
+**Chấm tự luận, thực hành:** ở bước **Kết quả**, chọn câu rồi chọn học sinh. Bài làm mở ngay ở giữa trang, bên phải là các tiêu chí để tích; điểm tự cộng và tự lưu, sửa tay được. Xem trực tiếp được Word (.docx), Excel (.xlsx, có công thức và biểu đồ), PowerPoint (.pptx), PDF, hình và tệp chữ, không cần Internet hay Office. Tệp Scratch, Office kiểu cũ (.doc, .xls, .ppt) thì tải về để mở. Trang Word hiện gần giống trong Word chứ không giống từng nét; cần soi kỹ định dạng thì tải về. Câu chấm trực tiếp tại lớp thì chấm được ngay khi các em đang làm. Chưa chấm xong thì điểm ghi là tạm tính.
+
+Đề có câu thực hành thì máy học sinh không giữ toàn màn hình và không báo rời màn hình, vì các em phải mở phần mềm khác.
 
 ### In phiếu nộp bài
 
@@ -47,7 +67,7 @@ Cần làm một lần:
 
 1. Cho máy của trường một địa chỉ Internet cố định (xem mục *Địa chỉ Internet cho học sinh ở xa*), rồi khai ở mục **Máy chủ**.
 2. Ghi địa chỉ đó vào `trang/may-chu.json` trong kho GitHub.
-3. Đăng trang GitHub cùng bản với máy chủ. Trang học sinh cũ không hiện được câu ghép nối, tự luận, thực hành, nên máy chủ từ chối trang cũ ở những ca có các câu này.
+3. Đăng trang GitHub cùng bản với máy chủ. Trang học sinh cũ không hiện được câu ghép nối, tự luận, thực hành và các ý của câu thực hành, nên máy chủ từ chối trang cũ ở những ca có các câu này.
 
 Máy của trường phải bật và chương trình phải mở thì trang GitHub mới có dữ liệu. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường. Bản dùng thử trên GitHub vẫn giữ dữ liệu riêng trong trình duyệt.
 

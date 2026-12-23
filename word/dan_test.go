@@ -48,7 +48,7 @@ Tiêu chí chấm:
 		t.Fatalf("%d câu, %s", len(ds), l)
 	}
 	c := ds[0]
-	if c.Loai != ThucHanh || c.NoiDung != "Soạn thông báo bằng Word." || len(c.Y) != 2 || c.Y[1].NoiDung != "Định dạng và chèn hình minh họa." || c.Nop != NopTep || c.LoaiTep != "word" || c.Diem != 2.5 || len(c.TieuChi) != 4 || c.TieuChi[0] != (TieuChi{1, "Gõ đúng nội dung: HỘI KHỎE PHÙ ĐỔNG", 1}) || c.TieuChi[3].Y != 2 {
+	if c.Loai != ThucHanh || c.NoiDung != "Soạn thông báo bằng Word." || len(c.Y) != 2 || c.Y[1].NoiDung != "Định dạng và chèn hình minh họa." || c.Nop != NopTep || c.LoaiTep != "word" || c.Diem != 2.5 || len(c.TieuChi) != 4 || c.TieuChi[0] != (TieuChi{Y: 1, Ten: "Gõ đúng nội dung: HỘI KHỎE PHÙ ĐỔNG", Diem: 1}) || c.TieuChi[3].Y != 2 {
 		t.Errorf("%+v", c)
 	}
 	if c = ds[1]; c.Loai != ThucHanh || c.Nop != NopLienKet || c.Diem != 1 || len(c.TieuChi) != 2 || c.DapAn != "Xem trang mẫu" || c.TieuChi[1].Ten != "Có danh sách tổ" {

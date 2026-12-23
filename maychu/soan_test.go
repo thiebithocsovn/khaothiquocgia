@@ -11,6 +11,7 @@ import (
 
 	"github.com/thiebithocsovn/khaothiquocgia/excel"
 	"github.com/thiebithocsovn/khaothiquocgia/truong"
+	"github.com/thiebithocsovn/khaothiquocgia/web"
 	"github.com/thiebithocsovn/khaothiquocgia/word"
 )
 
@@ -95,8 +96,12 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	if st, k, _ := x.goi("POST", "/api/ts/dang-nhap", map[string]string{"sbd": "000001", "ma_ca": maCa, "may": "cu", "lop": "9A"}, ""); st != 409 || k["ly_do"] != "giao_dien_cu" {
 		t.Error("trang học sinh cũ vào được ca có câu nó không hiện", st, k)
 	}
+	// Đề mẫu có câu thực hành kèm các ý: trang học sinh bản 3.6 không hiện được nên cũng bị chặn.
+	if st, k, _ := x.goi("POST", "/api/ts/dang-nhap", map[string]any{"sbd": "000001", "ma_ca": maCa, "may": "cu", "lop": "9A", "giao_dien": 360}, ""); st != 409 || k["ly_do"] != "giao_dien_cu" {
+		t.Error("trang học sinh 3.6 vào được ca có câu nó không hiện đủ", st, k)
+	}
 	vao := func(sbd string) string {
-		k, raw := x.ok("POST", "/api/ts/dang-nhap", map[string]any{"sbd": sbd, "ma_ca": maCa, "may": "m" + sbd, "lop": "9A", "giao_dien": 360}, "")
+		k, raw := x.ok("POST", "/api/ts/dang-nhap", map[string]any{"sbd": sbd, "ma_ca": maCa, "may": "m" + sbd, "lop": "9A", "giao_dien": 370}, "")
 		if bytes.Contains(raw, []byte("huong_dan")) || k["ca"].(map[string]any)["loai_hinh"] != "tai_truong" {
 			t.Errorf("%s", raw)
 		}
@@ -151,10 +156,20 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	if st2 != 200 || !bytes.Equal(got, tep) || h.Get("Content-Type") != "application/octet-stream" || !strings.HasPrefix(h.Get("Content-Disposition"), "attachment") {
 		t.Errorf("%d %v %s", st2, h, got)
 	}
+	// Tệp này không phải bảng tính thật: khung xem báo lỗi rõ, không làm hỏng máy chủ.
+	if st, _, raw := x.goi("GET", "/api/ca/"+id+"/tep/"+string(raw)[i:i+24]+"/bang", nil, ""); st != 400 || !bytes.Contains(raw, []byte("không phải Excel")) {
+		t.Errorf("%d %s", st, raw)
+	}
 	x.ok("POST", "/api/ca/"+id+"/lenh", map[string]any{"lenh": "ket_thuc", "ep": true}, "")
 	x.ok("POST", "/api/ca/"+id+"/lenh", map[string]any{"lenh": "mo_dap_an"}, "")
 	x.ok("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 6, "diem": 2.5, "nhan_xet": "Thiếu thử lại"}, "")
-	x.ok("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 7, "diem": 3}, "")
+	x.ok("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 7, "diem": 3, "dat": []int{0, 1, 2}}, "")
+	if st, _, _ := x.goi("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 7, "diem": 3, "dat": []int{9}}, ""); st != 400 {
+		t.Error("nhận tiêu chí không có trong đề")
+	}
+	if _, raw := x.ok("GET", "/api/ca/"+id+"/cham-tay", nil, ""); !bytes.Contains(raw, []byte(`"dat":[0,1,2]`)) || !bytes.Contains(raw, []byte("Công thức AVERAGE đúng")) {
+		t.Errorf("%s", raw)
+	}
 	if st, _, _ := x.goi("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 7, "diem": 3.5}, ""); st != 400 {
 		t.Error("cho điểm vượt mức")
 	}
@@ -229,5 +244,57 @@ func TestLinkGitHubDanVaoDungCa(t *testing.T) {
 	sau, _ := x.ok("GET", "/api/tt/ky/"+id, nil, "")
 	if sau["dau"] == truoc["dau"] || sau["ten"] != "Sửa từ GitHub" {
 		t.Errorf("%v", sau["ten"])
+	}
+}
+
+func TestDanCauHoiXemTruocRoiMoiLuu(t *testing.T) {
+	x := dungTruong(t)
+	k, _ := x.ok("POST", "/api/tt/nhap", map[string]any{}, "")
+	T := "/api/tt/ky/" + k["id"].(string)
+	khoi := []map[string]any{{"d": []string{"Câu 1 [TH]: Vẽ hình <img src=x onerror=alert(1)>", "a) Vẽ nhà", "Nộp bài: Hình ảnh", "Tiêu chí chấm:", "a) Có mái nhà | 0,5", "Tô màu", "Câu 2: Thủ đô?", "Đáp án: Hà Nội"}}}
+	k, raw := x.ok("POST", T+"/dan", map[string]any{"khoi": khoi}, "")
+	if len(k["cau"].([]any)) != 2 || bytes.Contains(raw, []byte("onerror")) || fmt.Sprint(k["loi"]) != "map[1:[tiêu chí “Tô màu” chưa có điểm]]" {
+		t.Fatalf("%s", raw)
+	}
+	if k, _ = x.ok("GET", T, nil, ""); k["so_cau"] != 0.0 {
+		t.Fatal("xem trước mà đã ghi vào đề")
+	}
+	if k, _ = x.ok("POST", T+"/dan", map[string]any{"khoi": khoi, "luu": true, "noi": true}, ""); k["so"] != 2.0 {
+		t.Fatal(k)
+	}
+	x.ok("POST", T+"/dan", map[string]any{"khoi": khoi, "luu": true, "noi": true}, "")
+	if k, _ = x.ok("GET", T, nil, ""); k["so_cau"] != 4.0 {
+		t.Error("không nối vào sau các câu đang có", k["so_cau"])
+	}
+	x.ok("POST", T+"/dan", map[string]any{"khoi": khoi, "luu": true}, "")
+	if k, _ = x.ok("GET", T, nil, ""); k["so_cau"] != 2.0 || !strings.Contains(fmt.Sprint(k["loi_cau_hoi"]), "Tô màu") {
+		t.Error("câu còn lỗi phải chặn mở ca", k)
+	}
+	if st, _, _ := x.goi("POST", T+"/dan", map[string]any{"khoi": []any{}}, ""); st != 400 {
+		t.Error("khung trống mà không báo")
+	}
+	if st, _, _ := x.trinhDuyetMoi().goi("POST", T+"/dan", map[string]any{"khoi": khoi}, ""); st != 401 {
+		t.Error("chưa đăng nhập mà gọi được", st)
+	}
+	// Tiêu chí thiếu điểm thì không lưu được từ khung soạn.
+	if st, _, raw := x.goi("POST", T+"/cau", map[string]any{"viec": "luu", "cau": map[string]any{"loai": "TH", "nd": "x", "nop": "tep", "diem": 1, "tieu_chi": []map[string]any{{"ten": "a", "diem": 0}}}}, ""); st != 400 {
+		t.Errorf("%d %s", st, raw)
+	}
+}
+
+// Khung vẽ tệp học sinh phải nhúng được vào trang chấm, và không được phép gọi ra mạng.
+func TestKhungXemTepCachLy(t *testing.T) {
+	x := dungTruong(t)
+	_, h, b := x.tho("GET", "/xem-tep", nil, "")
+	csp := h.Get("Content-Security-Policy")
+	if len(h.Values("Content-Security-Policy")) != 1 || !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "frame-ancestors 'self'") || strings.Contains(csp, "connect-src") || !bytes.Contains(b, []byte("xem-khung.js")) {
+		t.Error(csp)
+	}
+	if _, h, _ = x.tho("GET", "/giao-vien", nil, ""); !strings.Contains(h.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
+		t.Error("trang giáo viên bị nhúng được vào trang khác")
+	}
+	b, _ = web.Tep.ReadFile("tinh/xem-tep.js")
+	if !bytes.Contains(b, []byte("sandbox: 'allow-scripts'")) || bytes.Contains(b, []byte("allow-same-origin")) {
+		t.Error("khung xem tệp không còn cách ly")
 	}
 }

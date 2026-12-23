@@ -19,9 +19,9 @@
 - Tệp hỏng, tệp nén quá lớn, tệp sai đuôi: báo lỗi trong khung xem, vẫn chấm được → việc 5.
 
 ## Việc
-- [ ] 1. `noidung/thuchanh.go`: `TieuChi`, `NopTep/NopLienKet/NopTrucTiep`, `CacLoaiTep`, `DocTieuChi(s) (TieuChi, bool)`, `DocNopBai(s) (nop, loaiTep string, ok bool)`, `CacLienKet(s) []string`; `GonCau`, `KiemTra`, `TronDe`, `ChamDu`.
-- [ ] 2. `truong`, `trungtam`, `maychu`: cột `dat`; `ChamTieuChi(sbd, cau, diem, dat, nhanXet, nguoi)`; chấm trực tiếp trước khi nộp; chặn trang học sinh cũ (giao diện 370).
-- [ ] 3. `word.DocDan([]KhoiDan)`, `excel` cột Nộp bài và Tiêu chí, `POST /api/tt/ky/{id}/dan`; mẫu Word, Excel.
-- [ ] 4. Giao diện soạn (`soan-tay.js`), dán (`dan-cau.js`), trang học sinh.
-- [ ] 5. `excel.XemBang`, `/xem-tep`, `xem-tep.js`, khung chấm `cham.js`.
-- [ ] 6. Chạy trọn bằng trình duyệt thật, cả bản cài và bản dùng thử; README; bản 3.7.0.
+- [x] 1. `noidung/thuchanh.go`: `TieuChi`, `NopTep/NopLienKet/NopTrucTiep`, `CacLoaiTep`, `DocTieuChi(s) (TieuChi, bool)`, `DocNopBai(s) (nop, loaiTep string, ok bool)`, `CacLienKet(s) []string`; `GonCau`, `KiemTra`, `TronDe`, `ChamDu`.
+- [x] 2. `truong`, `trungtam`, `maychu`: cột `dat`; `ChamTieuChi(sbd, cau, diem, dat, nhanXet, nguoi)`; chấm trực tiếp trước khi nộp; chặn trang học sinh cũ (giao diện 370).
+- [x] 3. `word.DocDan([]KhoiDan)`, `excel` cột Nộp bài và Tiêu chí, `POST /api/tt/ky/{id}/dan`; mẫu Word, Excel.
+- [x] 4. Giao diện soạn (`soan-tay.js`), dán (`dan-cau.js`), trang học sinh.
+- [x] 5. `excel.XemBang`, `/xem-tep`, `xem-tep.js`, khung chấm `cham.js`.
+- [x] 6. Chạy trọn bằng trình duyệt thật, cả bản cài và bản dùng thử; README; bản 3.7.0.
