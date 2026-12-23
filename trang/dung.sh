@@ -19,6 +19,11 @@ sed -e 's#"/tinh/thi.js"#"noi.js"#' -e 's#"/tinh/#"../phan-mem/tinh/#g' -e "s#<m
 # Bản dùng thử: hai trang vỏ, một cho giáo viên và một cho học sinh.
 sed -e 's/__WEB__/giao-vien/; s/__TEN__/Web giáo viên/; s/__TEN2__/web giáo viên/; s/__HINH__/bieu-tuong-gv/' trang/phan-mem/vo.html > "$pm/giao-vien.html"
 sed -e 's/__WEB__/hoc-sinh/; s/__TEN__/Web học sinh/; s/__TEN2__/web học sinh/; s/__HINH__/bieu-tuong/' trang/phan-mem/vo.html > "$pm/hoc-sinh.html"
+# Mọi tệp của cổng vào dùng cùng mã bản dựng, kể cả các mô-đun nạp sau khi chọn máy chủ.
+sed -i -E "s@(src|href)=\"([^\"]+\.(css|js))\"@\1=\"\2?v=$ban\"@g" \
+  "$dich/index.html" "$dich/giao-vien/index.html" "$dich/hoc-sinh/index.html" "$pm/m/"*.html
+sed -i -E "s@(from |import\()'([.][^']+\.js)'@\1'\2?v=$ban'@g" \
+  "$dich/giao-vien/cua.js" "$dich/hoc-sinh/noi.js" "$pm/tinh/"*.js "$pm/vo.js"
 GOOS=js GOARCH=wasm go build -tags sqlite3_dotlk -trimpath -gcflags=all=-l -ldflags "-s -w" -o "$pm/khaothi.wasm" ./banweb
 gzip -9n "$pm/khaothi.wasm"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$pm/"
