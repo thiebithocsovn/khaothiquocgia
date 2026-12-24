@@ -1,4 +1,4 @@
-// Khảo thí: phần mềm thi trên máy tính trong mạng nội bộ của trường.
+// Khảo Thí Số EDU: phần mềm thi trên máy tính trong mạng nội bộ của trường.
 //
 // Một file chạy duy nhất, dùng cho cả trung tâm lẫn trường; vai trò được chọn khi mở lần đầu.
 package main
@@ -25,7 +25,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/maychu"
 )
 
-var phienBan = "3.16.1"
+var phienBan = "3.16.2"
 
 const bienCon = "KHAOTHI_CON"
 
@@ -39,7 +39,7 @@ func main() {
 		}
 		return
 	}
-	may.ChuanBiManHinh("Khảo thí")
+	may.ChuanBiManHinh("Khảo Thí Số EDU")
 	if len(os.Args) > 1 && os.Args[1] == "thu-tai" {
 		fs := flag.NewFlagSet("thu-tai", flag.ExitOnError)
 		so := fs.Int("so", 3000, "số học sinh giả lập trong một ca")
@@ -89,7 +89,7 @@ func main() {
 
 // trongChung chạy chương trình thật trong một tiến trình con và bật lại ngay nếu nó dừng đột ngột.
 func trongChung() int {
-	fmt.Printf("Khảo thí %s\n", phienBan)
+	fmt.Printf("Khảo Thí Số EDU %s\n", phienBan)
 	fmt.Println("Giữ cửa sổ này mở trong suốt thời gian dùng. Đóng cửa sổ là tắt máy chủ.")
 	tep, err := os.Executable()
 	if err != nil {

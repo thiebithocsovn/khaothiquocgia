@@ -12,8 +12,8 @@ FILETYPE 1
   {
     BLOCK "042A04B0"
     {
-      VALUE "FileDescription", "Khảo Thí"
-      VALUE "ProductName", "Khảo Thí"
+      VALUE "FileDescription", "Khảo Thí Số EDU"
+      VALUE "ProductName", "Khảo Thí Số EDU"
       VALUE "CompanyName", "thiebithocsovn"
       VALUE "OriginalFilename", "KhaoThi.exe"
       VALUE "FileVersion", SO

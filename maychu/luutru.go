@@ -501,7 +501,7 @@ func (m *MayChu) chuLuuTru(c *truong.Ca, the TheCa, lop []string, soTep int) []b
 		fmt.Sprintf("Tệp thực hành: %d", soTep),
 		"Chấm bài: " + cham,
 		"",
-		"Thư mục này do Khảo Thí tự lưu khi ca thi kết thúc và tự cập nhật khi chấm thêm.",
+		"Thư mục này do Khảo Thí Số EDU tự lưu khi ca thi kết thúc và tự cập nhật khi chấm thêm.",
 		"Muốn xem lại trong chương trình sau khi đã xóa ca hoặc trên máy khác: đăng nhập quản trị, vào mục Máy chủ,",
 		"phần Dữ liệu cũ, bấm “Chọn thư mục khác” rồi chọn chính thư mục này. Đừng đổi tên thư mục “ca” bên trong.",
 		"",

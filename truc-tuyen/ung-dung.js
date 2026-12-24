@@ -1,4 +1,4 @@
-// Quản trị trung tâm của Khảo Thí: một ứng dụng web nhỏ chạy trong một hàm của Vercel.
+// Quản trị trung tâm của Khảo Thí Số EDU: một ứng dụng web nhỏ chạy trong một hàm của Vercel.
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { taoCSDL } from './csdl.js';

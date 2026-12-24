@@ -59,9 +59,9 @@ function ve(ky) {
     if (ky !== k) { history.replaceState(null, '', k ? '#dang-ky' : location.pathname); ve(k); }
   };
   const den = duong(m || 'localhost') + (ky ? location.hash === '#dang-ky-truong' ? '#dang-ky-truong' : '#dang-ky' : sau());
-  const huongDan = [h('p', 'Mở Khảo Thí trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
+  const huongDan = [h('p', 'Mở Khảo Thí Số EDU trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
     h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
-    h('p', h('a', { href: TAI }, 'Tải bộ cài Khảo Thí'), ' · ',
+    h('p', h('a', { href: TAI }, 'Tải bộ cài Khảo Thí Số EDU'), ' · ',
       h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt'))];
   const mau = h('div.xep',
     h('a.nut.chinh.lon', { href: den }, ky ? 'Tiếp tục đăng ký' : sau() ? 'Mở ca thi này' : 'Đăng nhập giáo viên', hinh('dong')),

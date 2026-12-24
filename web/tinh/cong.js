@@ -60,10 +60,10 @@ const loiDan = [
 
 export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, dangNhap, dangMoKy = false,
   trenGitHub = false, docTen = true, doiVai = true, chonMay, themMuc }) {
-  const ten = h('b', 'Khảo thí'), bao = h('section.tin-truong', { hidden: true }, h('h2', 'Thông báo'), h('p')),
+  const ten = h('b', 'Khảo Thí Số EDU'), bao = h('section.tin-truong', { hidden: true }, h('h2', 'Thông báo'), h('p')),
     hoTro = h('p.ho-tro', { hidden: true });
   const dat = t => {
-    ten.textContent = t.ten_truong || 'Khảo thí';
+    ten.textContent = t.ten_truong || 'Khảo Thí Số EDU';
     if (trenGitHub) ten.hidden = !t.ten_truong;
     bao.lastChild.textContent = t.thong_bao || ''; bao.hidden = !t.thong_bao;
     hoTro.textContent = t.ho_tro || ''; hoTro.hidden = !t.ho_tro;
@@ -79,7 +79,7 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
     ten.hidden = true;
     return docThongTin(h('main.cong.cong-do',
       h('div.nhan-hieu', h('img', { src: dia('sach.svg'), alt: '' }),
-        h('div', h('b', 'KHẢO THÍ'), h('span', 'Hệ thống thi trực tuyến'))),
+        h('div', h('b', 'KHẢO THÍ SỐ EDU'), h('span', 'Hệ thống thi trực tuyến'))),
       h('section.than-cong', { 'aria-label': tieuDe },
         h('div.tieu-de-cong', h('h1', tieuDe), ten, moTa && h('p', moTa)),
         bao, than, hoTro),

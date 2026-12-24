@@ -512,7 +512,7 @@ func chuThanhHTML(s string) string {
 	return LamSach(strings.ReplaceAll(s, "\n", "<br>"))
 }
 
-// ThanhCau đổi bản thảo ra câu hỏi đúng khuôn của Khảo Thí.
+// ThanhCau đổi bản thảo ra câu hỏi đúng khuôn của Khảo Thí Số EDU.
 func (b BanThao) ThanhCau(o O) CauHoi {
 	c := CauHoi{Loai: o.Loai, NoiDung: chuThanhHTML(b.NoiDung), Diem: o.Diem, Gan: o.CacGan()}
 	switch o.Loai {

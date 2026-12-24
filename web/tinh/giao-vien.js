@@ -113,7 +113,7 @@ function khung(muc, ...con) {
   thay(goc, h('div.khu', h('header.ben',
     h('a.ten-khu', { href: '#/' }, h('i', hinh('sach')), h('span', h('b', (toi.quan_tri && toi.nhieu_truong ? toi.ten_he_thong : toi.ten_truong) || 'Hệ thống thi'), h('span', VAI[toi.vai_tro]))),
     h('nav', { 'aria-label': 'Các mục' }, cacMuc().map(([t, ds]) => h('div', h('span', t), ds.map(([d, ten, so]) => h('a', { href: '#/' + d, 'aria-current': d === muc && 'page' }, hinh(icon[d]), ten, so > 0 && h('b.so-cho', { 'aria-label': `${so} việc` }, so)))))),
-    h('button.nut.gon.toi', { onclick: moTaiKhoan, title: 'Tài khoản của bạn' }, hinh('nguoi'), toi.ten), toi.phien_ban && h('small.so-ban', 'Khảo thí, bản ' + toi.phien_ban)), h('main.than', con)));
+    h('button.nut.gon.toi', { onclick: moTaiKhoan, title: 'Tài khoản của bạn' }, hinh('nguoi'), toi.ten), toi.phien_ban && h('small.so-ban', 'Khảo Thí Số EDU, bản ' + toi.phien_ban)), h('main.than', con)));
   $('.ben nav').scrollLeft = Math.max(0, ($('.ben [aria-current]')?.offsetLeft || 0) - 60); // trên điện thoại các mục là một hàng ngang
 }
 function moTaiKhoan() {

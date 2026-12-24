@@ -11,7 +11,8 @@ RequestExecutionLevel user
 !include x64.nsh
 !include FileFunc.nsh
 
-!define TEN "Khảo Thí"
+!define TEN "Khảo Thí Số EDU"
+!define TEN_CU "Khảo Thí"
 !define GO_BO "Software\Microsoft\Windows\CurrentVersion\Uninstall\KhaoThi"
 Name "${TEN}"
 OutFile "${RA}"
@@ -84,7 +85,7 @@ VIAddVersionKey /LANG=${LANG_VIETNAMESE} "LegalCopyright" ""
 VIAddVersionKey /LANG=${LANG_VIETNAMESE} "FileVersion" "${SO}"
 VIAddVersionKey /LANG=${LANG_VIETNAMESE} "ProductVersion" "${SO}"
 
-; DangMo đặt $0 = 1 khi một file đang bị chương trình Khảo Thí giữ.
+; DangMo đặt $0 = 1 khi một file đang bị chương trình Khảo Thí Số EDU giữ.
 !macro XemDangMo TEP
   ${If} ${FileExists} "${TEP}"
     ClearErrors
@@ -155,6 +156,12 @@ Section
   ; Không đặt tên HUONG-DAN.txt: chương trình coi tên đó là bản giải nén từ .zip và cất dữ liệu cạnh nó.
   File "/oname=Huong-dan-su-dung.txt" "${NGUON}\HUONG-DAN.txt"
   WriteUninstaller "$INSTDIR\Go-cai-dat.exe"
+  ; Bản 3.16.1 trở về trước mang tên cũ: bỏ biểu tượng cũ để không còn hai cái cùng mở một chương trình.
+  Delete "$DESKTOP\${TEN_CU}.lnk"
+  Delete "$SMPROGRAMS\${TEN_CU}\${TEN_CU}.lnk"
+  Delete "$SMPROGRAMS\${TEN_CU}\Hướng dẫn sử dụng.lnk"
+  Delete "$SMPROGRAMS\${TEN_CU}\Gỡ ${TEN_CU}.lnk"
+  RMDir "$SMPROGRAMS\${TEN_CU}"
   CreateShortCut "$DESKTOP\${TEN}.lnk" "$INSTDIR\KhaoThi.exe" "" "$INSTDIR\KhaoThi.exe" 0
   CreateDirectory "$SMPROGRAMS\${TEN}"
   CreateShortCut "$SMPROGRAMS\${TEN}\${TEN}.lnk" "$INSTDIR\KhaoThi.exe" "" "$INSTDIR\KhaoThi.exe" 0

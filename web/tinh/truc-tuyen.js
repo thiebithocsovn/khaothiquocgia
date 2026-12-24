@@ -11,7 +11,7 @@ export function mucTrungTam() {
   const ketNoi = () => hop({ ten: 'Kết nối quản trị trung tâm', nut: 'Kết nối', noiDung: [
     h('label.o', 'Mã kết nối', h('input', { name: 'ma', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ABCD-EFGH-JKMN' }), h('small', 'Quản trị trung tâm lấy mã này ở mục Máy chủ, nút “Kết nối máy chủ”')),
     h('p.bao.canh', 'Người quản trị trung tâm sẽ xem được số liệu, thêm, khóa, đổi quyền và đặt lại mật khẩu tài khoản trên máy này. Chỉ nối khi bạn biết người đưa mã.'), cGui(),
-    h('details', h('summary', 'Địa chỉ trang trung tâm'), h('label.o', { style: 'margin-top:8px' }, 'Địa chỉ', h('input', { name: 'dia_chi', value: k.mac_dinh, autocapitalize: 'none', spellcheck: 'false' }), h('small', 'Để nguyên nếu dùng trang chung của Khảo Thí')))],
+    h('details', h('summary', 'Địa chỉ trang trung tâm'), h('label.o', { style: 'margin-top:8px' }, 'Địa chỉ', h('input', { name: 'dia_chi', value: k.mac_dinh, autocapitalize: 'none', spellcheck: 'false' }), h('small', 'Để nguyên nếu dùng trang chung của Khảo Thí Số EDU')))],
   luu: f => viec({ viec: 'noi', ma: f.ma.value, dia_chi: f.dia_chi.value }, 'Đã kết nối trung tâm') });
   const ngat = () => hop({ ten: 'Ngắt kết nối trung tâm?', nut: 'Ngắt kết nối', kieu: 'nguy', noiDung: [h('p', 'Trang trung tâm không còn thấy và không điều khiển được máy này. Ca thi, đề và tài khoản ở đây giữ nguyên. Muốn nối lại thì cần mã mới.')],
     luu: async () => { const r = await viec({ viec: 'ngat' }); mach(r.chua_bao ? 'Đã ngắt. Trung tâm chưa nhận được tin nên có thể còn hiện máy này.' : 'Đã ngắt kết nối'); await tai(); } });

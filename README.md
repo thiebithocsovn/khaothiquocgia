@@ -1,13 +1,13 @@
-# Khảo thí
+# Khảo Thí Số EDU
 
-**Bản 3.16.1.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.16.2.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
 1. **Máy mới:** tải bộ cài [KhaoThi-Setup.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Setup.exe), mở ra rồi bấm **Tiếp theo**, **Cài đặt**, **Hoàn tất**. Không muốn cài thì tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở lên chạy ngay. Muốn giữ dữ liệu ngay cạnh chương trình thì dùng bản [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng.
    **Nâng cấp máy đang dùng:** số bản đang chạy hiện ở góc dưới bên trái trang giáo viên. Đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`. Đang dùng bản đã cài, hoặc `KhaoThi.exe` tải thẳng từ bản 3.5 trở lên, thì chạy bộ cài mới đè lên, dữ liệu cũ hiện lại ngay. Đang dùng bản giải nén thì chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Lỡ mở file mới ở thư mục khác, hoặc đổi sang máy khác, thì bấm **Dùng tiếp** ở trang đầu tiên để lấy lại dữ liệu cũ, xem mục *Chuyển dữ liệu cũ sang* bên dưới. Dùng cùng phiên bản cho máy dự phòng.
 2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** (có trong bản .zip) khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
-3. Mở **Khảo Thí**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
+3. Mở **Khảo Thí Số EDU**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
 4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
 5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
 6. Bấm **Mở đề cho học sinh làm**. Nút **Làm bài** trên máy học sinh sáng lên, giờ của mỗi em tính từ lúc em bấm. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
@@ -254,7 +254,7 @@ Tích ô đầu dòng để duyệt, khóa, mở khóa, đặt lại mật khẩ
 
 ## Quản trị trung tâm trên mạng
 
-Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) cho một người theo dõi và quản lý **mọi máy chủ Khảo Thí** đã kết nối, mở được cả khi máy của trường đang tắt. Việc thi vẫn chạy trên máy chủ của trường. Mất Internet thì ca thi trong mạng trường không bị ảnh hưởng.
+Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) cho một người theo dõi và quản lý **mọi máy chủ Khảo Thí Số EDU** đã kết nối, mở được cả khi máy của trường đang tắt. Việc thi vẫn chạy trên máy chủ của trường. Mất Internet thì ca thi trong mạng trường không bị ảnh hưởng.
 
 **Nối một máy chủ:** ở trang trung tâm, mục *Máy chủ*, bấm **Kết nối máy chủ** để lấy mã. Trên máy chủ của trường (bản 3.16.0 trở lên), đăng nhập quản trị hệ thống, vào *Máy chủ*, khung *Quản trị trung tâm*, bấm **Nhập mã kết nối**. Mã dùng một lần, hết hạn sau một ngày.
 

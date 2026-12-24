@@ -39,7 +39,7 @@ jobs:
           sh phat-hanh/dong-goi.sh "$RUNNER_TEMP/goi"
           cd "$RUNNER_TEMP/goi"
           {
-            echo 'Tải **KhaoThi-Setup.exe** về một máy Windows, mở ra rồi bấm **Tiếp theo**, **Cài đặt**, **Hoàn tất**. Biểu tượng Khảo Thí nằm trên màn hình chính. Cài đè lên bản cũ được, dữ liệu giữ nguyên.'
+            echo 'Tải **KhaoThi-Setup.exe** về một máy Windows, mở ra rồi bấm **Tiếp theo**, **Cài đặt**, **Hoàn tất**. Biểu tượng Khảo Thí Số EDU nằm trên màn hình chính. Cài đè lên bản cũ được, dữ liệu giữ nguyên.'
             echo
             echo '**KhaoThi.exe** là bản mở lên chạy ngay, không cần cài. Bản .zip có kèm HUONG-DAN.txt và giữ dữ liệu trong cùng thư mục.'
             echo
@@ -48,4 +48,4 @@ jobs:
             sha256sum KhaoThi-Setup.exe KhaoThi.exe KhaoThi-Windows.zip
             echo '```'
           } > ghi-chu.txt
-          gh release create "${{ steps.ban.outputs.v }}" KhaoThi-Setup.exe KhaoThi.exe KhaoThi-Windows.zip --target "$GITHUB_SHA" --title "Khảo thí ${{ steps.ban.outputs.v }}" --notes-file ghi-chu.txt
+          gh release create "${{ steps.ban.outputs.v }}" KhaoThi-Setup.exe KhaoThi.exe KhaoThi-Windows.zip --target "$GITHUB_SHA" --title "Khảo Thí Số EDU ${{ steps.ban.outputs.v }}" --notes-file ghi-chu.txt

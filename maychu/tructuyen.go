@@ -405,7 +405,7 @@ func (m *MayChu) goiTrungTam(t *TrucTuyen, pt, duong string, than, v any) error 
 		return nil
 	}
 	if json.Unmarshal(k, v) != nil {
-		return loiTrungTam{loi: "Địa chỉ này không phải trang quản trị trung tâm của Khảo Thí."}
+		return loiTrungTam{loi: "Địa chỉ này không phải trang quản trị trung tâm của Khảo Thí Số EDU."}
 	}
 	return nil
 }
@@ -600,7 +600,7 @@ func (m *MayChu) lamLenhXa(t *TrucTuyen, l lenhXa) (any, error) {
 	case "nhan_de":
 		return nil, m.nhanDeXa(t, n, l.Y)
 	}
-	return nil, loi(400, "Máy chủ này chưa biết lệnh đó. Cập nhật Khảo Thí lên bản mới rồi giao lại.")
+	return nil, loi(400, "Máy chủ này chưa biết lệnh đó. Cập nhật Khảo Thí Số EDU lên bản mới rồi giao lại.")
 }
 
 var errKhongSoanDe = loi(400, "Máy chủ này không có phần soạn đề.")
@@ -822,7 +822,7 @@ func (m *MayChu) lenhTrucTuyen(n nguoiDung, w http.ResponseWriter, r *http.Reque
 			return nil, loiKhach(err)
 		}
 		if k.ID == "" || k.Khoa == "" {
-			return nil, loi(400, "Địa chỉ này không phải trang quản trị trung tâm của Khảo Thí.")
+			return nil, loi(400, "Địa chỉ này không phải trang quản trị trung tâm của Khảo Thí Số EDU.")
 		}
 		t.ID, t.Khoa, t.Ten = k.ID, k.Khoa, k.Ten
 		os.Remove(m.tep(tepLenhXa))
