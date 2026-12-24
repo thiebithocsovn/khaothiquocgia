@@ -3,7 +3,8 @@ import pg from 'pg';
 import { attachDatabasePool, getCache } from '@vercel/functions';
 import { taoUngDung } from '../truc-tuyen/ung-dung.js';
 
-const noi = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+// verify-full: phải đúng chứng chỉ của máy chủ dữ liệu mới gửi mật khẩu.
+const noi = (process.env.DATABASE_URL || process.env.POSTGRES_URL || '').replace(/sslmode=(prefer|require|verify-ca)\b/, 'sslmode=verify-full');
 let pool = null;
 if (noi) {
   pool = new pg.Pool({ connectionString: noi, max: 5, idleTimeoutMillis: 5000, connectionTimeoutMillis: 15_000 });
