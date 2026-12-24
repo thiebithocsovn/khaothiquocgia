@@ -178,6 +178,7 @@ type viecCuaToi struct {
 	GioDuKien time.Time   `json:"gio_du_kien"`
 	ThoiLuong int64       `json:"thoi_luong"`
 	SoEm      int         `json:"so_em"`
+	Chu       string      `json:"chu"`
 	ChuTen    string      `json:"chu_ten,omitempty"` // chỉ có khi xem ca của người khác
 	Truong    string      `json:"truong,omitempty"`
 	TenTruong string      `json:"ten_truong,omitempty"`
@@ -225,7 +226,7 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 			return nil, err
 		}
 		for _, k := range ks {
-			v := &viecCuaToi{ID: k.ID, Ten: k.Ten, Mon: k.Mon, GioDuKien: k.GioDuKien, ThoiLuong: k.ThoiLuong, SoEm: k.SoEm, ChuTen: ten[k.Chu], Truong: cua[k.Chu], TenTruong: tenTruong[cua[k.Chu]],
+			v := &viecCuaToi{ID: k.ID, Ten: k.Ten, Mon: k.Mon, GioDuKien: k.GioDuKien, ThoiLuong: k.ThoiLuong, SoEm: k.SoEm, Chu: k.Chu, ChuTen: ten[k.Chu], Truong: cua[k.Chu], TenTruong: tenTruong[cua[k.Chu]],
 				Soan: map[string]any{"da_tron": k.DaTron, "so_cau": k.SoCau, "so_truong": k.SoTruong, "da_nhap": k.DaNhap, "so_lop": k.SoLop}}
 			if p, co := ch.Duyet[k.ID]; co {
 				v.Duyet = &p
@@ -250,7 +251,7 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 		}
 		v := theo[goc]
 		if v == nil {
-			v = &viecCuaToi{ID: x.Ky, Ten: x.Ten, Mon: x.Mon, GioDuKien: x.GioDuKien, ThoiLuong: x.ThoiLuong, SoEm: x.SoEm, ChuTen: ten[x.Chu], Truong: x.Truong, TenTruong: x.TenTruong}
+			v = &viecCuaToi{ID: x.Ky, Ten: x.Ten, Mon: x.Mon, GioDuKien: x.GioDuKien, ThoiLuong: x.ThoiLuong, SoEm: x.SoEm, Chu: x.Chu, ChuTen: ten[x.Chu], Truong: x.Truong, TenTruong: x.TenTruong}
 			ds = append(ds, v)
 		}
 		if x.GioDuKien.After(v.GioDuKien) { // đề cũ vừa mở cho lớp khác: xếp theo giờ của ca mới nhất

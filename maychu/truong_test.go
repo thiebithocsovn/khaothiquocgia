@@ -192,6 +192,8 @@ func TestTuChoiTruongVaThemTruong(t *testing.T) {
 	if k, _ := y.ok("GET", "/api/toi", nil, ""); k["vai_tro"] != QuanTriTruong || k["ten_truong"] != "THPT Lập Sẵn" {
 		t.Fatal(k)
 	}
+	y.cam(403, "POST", "/api/gv/tai-khoan", map[string]string{"lenh": "ma_dang_ky"}) // mật khẩu do hệ thống tạo: đổi rồi mới làm việc
+	y.ok("POST", "/api/gv/doi-mat-khau", map[string]string{"moi": mk}, "")
 	// Mã đăng ký của trường nào chỉ dùng cho trường đó.
 	k, _ = y.ok("POST", "/api/gv/tai-khoan", map[string]string{"lenh": "ma_dang_ky"}, "")
 	x.truongMoi("THPT Khác", "khac")

@@ -6,7 +6,9 @@ import { congGv } from './cong-gv.js';
 import { cacBuocSoan } from './de-thi.js';
 import { choLuu, moCaThi, taoNhap } from './soan.js';
 import { veToChuc, veKetQuaCa, veCaChung, veKetQuaChung, veCaLop, veKetQuaLop, lopChuaMo } from './ca-thi.js';
-import { veTaiKhoan, veMayChu, doiMatKhau } from './quan-ly.js';
+import { veMayChu, doiMatKhau } from './quan-ly.js';
+import { veTaiKhoan, oCapHoc, oTinh } from './tai-khoan.js';
+import { veChiaDe, hopChia } from './chia-de.js';
 import { veBoNao } from './bo-nao.js';
 import { nhacDuLieuCu } from './du-lieu-cu.js';
 import { dungLaiDeCu } from './de-cu.js';
@@ -66,27 +68,28 @@ async function dangKy() {
     o('Họ và tên', 'ten', { autocomplete: 'name', maxlength: 60 }),
     tr.nhieu_truong && h('label.o', h('span.bat-buoc', 'Trường'), h('select', { name: 'truong', required: true }, h('option', { value: '' }, 'Chọn trường của bạn'), tr.ds.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map(t => h('option', { value: t.id }, t.ten + (t.noi ? `, ${t.noi}` : ''))))),
     tr.nhieu_truong && h('p.mo.nho', { style: 'margin-top:4px' }, 'Không thấy trường mình? ', h('button.nut-chu', { type: 'button', style: 'padding:0', onclick: dangKyTruong }, 'Đăng ký trường')),
-    o('Tổ chuyên môn', 'dv', { required: false, maxlength: 80 }, 'Không bắt buộc'),
+    h('div.luoi-o', oCapHoc(), o('Tổ chuyên môn', 'dv', { required: false, maxlength: 80 })),
     o('Tên đăng nhập', 'dn', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 60 }, 'Email, số điện thoại, hoặc chữ không dấu viết liền'),
     o('Mật khẩu', 'mk', { type: 'password', minlength: 8, autocomplete: 'new-password' }, 'Ít nhất 8 ký tự'),
     o('Mã đăng ký', 'ma', { required: false, inputmode: 'numeric', autocomplete: 'off' }, 'Quản trị của trường có phát mã này thì nhập vào để dùng được ngay. Không có thì để trống và chờ duyệt.')],
   'Đăng ký', async f => {
-    const k = await api('/api/gv/dang-ky', { ho_ten: f.ten.value, truong: f.truong?.value, don_vi: f.dv.value, dang_nhap: f.dn.value, mat_khau: f.mk.value, ma: f.ma.value });
+    const k = await api('/api/gv/dang-ky', { ho_ten: f.ten.value, truong: f.truong?.value, don_vi: f.dv.value, cap_hoc: f.cap_hoc.value, dang_nhap: f.dn.value, mat_khau: f.mk.value, ma: f.ma.value });
     if (k.trang_thai === 'hoat_dong') return batDau();
     theVao(h('div.xep', h('h1', 'Đã gửi đăng ký'), h('p', 'Quản trị của trường cần duyệt tài khoản này. Duyệt xong là bạn đăng nhập được bằng tên và mật khẩu vừa đặt.'), h('button.nut.lon', { onclick: dangNhap }, 'Về trang đăng nhập')));
   }, h('button.nut.lon', { type: 'button', onclick: dangNhap }, 'Đã có tài khoản, đăng nhập')));
 }
 
-function dangKyTruong() {
+async function dangKyTruong() {
+  const cacTinh = (await api('/api/truong-mo').catch(() => ({}))).cac_tinh || [];
   ghiChu = HUONG_DAN_TRUONG;
   theVao(bieuMau('Đăng ký trường', [
     h('p.mo', 'Người đăng ký sẽ là quản trị của trường: duyệt giáo viên, cho phép mở ca thi và xem mọi ca thi của trường.'),
-    o('Tên trường', 'tt', { minlength: 3, maxlength: 80, autocomplete: 'organization', placeholder: 'Trường THCS Nguyễn Trãi' }), o('Địa chỉ', 'noi', { required: false, maxlength: 120, placeholder: 'Phường, tỉnh hoặc thành phố' }, 'Giúp phân biệt với trường trùng tên'),
+    o('Tên trường', 'tt', { minlength: 3, maxlength: 80, autocomplete: 'organization', placeholder: 'Trường THCS Nguyễn Trãi' }), o('Địa chỉ', 'noi', { required: false, maxlength: 120, placeholder: 'Xã, phường' }, 'Giúp phân biệt với trường trùng tên'), oTinh(cacTinh),
     o('Điện thoại hoặc email của trường', 'lh', { maxlength: 80 }, 'Quản trị hệ thống gọi số này để xác minh'),
     o('Họ và tên của bạn', 'ten', { autocomplete: 'name', maxlength: 60 }), o('Tên đăng nhập', 'dn', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 60 }, 'Email, số điện thoại, hoặc chữ không dấu viết liền'),
     o('Mật khẩu', 'mk', { type: 'password', minlength: 8, autocomplete: 'new-password' }, 'Ít nhất 8 ký tự')],
   'Gửi đăng ký', async f => {
-    await api('/api/truong/dang-ky', { ten_truong: f.tt.value, noi: f.noi.value, lien_he: f.lh.value, ho_ten: f.ten.value, dang_nhap: f.dn.value, mat_khau: f.mk.value });
+    await api('/api/truong/dang-ky', { ten_truong: f.tt.value, noi: f.noi.value, tinh: f.tinh.value, lien_he: f.lh.value, ho_ten: f.ten.value, dang_nhap: f.dn.value, mat_khau: f.mk.value });
     theVao(h('div.xep', h('h1', 'Đã gửi đăng ký trường'), h('p', 'Quản trị hệ thống sẽ xác minh rồi duyệt. Duyệt xong, bạn đăng nhập bằng tên và mật khẩu vừa đặt, và giáo viên của trường đăng ký tài khoản được.'), h('button.nut.lon', { onclick: dangNhap }, 'Về trang đăng nhập')));
   }, h('button.nut.lon', { type: 'button', onclick: dangNhap }, 'Đã có tài khoản, đăng nhập')));
 }
@@ -100,11 +103,11 @@ function cacMuc() {
   const thi = toi.vai !== 'trung_tam';
   return [
     ['Thi', [thi && ['theo-doi', 'Theo dõi'], ['', 'Ca thi'], thi && ['tong-hop', 'Tổng hợp điểm'], thi && ['coi-thi', 'Coi thi hộ']]],
-    ['tat_ca', 'trung_tam'].includes(toi.vai) && ['Soạn đề', [['bo-nao', 'Bộ não đề thi']]],
+    ['tat_ca', 'trung_tam'].includes(toi.vai) && ['Soạn đề', [['chia-de', 'Chia sẻ đề', toi.de_moi], ['bo-nao', 'Bộ não đề thi']]],
     qt && ['Quản trị', [['duyet', 'Chờ duyệt', cho], toi.quan_tri && toi.nhieu_truong && ['truong', 'Các trường'], ['tai-khoan', 'Giáo viên'], ['nhat-ky', 'Nhật ký'], toi.quan_tri && ['may-chu', 'Máy chủ']]],
   ].filter(Boolean).map(([t, ds]) => [t, ds.filter(Boolean)]);
 }
-const icon = { 'bo-nao': 'sao', 'theo-doi': 'may', '': 'lich', 'tong-hop': 'bieu', 'coi-thi': 'mat', duyet: 'khien', truong: 'truong', 'tai-khoan': 'nhom', 'nhat-ky': 'so', 'may-chu': 'chu' };
+const icon = { 'chia-de': 'chia', 'bo-nao': 'sao', 'theo-doi': 'may', '': 'lich', 'tong-hop': 'bieu', 'coi-thi': 'mat', duyet: 'khien', truong: 'truong', 'tai-khoan': 'nhom', 'nhat-ky': 'so', 'may-chu': 'chu' };
 function khung(muc, ...con) {
   dungLai?.(); dungLai = null;
   thay(goc, h('div.khu', h('header.ben',
@@ -115,7 +118,21 @@ function khung(muc, ...con) {
 }
 function moTaiKhoan() {
   const nut = (chu, viec) => h('button.nut', { type: 'button', onclick: ev => { ev.target.closest('dialog').close(); viec(); } }, chu);
-  hop({ ten: toi.ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', [`Tên đăng nhập ${toi.ten_dang_nhap}`, VAI[toi.vai_tro].toLowerCase(), toi.ten_truong].filter(Boolean).join(', ')), h('div.hang', nut('Đổi mật khẩu', doiMatKhau), nut('Đăng xuất', async () => { await api('/api/dang-xuat', {}); location.hash = ''; batDau(); }))] });
+  hop({ ten: toi.ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', [`Tên đăng nhập ${toi.ten_dang_nhap}`, VAI[toi.vai_tro].toLowerCase(), toi.ten_truong].filter(Boolean).join(', ')), h('div.hang', nut('Sửa hồ sơ', suaHoSo), nut('Đổi mật khẩu', doiMatKhau), nut('Đăng xuất', async () => { await api('/api/dang-xuat', {}); location.hash = ''; batDau(); }))] });
+}
+
+const suaHoSo = () => hop({ ten: 'Hồ sơ của bạn', nut: 'Lưu', noiDung: [o('Họ và tên', 'ho_ten', { maxlength: 60, value: toi.ten }), oCapHoc(toi.cap_hoc), o('Tổ chuyên môn', 'don_vi', { required: false, maxlength: 80, value: toi.don_vi })],
+  luu: async f => { await api('/api/gv/ho-so', { ho_ten: f.ho_ten.value, cap_hoc: f.cap_hoc.value, don_vi: f.don_vi.value }); mach('Đã lưu hồ sơ'); setTimeout(batDau, 50); } });
+
+// Vào bằng mật khẩu tạm do quản trị đặt: phải đặt mật khẩu của mình rồi mới làm việc khác.
+function datMatKhauMoi() {
+  dungLai?.(); dungLai = null;
+  thay(goc, h('main.giua', h('div.to', bieuMau('Đặt mật khẩu mới', [h('p', `Chào ${toi.ten}. Bạn đang dùng mật khẩu tạm do quản trị đặt. Đặt mật khẩu của riêng bạn để tiếp tục.`),
+    o('Mật khẩu mới', 'moi', { type: 'password', minlength: 8, autocomplete: 'new-password' }, 'Ít nhất 8 ký tự'), o('Gõ lại mật khẩu mới', 'lai', { type: 'password', minlength: 8, autocomplete: 'new-password' })],
+  'Lưu và tiếp tục', async f => {
+    if (f.moi.value !== f.lai.value) throw new Error('Hai ô mật khẩu chưa giống nhau.');
+    await api('/api/gv/doi-mat-khau', { moi: f.moi.value }); mach('Đã đặt mật khẩu mới'); await batDau();
+  }, h('button.nut.lon', { type: 'button', onclick: async () => { await api('/api/dang-xuat', {}); batDau(); } }, 'Đăng xuất')))));
 }
 
 // ---------- Danh sách ca thi ----------
@@ -281,7 +298,7 @@ async function trangThi(id, chon, chiCa) {
   const capDau = x => { tenCa.textContent = x.ten + (c?.cac_lop?.some(Boolean) ? ', lớp ' + c.cac_lop.filter(Boolean).join(', ') : ''); motDong.textContent = [x.mon && `Môn ${x.mon}`, `${x.thoi_luong / 60} phút`, ngayGio(x.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '); };
   capDau(tt);
   khung('', h('div.tieu', h('div', chiCa && c.goc ? h('a', { href: '#/thi/' + c.goc }, 'Các lớp thi đề này') : h('a', { href: '#/' }, 'Tất cả ca thi'), tenCa, motDong),
-    h('div.hang', k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), (k || c.quyen.chu) && !c?.cac_lop?.length && c?.trang_thai !== 'dang_thi' && !k?.cac_ca.some(x => x.trang_thai === 'dang_thi') && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
+    h('div.hang', k?.chia_duoc && k.so_cau > 0 && h('button.nut.gon', { onclick: ev => lam(ev.currentTarget, () => hopChia(k)) }, hinh('chia'), 'Chia sẻ'), k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), (k || c.quyen.chu) && !c?.cac_lop?.length && c?.trang_thai !== 'dang_thi' && !k?.cac_ca.some(x => x.trang_thai === 'dang_thi') && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
   k && daiDuyet(k, () => moLai(i)), buoc.length > 1 && h('ol.buoc', buoc.map((b, j) => h(b.xong ? 'li.xong' : 'li', { 'aria-current': j === i && 'step' }, h('button', { onclick: () => moLai(j) }, h('span.tron', j + 1), b.ten)))), noi);
   await buoc[i].ve(noi);
   // Các bước chưa tổ chức thi: cửa sổ khác sửa đề, trộn lại hay mở ca thì trang này đọc lại. Trang soạn tự lo phần của nó.
@@ -308,17 +325,18 @@ async function veTrang() {
   try {
     toi = { ...toi, ...(!['thi', 'ca'].includes(muc) && await api('/api/toi')) }; // số việc chờ duyệt và quyền có thể vừa đổi
     if (l !== luot) return;
-    if (!toi.dang_nhap) return batDau();
+    if (!toi.dang_nhap || toi.phai_doi) return batDau();
     const qt = toi.vai_tro !== 'giao_vien';
     if (toi.vai === 'du_phong') return toi.quan_tri ? await veMayChu(kh, la, toi) : khung('', h('p.bao.canh', 'Đây là máy dự phòng. Giáo viên làm việc trên máy chính của trường.'));
     if (['thi', 'ca'].includes(muc) && id) await trangThi(id, b ? +b : undefined, muc === 'ca');
     else if (muc === 'coi-thi') trangCoiThi();
+    else if (muc === 'chia-de') await veChiaDe(kh, di, toi);
     else if (muc === 'bo-nao') await veBoNao(kh, di, id, b, la);
     else if (muc === 'theo-doi') { const nhac = h('div'); await veTheoDoi((m, ...c) => kh(m, nhac, ...c), la, toi); nhacDuLieuCu(nhac, toi, veTrang); }
     else if (muc === 'tong-hop') await veTongHop(kh, toi);
     else if (muc === 'duyet' && qt) await veDuyet(kh, veTrang, toi);
     else if (muc === 'truong' && toi.quan_tri) await veTruong(kh, veTrang);
-    else if (muc === 'tai-khoan' && qt) await veTaiKhoan(kh, veTrang, toi, id);
+    else if (muc === 'tai-khoan' && qt) await veTaiKhoan(kh, toi, id);
     else if (muc === 'nhat-ky' && qt) await veNhatKy(kh, toi);
     else if (muc === 'may-chu' && toi.quan_tri) await veMayChu(kh, la, toi);
     else await trangDanhSach();
@@ -333,7 +351,8 @@ async function batDau() {
   luot++;
   try { toi = await api('/api/toi'); } catch (e) { thay(goc, h('main.giua', h('div.to.xep', h('h1', 'Chưa liên lạc được máy chủ'), h('p', 'Kiểm tra mạng và cửa sổ chương trình trên máy chủ.'), h('button.nut', { onclick: batDau }, 'Thử lại')))); return; }
   if (toi.vai === '') return location.replace('/thiet-lap');
-  if (toi.dang_nhap) { if (toi.nhieu_truong && toi.vai_tro !== 'giao_vien' && !location.hash.startsWith('#/')) history.replaceState(null, '', '#/theo-doi'); await veTrang(); }
+  if (toi.dang_nhap && toi.phai_doi) datMatKhauMoi();
+  else if (toi.dang_nhap) { if (toi.nhieu_truong && toi.vai_tro !== 'giao_vien' && !location.hash.startsWith('#/')) history.replaceState(null, '', '#/theo-doi'); await veTrang(); }
   else if (location.hash === '#dang-ky-truong' && toi.nhieu_truong) dangKyTruong();
   else if (location.hash === '#dang-ky') dangKy();
   else dangNhap();

@@ -118,6 +118,7 @@ type MayChu struct {
 	congHTTPS, congHTTP int
 	tt                  *trungtam.TrungTam
 	bn                  *bonao.BoNao
+	vao                 lanVaoNho
 	taiDe               chan struct{} // giới hạn số máy tải đề cùng lúc
 
 	ghepMa      string

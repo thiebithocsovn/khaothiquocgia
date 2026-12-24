@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.14.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.15.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -155,11 +155,11 @@ Giờ làm bài không dừng khi mất mạng. Nhật ký ghi em mất kết n�
 | Vai | Vào bằng | Làm được |
 |---|---|---|
 | **Học sinh** | Số báo danh và mã kỳ thi trên phiếu dự thi | Làm bài và nộp bài |
-| **Giáo viên** | Tài khoản do trường duyệt | Soạn đề, mở ca thi khi được phép, theo dõi, chấm, tổng hợp điểm ca của mình |
-| **Quản trị trường** | Tài khoản khi đăng ký trường | Duyệt giáo viên, cho phép từng ca thi được mở, xem mọi ca và tổng hợp điểm của trường mình |
-| **Quản trị hệ thống** | Tài khoản tạo khi thiết lập máy chủ | Duyệt và khóa trường, đặt hạn mức, ra đề chung cho nhiều trường, theo dõi tất cả, xem nhật ký |
+| **Giáo viên** | Tài khoản do trường duyệt | Soạn đề, chia đề cho đồng nghiệp trong trường, mở ca thi khi được phép, theo dõi, chấm, tổng hợp điểm ca của mình |
+| **Quản trị trường** | Tài khoản khi đăng ký trường | Thêm, duyệt, khóa giáo viên và cấp quyền, chia đề trong trường, cho phép từng ca thi được mở, xem mọi ca và tổng hợp điểm của trường mình |
+| **Quản trị hệ thống** | Tài khoản tạo khi thiết lập máy chủ | Duyệt và khóa trường, quản trị mọi tài khoản, chia đề giữa các trường, đặt hạn mức, ra đề chung cho nhiều trường, theo dõi tất cả, xem nhật ký |
 
-Mỗi trường là một khu riêng: trường này không thấy giáo viên, đề, bài làm hay điểm của trường kia.
+Mỗi trường là một khu riêng: trường này không thấy giáo viên, đề, bài làm hay điểm của trường kia, trừ đề được quản trị hệ thống chia sang.
 
 ## Vào thi tại trường
 
@@ -200,6 +200,33 @@ Giữ cửa sổ đen của chương trình luôn mở. Đóng cửa sổ là t�
 2. **Giáo viên:** đăng ký tài khoản, chọn trường của mình, quản trị trường duyệt. Trường đông thì quản trị trường tạo **mã đăng ký** ở mục *Giáo viên*; ai đăng ký kèm mã sẽ dùng được ngay.
 3. **Ca thi:** trường mới mặc định bắt giáo viên xin duyệt. Giáo viên trộn đề xong thì bấm *Gửi duyệt*; quản trị trường xem đề, danh sách rồi *Cho phép mở* hoặc *Trả lại* kèm lý do. Đã duyệt mà sửa đề thì phải duyệt lại. Giáo viên tin cậy có thể được cấp quyền tự mở ca.
 4. **Hạn mức:** quản trị hệ thống đặt số em thi cùng lúc nhiều nhất cho từng trường.
+
+## Quản trị giáo viên
+
+Mục **Giáo viên** có các thẻ số liệu, phần chọn theo tỉnh và trường, và bảng danh sách. Tìm không cần gõ dấu; lọc theo tỉnh, trường, cấp học, quyền, trạng thái; bấm tên cột để sắp xếp. Quản trị trường chỉ thấy giáo viên trường mình.
+
+| Việc | Cách làm |
+|---|---|
+| **Thêm giáo viên** | Bấm *Thêm giáo viên*. Chương trình tạo mật khẩu tạm để bạn gửi cho người đó |
+| **Sửa hồ sơ** | Bấm bút chì: họ tên, tên đăng nhập, cấp học, tổ. Quản trị hệ thống chuyển được người sang trường khác |
+| **Cấp quyền** | Nút ba chấm, *Cấp quyền*: giáo viên, quản trị trường, quản trị hệ thống. Giáo viên có thêm hai quyền bật tắt được là tự mở ca thi và chia sẻ đề |
+| **Đặt lại mật khẩu** | Mật khẩu cũ hết hiệu lực ngay. Người đó vào bằng mật khẩu tạm thì phải đặt mật khẩu mới rồi mới dùng tiếp được |
+| **Khóa, mở khóa** | Bị đưa ra khỏi mọi máy ngay, ghi được lý do. Đề, bài làm và điểm giữ nguyên, ca đang thi vẫn chạy |
+| **Đăng xuất khỏi mọi máy** | Dùng khi quên đăng xuất ở máy chung |
+| **Xem hoạt động** | Người đó đã làm gì, ai đã đổi gì ở tài khoản đó |
+| **Xóa** | Chỉ xóa được tài khoản không còn đề và ca thi nào |
+
+Tích ô đầu dòng để duyệt, khóa, mở khóa, đặt lại mật khẩu, đặt cấp học hay chia đề cho nhiều người một lần. Tỉnh khai theo trường, ở phần *Quản lý theo tỉnh, trường* hoặc mục *Các trường*. Giáo viên tự sửa họ tên, tổ và cấp học khi bấm vào tên mình ở góc dưới bên trái.
+
+## Chia sẻ đề giữa các giáo viên
+
+1. Mở đề rồi bấm **Chia sẻ**, hoặc vào mục **Chia sẻ đề** và bấm **Chia đề**. Chọn từng người hoặc cả trường, kèm lời nhắn nếu cần.
+2. Người nhận thấy số báo ở mục **Chia sẻ đề**, bấm **Xem đề** để đọc câu hỏi và đáp án, bấm **Dùng đề này** để lấy bản riêng. Từ đó thêm lớp, trộn đề và mở ca như đề của mình.
+
+- Ai chia được cho ai: giáo viên chia đề của mình cho người cùng trường. Quản trị trường chia đề của mọi giáo viên trong trường. Quản trị hệ thống chia đề của bất kỳ ai, cho một người, một trường hay mọi giáo viên.
+- Người nhận không thấy danh sách học sinh và điểm. Sửa bản riêng không đổi đề gốc, sửa đề gốc cũng không đổi các bản đã lấy.
+- Bấm **Sửa** ở bảng *Đề đang chia* để thu hồi. Bản riêng người khác đã lấy thì vẫn còn.
+- Chia đề là đưa cả đáp án. Đề đang có ca thi chưa xong thì chương trình nhắc trước khi chia.
 
 ## Một đề cho nhiều lớp
 
@@ -330,6 +357,11 @@ Những điều cần biết:
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
+
+**Bản 3.15.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
+
+- Hệ thống 7 trường, 56 tài khoản: thêm, sửa, chuyển trường, cấp quyền, khóa, mở khóa, đặt lại mật khẩu từng người và nhiều người, xóa. Quản trị trường không đụng được tới người trường khác và không tự nâng quyền. Mật khẩu tạm chỉ dùng được để đặt mật khẩu mới.
+- Chia đề cho một người, một trường, mọi người; xem, lấy bản riêng, thu hồi. Người không được chia thì không đọc được đề; người được chia không vào được danh sách học sinh và điểm của đề gốc.
 
 **Bản 3.14.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
 

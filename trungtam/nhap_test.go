@@ -52,7 +52,7 @@ func TestNhapKyThiTuMayCu(t *testing.T) {
 		}
 		return "qt"
 	}
-	n, err := moi.NhapTu(tep, doi, nil)
+	n, err := moi.NhapTu(tep, doi, nil, nil)
 	if err != nil || len(n) != 2 {
 		t.Fatal(n, err)
 	}
@@ -74,14 +74,14 @@ func TestNhapKyThiTuMayCu(t *testing.T) {
 	if _, err := moi.SuaMot(a, func(k *KyThi) error { k.Ten = "Đã sửa"; return nil }); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := moi.NhapTu(tep, doi, nil); err != nil || len(n) != 0 {
+	if n, err := moi.NhapTu(tep, doi, nil, nil); err != nil || len(n) != 0 {
 		t.Fatal(n, err)
 	}
 	if k, _ := moi.Ky(a); k.Ten != "Đã sửa" {
 		t.Error("nhập lại làm mất phần sửa:", k.Ten)
 	}
 	// Trừ khi nơi gọi cho phép thay: máy cũ đã thi, còn ở đây mới là bản nháp chép từ trước.
-	if n, err := moi.NhapTu(tep, doi, func(id string) bool { return id == a }); err != nil || !slices.Equal(n, []string{a}) {
+	if n, err := moi.NhapTu(tep, doi, func(id string) bool { return id == a }, nil); err != nil || !slices.Equal(n, []string{a}) {
 		t.Fatal(n, err)
 	}
 	if k, _ := moi.Ky(a); k.Ten != "Kỳ A" || k.Truong[0].SoEm != 3 {
@@ -100,7 +100,7 @@ func TestNhapFileCuaBanTruoc(t *testing.T) {
 		}
 	}
 	cu.Dong()
-	if n, err := moi.NhapTu(tep, func(string) string { return "qt" }, nil); err != nil || len(n) != 1 {
+	if n, err := moi.NhapTu(tep, func(string) string { return "qt" }, nil, nil); err != nil || len(n) != 1 {
 		t.Fatal(n, err)
 	}
 	if k, err := moi.Ky(id); err != nil || k.Ten != "Kỳ cũ" || k.Chu != "qt" {

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -31,7 +32,10 @@ func (m *MayChu) ghiQT(n nguoiDung, truong, viec, ct string) {
 	if m.CauHinh().Vai == VaiDuPhong { // nhật ký trên máy dự phòng là bản chép, không ghi chen vào
 		return
 	}
-	b, _ := json.Marshal(dongQT{time.Now().UnixMilli(), n.ID, n.Ten, truong, viec, ct})
+	d := dongQT{time.Now().UnixMilli(), n.ID, n.Ten, truong, viec, ct}
+	b, _ := json.Marshal(d)
+	m.lanVao() // đọc các dòng cũ trước khi nối dòng này
+	m.vao.ghi(d)
 	m.nhatKyMu.Lock()
 	defer m.nhatKyMu.Unlock()
 	if err := noiTep(m.tepNhatKy(), append(b, '\n')); err != nil {
@@ -65,6 +69,17 @@ func (m *MayChu) xemNhatKyQT(n nguoiDung, w http.ResponseWriter, r *http.Request
 		return nil, loi(403, "Việc này chỉ quản trị làm được.")
 	}
 	const toiDa = 400
+	// tk: chỉ việc của một người, gồm việc người đó làm và việc quản trị làm với tài khoản đó.
+	cua := func(dongQT) bool { return true }
+	if id := r.URL.Query().Get("tk"); id != "" {
+		ch := m.CauHinh()
+		t, err := ch.taiKhoanCua(n, id)
+		if err != nil {
+			return nil, err
+		}
+		dn := "(" + t.DangNhap + ")"
+		cua = func(d dongQT) bool { return d.ID == id || strings.Contains(d.CT, dn) }
+	}
 	ds := []dongQT{}
 	f, err := os.Open(m.tepNhatKy())
 	if err != nil {
@@ -78,7 +93,7 @@ func (m *MayChu) xemNhatKyQT(n nguoiDung, w http.ResponseWriter, r *http.Request
 	q.Buffer(nil, 1<<20)
 	for q.Scan() {
 		var d dongQT
-		if json.Unmarshal(q.Bytes(), &d) != nil || !n.quanLyTruong(d.Truong) {
+		if json.Unmarshal(q.Bytes(), &d) != nil || !n.quanLyTruong(d.Truong) || !cua(d) {
 			continue
 		}
 		if ds = append(ds, d); len(ds) > 2*toiDa {

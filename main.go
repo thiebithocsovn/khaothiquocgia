@@ -25,7 +25,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/maychu"
 )
 
-var phienBan = "3.14.0"
+var phienBan = "3.15.0"
 
 const bienCon = "KHAOTHI_CON"
 

@@ -27,6 +27,7 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 			k["quan_tri"], k["ten"], k["id"], k["ten_dang_nhap"], k["vai_tro"] = n.QuanTri(), n.Ten, n.ID, n.TaiKhoan.DangNhap, n.Vai
 			k["phien_ban"] = PhienBan
 			k["truong"], k["ten_truong"], k["phai_xin"], k["cho"] = n.TaiKhoan.Truong, n.TH.Ten, n.phaiXin(), ch.viecCho(n)
+			k["phai_doi"], k["don_vi"], k["cap_hoc"], k["chia_duoc"], k["de_moi"] = n.PhaiDoi, n.DonVi, n.CapHoc, n.chiaDuoc(), m.soDeMoi(n)
 		}
 		return k, nil
 	}))

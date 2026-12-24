@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -43,6 +42,12 @@ type TaiKhoan struct {
 	TaoLuc    int64  `json:"tao_luc"`
 	TuMoCa    bool   `json:"tu_mo_ca,omitempty"` // được mở ca thi mà không phải chờ quản trị trường duyệt từng ca
 	Doi       int64  `json:"doi,omitempty"`      // tăng khi đổi mật khẩu hoặc khóa: mọi phiên đăng nhập cũ hết hiệu lực
+
+	CapHoc    string `json:"cap_hoc,omitempty"`    // tieu_hoc, thcs, thpt; trống là chưa khai
+	KhongChia bool   `json:"khong_chia,omitempty"` // không được chia sẻ đề cho giáo viên khác
+	PhaiDoi   bool   `json:"phai_doi,omitempty"`   // đang dùng mật khẩu tạm do quản trị đặt: phải đổi rồi mới làm việc khác
+	KhoaLyDo  string `json:"khoa_ly_do,omitempty"`
+	KhoaLuc   int64  `json:"khoa_luc,omitempty"`
 }
 
 func readFull(r io.Reader, b []byte) (int, error) { return io.ReadFull(r, b) }
@@ -117,6 +122,9 @@ func (m *MayChu) gv(f func(n nguoiDung, w http.ResponseWriter, r *http.Request) 
 		n, ok := m.nguoi(r)
 		if !ok {
 			return nil, errDangNhap
+		}
+		if n.PhaiDoi && r.URL.Path != "/api/gv/doi-mat-khau" {
+			return nil, loiHTTP{ma: 403, loi: "Bạn đang dùng mật khẩu tạm. Về trang giáo viên đặt mật khẩu mới trước đã.", them: map[string]any{"ly_do": "doi_mat_khau"}}
 		}
 		return f(n, w, r)
 	}
@@ -247,39 +255,9 @@ func (m *MayChu) duongTaiKhoan(x *http.ServeMux) {
 	x.Handle("POST /api/gv/dang-nhap", ham(m.dangNhap))
 	x.Handle("POST /api/dang-xuat", ham(func(w http.ResponseWriter, r *http.Request) (any, error) { xoaCookie(w); return nil, nil }))
 	x.Handle("POST /api/gv/doi-mat-khau", m.gv(m.doiMatKhau))
+	x.Handle("POST /api/gv/ho-so", m.gv(m.suaHoSo))
 	x.Handle("GET /api/gv/tai-khoan", m.gv(m.danhSachTaiKhoan))
 	x.Handle("POST /api/gv/tai-khoan", m.gv(m.lenhTaiKhoan))
-}
-
-// danhSachTaiKhoan: quản trị trường thấy tài khoản của trường mình; quản trị hệ thống thấy tất cả, lọc được theo trường.
-func (m *MayChu) danhSachTaiKhoan(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-	if n.Vai == GiaoVien {
-		return nil, loi(403, "Việc này chỉ quản trị làm được.")
-	}
-	ch := m.CauHinh()
-	loc := r.URL.Query().Get("truong")
-	if !n.QuanTri() {
-		loc = n.TaiKhoan.Truong
-	}
-	ten := map[string]string{}
-	for _, t := range ch.Truong {
-		ten[t.ID] = t.Ten
-	}
-	ds := []map[string]any{}
-	for _, t := range ch.TaiKhoan {
-		if loc != "" && t.Truong != loc {
-			continue
-		}
-		ds = append(ds, map[string]any{"id": t.ID, "ten": t.Ten, "don_vi": t.DonVi, "dang_nhap": t.DangNhap, "vai": t.Vai, "trang_thai": t.TrangThai, "tao_luc": t.TaoLuc, "truong": t.Truong, "ten_truong": ten[t.Truong], "tu_mo_ca": t.TuMoCa})
-	}
-	k := map[string]any{"ds": ds}
-	if loc == "" {
-		loc = n.TaiKhoan.Truong
-	}
-	if t := timTruong(ch.Truong, loc); t != nil {
-		k["truong"] = t // có mã đăng ký và cách duyệt ca của trường đang xem
-	}
-	return k, nil
 }
 
 func (m *MayChu) dangKy(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -290,6 +268,7 @@ func (m *MayChu) dangKy(w http.ResponseWriter, r *http.Request) (any, error) {
 		DangNhap string `json:"dang_nhap"`
 		MatKhau  string `json:"mat_khau"`
 		Ma       string `json:"ma"`
+		CapHoc   string `json:"cap_hoc"`
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
@@ -304,6 +283,9 @@ func (m *MayChu) dangKy(w http.ResponseWriter, r *http.Request) (any, error) {
 	m.chanDo.sai(k)
 	t, err := taoTaiKhoan(y.HoTen, y.DonVi, y.DangNhap)
 	if err != nil {
+		return nil, err
+	}
+	if t.CapHoc, err = kiemCapHoc(y.CapHoc); err != nil {
 		return nil, err
 	}
 	if err := kiemMatKhau(y.MatKhau); err != nil {
@@ -373,6 +355,9 @@ func (m *MayChu) dangNhap(w http.ResponseWriter, r *http.Request) (any, error) {
 	case ChoDuyet:
 		return nil, loi(403, "Tài khoản đang chờ quản trị duyệt. Bạn báo quản trị của trường để được duyệt.")
 	case DaKhoa:
+		if t.KhoaLyDo != "" {
+			return nil, loi(403, "Tài khoản này đã bị khóa. Lý do: "+strings.TrimRight(t.KhoaLyDo, ".")+". Liên hệ quản trị của trường.")
+		}
 		return nil, loi(403, "Tài khoản này đã bị khóa. Liên hệ quản trị của trường.")
 	}
 	if tr := timTruong(ch.Truong, t.Truong); t.Vai != QuanTri && (tr == nil || tr.TrangThai != HoatDong) {
@@ -400,7 +385,12 @@ func (m *MayChu) doiMatKhau(n nguoiDung, w http.ResponseWriter, r *http.Request)
 	if !m.chanDo.duoc(k, 8) {
 		return nil, errThuNhieu
 	}
-	if !m.dungMatKhau(n.MatKhau, y.Cu) {
+	// Vừa đăng nhập bằng mật khẩu tạm thì không bắt gõ lại, chỉ không cho dùng tiếp chính mật khẩu đó.
+	if n.PhaiDoi && y.Cu == "" {
+		if m.dungMatKhau(n.MatKhau, y.Moi) {
+			return nil, loi(400, "Đặt mật khẩu khác mật khẩu tạm.")
+		}
+	} else if !m.dungMatKhau(n.MatKhau, y.Cu) {
 		m.chanDo.sai(k)
 		return nil, loi(400, "Mật khẩu hiện tại chưa đúng.")
 	}
@@ -411,7 +401,7 @@ func (m *MayChu) doiMatKhau(n nguoiDung, w http.ResponseWriter, r *http.Request)
 			return errDangNhap
 		}
 		t := &ch.TaiKhoan[i]
-		t.MatKhau, t.Doi = b, t.Doi+1
+		t.MatKhau, t.Doi, t.PhaiDoi = b, t.Doi+1, false
 		n.Doi = t.Doi
 		return nil
 	}); err != nil {
@@ -430,105 +420,4 @@ func chiSo(s string) string {
 		}
 	}
 	return b.String()
-}
-
-func (m *MayChu) lenhTaiKhoan(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-	var y struct {
-		ID     string `json:"id"`
-		Lenh   string `json:"lenh"`
-		VaiMoi string `json:"vai_moi"`
-		Bat    bool   `json:"bat"`
-		Truong string `json:"truong"` // cho các lệnh về mã đăng ký
-	}
-	if err := docJSON(r, &y); err != nil {
-		return nil, err
-	}
-	if n.Vai == GiaoVien {
-		return nil, loi(403, "Việc này chỉ quản trị làm được.")
-	}
-	switch y.Lenh {
-	case "ma_dang_ky", "bo_ma_dang_ky":
-		if y.Truong == "" {
-			y.Truong = n.TaiKhoan.Truong
-		}
-		if !n.quanLyTruong(y.Truong) {
-			return nil, loi(403, "Đây không phải trường của bạn.")
-		}
-		ma := ""
-		err := m.suaChung(func(ch *CauHinh) error {
-			t := timTruong(ch.Truong, y.Truong)
-			if t == nil {
-				return loi(404, "Không có trường này.")
-			}
-			if y.Lenh == "ma_dang_ky" {
-				ma = matma.ChuSo(8)
-			}
-			t.MaDangKy = ma
-			return nil
-		})
-		if err != nil {
-			return nil, err
-		}
-		m.ghiQT(n, y.Truong, y.Lenh, "")
-		return map[string]string{"ma": ma}, nil
-	}
-	mk, bam := "", ""
-	if y.Lenh == "dat_lai" {
-		mk = matma.ChuSo(8)
-		bam = m.bamMatKhau(mk)
-	}
-	truong, ct := "", ""
-	err := m.suaChung(func(ch *CauHinh) error {
-		i := slices.IndexFunc(ch.TaiKhoan, func(x TaiKhoan) bool { return x.ID == y.ID })
-		if i < 0 {
-			return loi(404, "Không có tài khoản này.")
-		}
-		t := &ch.TaiKhoan[i]
-		if !n.quanLyTruong(t.Truong) || t.Vai == QuanTri && !n.QuanTri() {
-			return loi(403, "Tài khoản này không thuộc quyền của bạn.")
-		}
-		if t.ID == n.ID { // nhờ vậy lúc nào cũng còn ít nhất một quản trị
-			return loi(400, "Không tự đổi quyền hay khóa tài khoản của chính mình được.")
-		}
-		truong, ct = t.Truong, t.Ten+" ("+t.DangNhap+")"
-		switch y.Lenh {
-		case "duyet", "mo":
-			t.TrangThai = HoatDong
-		case "khoa":
-			t.TrangThai, t.Doi = DaKhoa, t.Doi+1
-		case "vai":
-			if t.TrangThai != HoatDong {
-				return loi(400, "Duyệt tài khoản trước đã.")
-			}
-			switch {
-			case y.VaiMoi == QuanTri && n.QuanTri():
-			case y.VaiMoi == GiaoVien || y.VaiMoi == QuanTriTruong:
-				if t.Truong == "" {
-					return loi(400, "Tài khoản này không thuộc trường nào.")
-				}
-			default:
-				return loi(403, "Bạn không cấp được quyền này.")
-			}
-			t.Vai = y.VaiMoi
-			ct += " thành " + map[string]string{QuanTri: "quản trị hệ thống", QuanTriTruong: "quản trị trường", GiaoVien: "giáo viên"}[y.VaiMoi]
-		case "tu_mo_ca":
-			t.TuMoCa = y.Bat
-			ct += map[bool]string{true: ": được tự mở ca thi", false: ": phải xin duyệt từng ca"}[y.Bat]
-		case "dat_lai":
-			t.MatKhau, t.Doi = bam, t.Doi+1
-		case "tu_choi":
-			if t.TrangThai != ChoDuyet {
-				return loi(400, "Tài khoản đã dùng thì chỉ khóa, không xóa, để còn biết ai đã làm gì.")
-			}
-			ch.TaiKhoan = slices.Delete(ch.TaiKhoan, i, i+1)
-		default:
-			return errors.New("không có lệnh này")
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	m.ghiQT(n, truong, "tk_"+y.Lenh, ct)
-	return map[string]string{"mat_khau": mk}, nil
 }

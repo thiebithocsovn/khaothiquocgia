@@ -6,13 +6,13 @@ import { lopChuaMo } from './ca-thi.js';
 import { hinh } from './cong.js';
 
 const gon = s => s.toUpperCase().replace(/\s+/g, '');
-const khongDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+export const khongDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const daThi = x => x.soan.da_nhap > 0 || x.ca?.da_nop > 0 || ['dang_thi', 'ket_thuc', 'da_cham'].includes(x.ca?.trang_thai);
 
-// chonDe trả về đề người dùng bấm, hoặc null.
-async function chonDe() {
+// chonDe trả về đề người dùng bấm, hoặc null. moi: lấy cả đề thi chung nhiều trường.
+export async function chonDe({ ten = 'Dùng lại đề cũ', moTa = 'Chọn đề, sau đó chọn lớp sẽ thi tiếp. Câu hỏi và mã đề giữ nguyên, điểm lớp trước không đổi.', moi: caChung } = {}) {
   const moi = (await api('/api/gv/viec?het=1')).ds.filter(x => x.soan?.so_cau > 0);
-  const ds = moi.filter(x => x.soan.so_truong <= 1), nhieuTruong = moi.length - ds.length;
+  const ds = moi.filter(x => caChung || x.soan.so_truong <= 1), nhieuTruong = moi.length - ds.length;
   let chon = null;
   const bang = h('div.ds-de-cu');
   const dong = x => h('button.de-cu', { type: 'button', onclick: ev => { chon = x; ev.currentTarget.closest('dialog').querySelector('form').requestSubmit(); } },
@@ -23,7 +23,7 @@ async function chonDe() {
     thay(bang, nhom('Đề đã thi', co.filter(daThi)), nhom('Đề đã soạn, chưa thi', co.filter(x => !daThi(x))), !co.length && h('p.mo', ds.length ? 'Không có đề nào khớp.' : 'Chưa có đề nào có câu hỏi. Bấm “Tạo ca thi” để soạn đề đầu tiên.'));
   };
   ve('');
-  const ok = await hop({ ten: 'Dùng lại đề cũ', nut: null, huy: 'Đóng', noiDung: [h('p.mo', 'Chọn đề, sau đó chọn lớp sẽ thi tiếp. Câu hỏi và mã đề giữ nguyên, điểm lớp trước không đổi.'),
+  const ok = await hop({ ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', moTa),
     ds.length > 5 && h('input.tim-de', { type: 'search', placeholder: 'Tìm theo tên đề, môn hoặc lớp', 'aria-label': 'Tìm đề cũ', oninput: ev => ve(ev.target.value.trim()), onkeydown: ev => { if (ev.key === 'Enter') ev.preventDefault(); } }), bang,
     nhieuTruong > 0 && h('p.mo.nho', `${nhieuTruong} đề thi chung nhiều trường không có ở đây. Mở đề đó rồi bấm “Tạo bản sao”.`)], luu: () => { if (!chon) throw new Error('Chưa chọn đề.'); } });
   return ok && chon;

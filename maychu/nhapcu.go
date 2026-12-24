@@ -604,7 +604,7 @@ func (m *MayChu) nhapCu(n nguoiDung, d string, cu *CauHinh) (*ketQuaNhap, error)
 		if err != nil {
 			return nil, err
 		}
-		ds, err := tt.NhapTu(tep, ai, func(id string) bool { return thay[id] })
+		ds, err := tt.NhapTu(tep, ai, func(id string) bool { return thay[id] }, func(id string) string { return cmp.Or(nguoi[id], tr[id]) })
 		if err != nil {
 			return nil, fmt.Errorf("chưa nhập được đề: %w", err)
 		}

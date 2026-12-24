@@ -44,6 +44,13 @@ CREATE TABLE IF NOT EXISTS thi_sinh (
   ma_de_dat TEXT NOT NULL, ma_de TEXT NOT NULL DEFAULT '', ma_rieng TEXT NOT NULL, anh BLOB, PRIMARY KEY (ky, sbd));
 CREATE TABLE IF NOT EXISTS ket_qua (
   ky TEXT NOT NULL REFERENCES ky_thi(id) ON DELETE CASCADE, sbd TEXT NOT NULL, bai TEXT NOT NULL, diem REAL NOT NULL, PRIMARY KEY (ky, sbd));
+CREATE TABLE IF NOT EXISTS chia_de ( -- đề được chia cho ai: một người, cả trường, hay mọi giáo viên
+  ky TEXT NOT NULL REFERENCES ky_thi(id) ON DELETE CASCADE, loai TEXT NOT NULL, den TEXT NOT NULL,
+  nguoi TEXT NOT NULL, luc INTEGER NOT NULL, loi_nhan TEXT NOT NULL DEFAULT '', PRIMARY KEY (ky, loai, den));
+CREATE TABLE IF NOT EXISTS chia_ban ( -- ai đã lấy bản riêng nào từ đề được chia
+  ky TEXT NOT NULL REFERENCES ky_thi(id) ON DELETE CASCADE, nguoi TEXT NOT NULL, ban TEXT NOT NULL REFERENCES ky_thi(id) ON DELETE CASCADE, luc INTEGER NOT NULL,
+  PRIMARY KEY (ky, nguoi));
+CREATE TABLE IF NOT EXISTS chia_xem (nguoi TEXT PRIMARY KEY, luc INTEGER NOT NULL);
 `
 
 type TrungTam struct {
@@ -340,6 +347,12 @@ func (t *TrungTam) NhanBan(id, chu string) (string, error) {
 		return "", err
 	}
 	k.Chu, k.Ten = chu, k.Ten+" (bản sao)"
+	return t.chepDe(k)
+}
+
+// chepDe lập kỳ thi mới theo k, câu hỏi lấy từ chính kỳ k.ID. Không chép danh sách học sinh, mã đề và điểm.
+func (t *TrungTam) chepDe(k *KyThi) (string, error) {
+	id := k.ID
 	moi, err := t.TaoKy(*k)
 	if err != nil {
 		return "", err

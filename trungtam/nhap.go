@@ -18,8 +18,8 @@ var cotNhap = []struct{ bang, khoa, cot string }{
 
 // NhapTu chép thêm các kỳ thi trong một file trung-tam.db khác vào đây: đề, danh sách, mã và điểm. Kỳ thi đã có thì
 // giữ nguyên, trừ khi thay cho phép. chu đổi tài khoản ở máy cũ thành tài khoản ở máy này. File nguồn được nâng lên
-// dạng mới ngay tại chỗ, nên phải đưa vào một bản chép.
-func (t *TrungTam) NhapTu(tep string, chu func(string) string, thay func(id string) bool) (moi []string, err error) {
+// dạng mới ngay tại chỗ, nên phải đưa vào một bản chép. doi đổi mã tài khoản hay mã trường ở máy cũ, trống là không còn.
+func (t *TrungTam) NhapTu(tep string, chu func(string) string, thay func(id string) bool, doi func(id string) string) (moi []string, err error) {
 	cu, err := Mo(tep)
 	if err != nil {
 		return nil, err
@@ -71,6 +71,9 @@ func (t *TrungTam) NhapTu(tep string, chu func(string) string, thay func(id stri
 			return nil, err
 		}
 		moi = append(moi, k.id)
+	}
+	if err := chepChia(tx, moi, doi); err != nil {
+		return nil, err
 	}
 	return moi, tx.Commit()
 }

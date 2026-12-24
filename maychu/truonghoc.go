@@ -35,6 +35,7 @@ type Truong struct {
 	MaDangKy  string `json:"ma_dang_ky,omitempty"` // giáo viên có mã này thì đăng ký xong dùng được ngay
 	DuyetCa   bool   `json:"duyet_ca,omitempty"`   // giáo viên phải được quản trị trường cho phép mới mở ca được
 	ToiDaEm   int    `json:"toi_da_em,omitempty"`  // số em nhiều nhất trong các ca đang mở cùng lúc; 0 là không giới hạn
+	Tinh      string `json:"tinh,omitempty"`       // tỉnh, thành phố; trống là chưa khai, không đoán từ tên hay địa chỉ
 }
 
 const banCauHinh = 3 // từ bản 3 mọi tài khoản gắn với một trường
@@ -72,6 +73,9 @@ func (ch *CauHinh) themTruong(t Truong) (Truong, error) {
 	t.Ten, t.Noi, t.LienHe = gonChu(t.Ten), gonChu(t.Noi), gonChu(t.LienHe)
 	if n := len([]rune(t.Ten)); n < 3 || n > 80 {
 		return t, loi(400, "Tên trường cần từ 3 đến 80 ký tự.")
+	}
+	if !tinhHopLe(t.Tinh) {
+		return t, errTinh
 	}
 	if len([]rune(t.Noi)) > 120 || len([]rune(t.LienHe)) > 80 {
 		return t, loi(400, "Địa chỉ hoặc số liên hệ quá dài.")
@@ -200,11 +204,11 @@ func (m *MayChu) duongTruong(x *http.ServeMux) {
 		if ch.NhieuTruong {
 			for _, t := range ch.Truong {
 				if t.TrangThai == HoatDong {
-					ds = append(ds, map[string]string{"id": t.ID, "ten": t.Ten, "noi": t.Noi})
+					ds = append(ds, map[string]string{"id": t.ID, "ten": t.Ten, "noi": t.Noi, "tinh": t.Tinh})
 				}
 			}
 		}
-		return map[string]any{"nhieu_truong": ch.NhieuTruong, "ds": ds}, nil
+		return map[string]any{"nhieu_truong": ch.NhieuTruong, "ds": ds, "cac_tinh": cacTinh}, nil
 	}))
 	x.Handle("POST /api/truong/dang-ky", ham(m.dangKyTruong))
 	x.Handle("GET /api/qt/truong", m.gv(m.danhSachTruong))
@@ -216,6 +220,7 @@ func (m *MayChu) dangKyTruong(w http.ResponseWriter, r *http.Request) (any, erro
 	var y struct {
 		TenTruong string `json:"ten_truong"`
 		Noi       string `json:"noi"`
+		Tinh      string `json:"tinh"`
 		LienHe    string `json:"lien_he"`
 		HoTen     string `json:"ho_ten"`
 		DangNhap  string `json:"dang_nhap"`
@@ -245,7 +250,7 @@ func (m *MayChu) dangKyTruong(w http.ResponseWriter, r *http.Request) (any, erro
 	t.Vai, t.TrangThai, t.MatKhau = QuanTriTruong, HoatDong, m.bamMatKhau(y.MatKhau)
 	var tr Truong
 	if err := m.suaChung(func(ch *CauHinh) (err error) {
-		if tr, err = ch.themTruong(Truong{Ten: y.TenTruong, Noi: y.Noi, LienHe: y.LienHe, TrangThai: ChoDuyet, DuyetCa: true}); err != nil {
+		if tr, err = ch.themTruong(Truong{Ten: y.TenTruong, Noi: y.Noi, Tinh: y.Tinh, LienHe: y.LienHe, TrangThai: ChoDuyet, DuyetCa: true}); err != nil {
 			return err
 		}
 		t.Truong = tr.ID
@@ -292,7 +297,7 @@ func (m *MayChu) danhSachTruong(n nguoiDung, w http.ResponseWriter, r *http.Requ
 			d.SoCa++
 		}
 	}
-	return map[string]any{"ds": ds, "nhieu_truong": ch.NhieuTruong}, nil
+	return map[string]any{"ds": ds, "nhieu_truong": ch.NhieuTruong, "cac_tinh": cacTinh}, nil
 }
 
 func (m *MayChu) lenhTruong(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
@@ -301,6 +306,7 @@ func (m *MayChu) lenhTruong(n nguoiDung, w http.ResponseWriter, r *http.Request)
 		Lenh     string `json:"lenh"`
 		Ten      string `json:"ten"`
 		Noi      string `json:"noi"`
+		Tinh     string `json:"tinh"`
 		LienHe   string `json:"lien_he"`
 		ToiDaEm  int    `json:"toi_da_em"`
 		Bat      bool   `json:"bat"`
@@ -310,7 +316,7 @@ func (m *MayChu) lenhTruong(n nguoiDung, w http.ResponseWriter, r *http.Request)
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
-	if cuaTruong := y.Lenh == "duyet_ca" && n.quanLyTruong(y.ID); !n.QuanTri() && !cuaTruong {
+	if cuaTruong := (y.Lenh == "duyet_ca" || y.Lenh == "tinh") && n.quanLyTruong(y.ID); !n.QuanTri() && !cuaTruong {
 		return nil, loi(403, "Việc này chỉ quản trị hệ thống làm được.")
 	}
 	mk, bam, ct := "", "", ""
@@ -327,11 +333,11 @@ func (m *MayChu) lenhTruong(n nguoiDung, w http.ResponseWriter, r *http.Request)
 			if err != nil {
 				return err
 			}
-			tr, err := ch.themTruong(Truong{Ten: y.Ten, Noi: y.Noi, LienHe: y.LienHe, TrangThai: HoatDong, DuyetCa: true})
+			tr, err := ch.themTruong(Truong{Ten: y.Ten, Noi: y.Noi, Tinh: y.Tinh, LienHe: y.LienHe, TrangThai: HoatDong, DuyetCa: true})
 			if err != nil {
 				return err
 			}
-			t.Vai, t.TrangThai, t.Truong, t.MatKhau = QuanTriTruong, HoatDong, tr.ID, bam
+			t.Vai, t.TrangThai, t.Truong, t.MatKhau, t.PhaiDoi = QuanTriTruong, HoatDong, tr.ID, bam, true
 			y.ID, ct = tr.ID, tr.Ten
 			return ch.themTaiKhoan(t)
 		}
@@ -365,8 +371,17 @@ func (m *MayChu) lenhTruong(n nguoiDung, w http.ResponseWriter, r *http.Request)
 			if y.ToiDaEm < 0 || y.ToiDaEm > 100_000 {
 				return loi(400, "Hạn mức không hợp lệ.")
 			}
-			t.Ten, t.Noi, t.LienHe, t.ToiDaEm = ten, noi, lh, y.ToiDaEm
+			if !tinhHopLe(y.Tinh) {
+				return errTinh
+			}
+			t.Ten, t.Noi, t.Tinh, t.LienHe, t.ToiDaEm = ten, noi, y.Tinh, lh, y.ToiDaEm
 			ct = fmt.Sprintf("%s, hạn mức %d em", ten, y.ToiDaEm)
+		case "tinh":
+			if !tinhHopLe(y.Tinh) {
+				return errTinh
+			}
+			t.Tinh = y.Tinh
+			ct = strings.TrimSuffix(t.Ten+": "+y.Tinh, ": ")
 		case "duyet_ca":
 			t.DuyetCa = y.Bat
 			ct = map[bool]string{true: "bật", false: "tắt"}[y.Bat]

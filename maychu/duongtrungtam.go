@@ -114,6 +114,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		return tepTra{"mau-thi-sinh.xlsx", loaiXLSX, excel.MauThiSinh(30)}, nil
 	})
 	m.duongDuyet(co)
+	m.duongChiaDe(co)
 	m.duongSoan(co)
 	m.duongDan(co)
 	m.duongLop(co)
@@ -136,12 +137,13 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			CacCa   []map[string]any `json:"cac_ca"`
 			TheoLop bool             `json:"ca_theo_lop"` // mỗi lớp một ca riêng
 			Gio     int64            `json:"gio"`
+			ChiaDc  bool             `json:"chia_duoc"`
 
 			SanSang  []trungtam.MucSanSang `json:"san_sang"`
 			Dau      string                `json:"dau"`
 			TruongIn string                `json:"truong_in"` // tên trường in trên phiếu khi để trống
 			GitHub   map[string]any        `json:"git_hub"`
-		}{SanSang: m.sanSang(k), Dau: m.dauKy(k.ID, k.Ban), TruongIn: m.tenTruongIn(k), GitHub: m.linkGiaoVien(k.ID), KyThi: k, MoChung: ch.NhieuTruong && n.QuanTri(), PhaiXin: n.phaiXin(), DuyetDc: n.quanLyTruong(ch.truongCuaNguoi(k.Chu)), CacCa: []map[string]any{}}
+		}{SanSang: m.sanSang(k), Dau: m.dauKy(k.ID, k.Ban), TruongIn: m.tenTruongIn(k), GitHub: m.linkGiaoVien(k.ID), KyThi: k, MoChung: ch.NhieuTruong && n.QuanTri(), PhaiXin: n.phaiXin(), ChiaDc: n.chiaDuoc(), DuyetDc: n.quanLyTruong(ch.truongCuaNguoi(k.Chu)), CacCa: []map[string]any{}}
 		v.Phan, v.Chung, v.ChuaCo = ch.phanTheoTruong(k)
 		if p, co := ch.Duyet[k.ID]; co {
 			v.Duyet = &p
