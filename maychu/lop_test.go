@@ -1,9 +1,11 @@
 package maychu
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/thiebithocsovn/khaothiquocgia/excel"
 	"github.com/thiebithocsovn/khaothiquocgia/truong"
@@ -222,5 +224,69 @@ func TestNhapCauCoDatDiem(t *testing.T) {
 	}
 	if ma, s = x.guiTep(T+"/cau-hoi", excel.MauCauHoi(), map[string]string{"diem": "[1]"}); ma != 400 {
 		t.Fatal(ma, s)
+	}
+}
+
+// Đề đã thi xong được dùng lại cho lớp khác: lớp mới có mã riêng và giờ thi của mình, điểm lớp trước giữ nguyên.
+func TestDungLaiDeCuChoLopKhac(t *testing.T) {
+	x := dungTruong(t)
+	id := x.kyMoi()
+	T := "/api/tt/ky/" + id
+	cu := time.Now().Add(-240 * time.Hour).Truncate(time.Second)
+	x.ok("PATCH", T, map[string]any{"gio_du_kien": cu}, "")
+	x.guiTep(T+"/them-lop", dsLop("5A", 2), nil)
+	x.ok("POST", T+"/tron", nil, "")
+	k, _ := x.ok("POST", T+"/mo-ca", map[string]any{"xac_nhan": true}, "")
+	x.thiXong(id, k["ma"].(string), "01")
+
+	if ma, s := x.guiTep(T+"/them-lop?doi_sbd=1", dsLop("5B", 3), nil); ma != 200 {
+		t.Fatal(ma, s)
+	}
+	moi := time.Now().Add(2 * time.Hour).Truncate(time.Second)
+	k, _ = x.ok("POST", T+"/mo-ca", map[string]any{"lop": []string{"5B"}, "gio_du_kien": moi}, "")
+	b := k["ca"].([]any)[0].(map[string]any)
+	gio := func(ky string) time.Time {
+		k, _ := x.ok("GET", "/api/ca/"+ky, nil, "")
+		g, err := time.Parse(time.RFC3339, k["thong_tin"].(map[string]any)["gio_du_kien"].(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g
+	}
+	if g := gio(b["ky"].(string)); !g.Equal(moi) {
+		t.Error("phiếu dự thi của lớp mới phải in giờ mới:", g)
+	}
+	if g := gio(id); !g.Equal(cu) {
+		t.Error("ca của lớp đã thi bị đổi giờ:", g)
+	}
+	x.coDiem(id, "01", 2)
+	_, raw := x.ok("GET", "/api/gv/viec", nil, "")
+	var ds struct {
+		DS []struct {
+			GioDuKien time.Time `json:"gio_du_kien"`
+		}
+	}
+	json.Unmarshal(raw, &ds)
+	if len(ds.DS) != 1 || !ds.DS[0].GioDuKien.Equal(moi) {
+		t.Errorf("danh sách phải xếp theo giờ của ca mới mở: %s", raw)
+	}
+	x.thiXong(b["ky"].(string), b["ma"].(string), "5B01")
+	if _, raw := x.ok("GET", T+"/bang-diem", nil, ""); strings.Count(string(raw), `"diem_truong"`) != 5 {
+		t.Errorf("%s", raw)
+	}
+
+	// Đề soạn từ trước mà chưa mở ca nào: giờ mới là giờ của cả kỳ thi, không còn bị nhắc là đã qua giờ.
+	id = x.kyMoi()
+	T = "/api/tt/ky/" + id
+	x.ok("PATCH", T, map[string]any{"gio_du_kien": cu, "mon": "Tin học", "ten": "Đề cũ"}, "")
+	x.guiTep(T+"/them-lop", dsLop("5C", 2), nil)
+	x.ok("POST", T+"/tron", nil, "")
+	_, _, raw = x.goi("POST", T+"/mo-ca", map[string]any{"gio_du_kien": moi}, "")
+	if strings.Contains(string(raw), "đã qua") {
+		t.Errorf("%s", raw)
+	}
+	k, _ = x.ok("GET", T, nil, "")
+	if g, _ := time.Parse(time.RFC3339, k["gio_du_kien"].(string)); !g.Equal(moi) {
+		t.Error(g)
 	}
 }

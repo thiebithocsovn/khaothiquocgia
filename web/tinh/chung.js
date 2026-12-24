@@ -69,10 +69,11 @@ export function hop({ ten, noiDung = [], nut = 'Đồng ý', kieu = 'chinh', luu
     const d = h(rong ? 'dialog.rong' : 'dialog', { 'aria-label': ten },
       h('form', { onsubmit: async ev => {
         ev.preventDefault();
-        ok.disabled = true; loi.hidden = true;
+        if (ok) ok.disabled = true;
+        loi.hidden = true;
         try { const k = luu ? await luu(ev.target) : true; d.close(); tra(k ?? true); }
         catch (e) { loi.textContent = e.message; loi.hidden = false; }
-        finally { ok.disabled = false; }
+        finally { if (ok) ok.disabled = false; }
       } }, h('h2', ten), noiDung, loi,
       h('div.cuoi', h('button.nut', { type: 'button', onclick: () => { d.close(); tra(null); } }, huy), ok)));
     d.addEventListener('cancel', () => tra(null));

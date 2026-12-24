@@ -176,7 +176,7 @@ func (ch *CauHinh) phanTheoTruong(k *trungtam.KyThi) (ds []phanCa, chung bool, c
 
 // moCaThi mở ca từ đề soạn trên máy này. Đề chung thì mỗi trường một ca, cùng đề, khác mã vào thi.
 // Đề gán cho nhiều lớp thì mỗi lớp một ca; chonLop trống là mở cho mọi lớp chưa mở.
-func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan bool, chonLop []string) (any, error) {
+func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan bool, chonLop []string, gio time.Time) (any, error) {
 	k, err := t.Ky(id)
 	if err != nil {
 		return nil, err
@@ -219,6 +219,9 @@ func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan b
 		g, err := goi.Mo(b, ma.Nap[p.Ma])
 		if err != nil {
 			return nil, err
+		}
+		if !gio.IsZero() {
+			g.GioDuKien = gio.UTC()
 		}
 		if _, _, err := m.caTen(p.Ky); err == nil && len(ds) > 1 && !theoLop {
 			continue // trường này đã mở từ lượt trước

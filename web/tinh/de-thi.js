@@ -1,6 +1,6 @@
 // Các bước soạn đề: câu hỏi, danh sách học sinh, trộn đề. Máy trung tâm có thêm gửi trường và gộp kết quả.
 import { $, h, thay, api, mach, lam, hop, ngayGio, diem, chonFile, deCau, phuongAn, congThuc, chuY, LOAI_TEP } from './chung.js';
-import { veSoan } from './soan.js';
+import { veSoan, guiLop } from './soan.js';
 import { caCuaLop, lopChuaMo } from './ca-thi.js';
 
 const chuCai = i => String.fromCharCode(65 + i);
@@ -37,26 +37,13 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam, ...them }) {
 
   // ---- Gán đề cho lớp ----
 
-  // Gửi danh sách lớp; số báo danh trùng với lớp khác thì hỏi rồi mới đổi số.
-  async function guiLop(gui) {
-    let r;
-    try { r = await gui(false); }
-    catch (e) {
-      if (e.k?.ly_do !== 'trung_sbd') throw e;
-      const ten = e.k.lop.join(', ');
-      r = await hop({ ten: 'Đổi số báo danh?', nut: 'Đổi số và thêm lớp', noiDung: [h('p', `Lớp ${ten} có số báo danh trùng với lớp khác trong ca thi này.`), h('p', 'Chương trình ghép tên lớp vào trước số, ví dụ ', h('b', e.k.cu), ' thành ', h('b', e.k.moi), `. Học sinh lớp ${ten} vào thi bằng số mới.`)], luu: () => gui(true) });
-      if (!r) return false;
-    }
-    mach(`Đã thêm ${r.so} học sinh`);
-    moLai(1);
-    return true;
-  }
+  const themLopVao = async gui => { const co = await guiLop(gui); if (co) moLai(1); return co; };
   async function themLop() {
     const cu = (await api(T('/lop-cu'))).filter(x => !k.lop.some(l => l.ten.toUpperCase().replace(/\s+/g, '') === x.lop.toUpperCase().replace(/\s+/g, '')));
     const chonTep = async ev => {
       const d = ev.target.closest('dialog'), [f] = await chonFile('.xlsx'); if (!f) return;
       const bao = $('.bao.loi', d); bao.hidden = true; ev.target.disabled = true;
-      try { if (await guiLop(doi => { const b = new FormData(); b.append('file', f); return api(T('/them-lop') + (doi ? '?doi_sbd=1' : ''), b); })) d.close(); }
+      try { if (await themLopVao(doi => { const b = new FormData(); b.append('file', f); return api(T('/them-lop') + (doi ? '?doi_sbd=1' : ''), b); })) d.close(); }
       catch (e) { bao.textContent = e.message; bao.hidden = false; }
       ev.target.disabled = false;
     };
@@ -66,7 +53,7 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam, ...them }) {
     luu: async f => {
       const tu = [...f.querySelectorAll('[name=lop]:checked')].map(o => ({ ky: cu[+o.value].ky, lop: cu[+o.value].lop }));
       if (!tu.length) throw new Error('Chưa chọn lớp nào.');
-      if (!await guiLop(doi => api(T('/gan-lop'), { tu, doi_sbd: doi }))) throw new Error('Chưa thêm lớp nào.');
+      if (!await themLopVao(doi => api(T('/gan-lop'), { tu, doi_sbd: doi }))) throw new Error('Chưa thêm lớp nào.');
     } });
   }
   const boLop = l => hop({ ten: `Bỏ lớp ${l.ten || 'không ghi tên'}?`, nut: 'Bỏ lớp', noiDung: [h('p', `${l.so_em} học sinh của lớp ra khỏi danh sách thi đề này. Các lớp khác không bị ảnh hưởng.`)], luu: async () => { await api(T('/bo-lop'), { lop: l.ten }); mach('Đã bỏ lớp'); moLai(1); } });

@@ -268,7 +268,7 @@ export function veCaLop(noi, { id, k, moLai, lap }) {
   const mo = async (lop, chu) => { if (!await moCaThi(id, lop)) return; mach(chu); chuKy = ''; await tai(); };
   const lechGio = () => tronPhut(d.gio - d.nhanLuc);
   const chiTiet = (c, chu = 'Chi tiết', b = 0) => h('a.nut.gon', { href: `#/ca/${c.ky}${b ? '/' + b : ''}` }, chu);
-  const tenLop = c => 'lớp ' + c.cac_lop.join(', ');
+  const cacLop = c => c.cac_lop.map(l => l || 'Không ghi lớp').join(', '), tenLop = c => 'lớp ' + cacLop(c);
   const viec = c => c.trang_thai === 'cho' ? [h('button.nut.gon.chinh', { onclick: () => hoiMoDe({ rieng: c.gio_rieng, phut, noi: ' cho ' + tenLop(c), lech: lechGio(), luu: them => lenh(c, 'mo_de', 'Đã mở đề cho ' + tenLop(c), them) }) }, 'Mở đề'), chiTiet(c)]
     : c.trang_thai === 'dang_thi' ? [h('a.nut.gon.chinh', { href: '/giam-thi?ca=' + c.ky }, 'Giám sát'), chiTiet(c)]
     : c.trang_thai === 'ket_thuc' ? [h('button.nut.gon.chinh', { onclick: ev => lam(ev.target, () => lenh(c, 'mo_dap_an', 'Đã chấm xong')) }, 'Chấm bài'), chiTiet(c)]
@@ -279,7 +279,7 @@ export function veCaLop(noi, { id, k, moLai, lap }) {
     const ky = JSON.stringify([d.cac_ca, d.lop, d.da_tron, d.duyet, d.san_sang, d.cac_ca.map(c => d.gio > c.han_vao)]); if (ky === chuKy || $('dialog[open]')) return; chuKy = ky;
     const chua = lopChuaMo(d), xin = chua.length > 0 && canXin(d), duocMo = d.da_tron && !xin;
     const chuaTron = !d.da_tron && h('div.bao.canh', h('b', 'Chưa mở được ca thi.'), h('ul.ds-canh', d.san_sang.filter(x => x.kieu === 'loi').map(x => h('li', x.chu))));
-    const sapXep = [...d.cac_ca.map(c => ({ ten: c.cac_lop.join(', '), em: c.so_em, c })), ...chua.map(l => ({ ten: l.ten || 'Không ghi lớp', em: l.so_em, l }))];
+    const sapXep = [...d.cac_ca.map(c => ({ ten: cacLop(c), em: c.so_em, c })), ...chua.map(l => ({ ten: l.ten || 'Không ghi lớp', em: l.so_em, l }))];
     const thuTu = d.lop.map(l => gonLop(l.ten)), viTri = x => thuTu.indexOf(gonLop(x.c ? x.c.cac_lop[0] : x.l.ten));
     sapXep.sort((a, b) => viTri(a) - viTri(b));
     thay(con, xin && xinMoCa({ id, k: d, moLai, chuaTron }), h('section.to.xep', h('div.tieu', h('h2', `${d.lop.length} lớp thi đề này`), h('div.hang',

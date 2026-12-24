@@ -249,11 +249,18 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		var y struct {
 			XacNhan bool     `json:"xac_nhan"` // giáo viên đã đọc và đồng ý với các cảnh báo
 			Lop     []string `json:"lop"`      // chỉ mở cho các lớp này
+			// Giờ thi của các ca sắp mở, khi đề cũ dùng lại cho lớp khác. Trống là theo giờ của kỳ thi.
+			GioDuKien time.Time `json:"gio_du_kien"`
 		}
 		if err := docJSON(r, &y); err != nil {
 			return nil, err
 		}
-		return m.moCaThi(t, n, r.PathValue("id"), y.XacNhan, y.Lop)
+		if id := r.PathValue("id"); !y.GioDuKien.IsZero() && len(m.caCuaKy(id)) == 0 { // chưa mở ca nào thì đây là giờ của cả kỳ thi
+			if _, err := t.SuaMot(id, func(k *trungtam.KyThi) error { k.GioDuKien = y.GioDuKien; return nil }); err != nil {
+				return nil, err
+			}
+		}
+		return m.moCaThi(t, n, r.PathValue("id"), y.XacNhan, y.Lop, y.GioDuKien)
 	})
 	co("GET /api/tt/ky/{id}/cau-hoi", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		ds, err := t.CauHoi(r.PathValue("id"))

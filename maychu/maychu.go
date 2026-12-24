@@ -95,7 +95,7 @@ func (t TheCa) deChung() bool { return t.Goc != "" && len(t.CacLop) == 0 }
 
 // tenLop là chữ ghi kèm tên ca khi một đề gán cho nhiều lớp.
 func (t TheCa) tenLop() string {
-	if len(t.CacLop) == 0 {
+	if strings.Join(t.CacLop, "") == "" { // danh sách cũ có khi không ghi lớp
 		return ""
 	}
 	return "lớp " + strings.Join(t.CacLop, ", ")

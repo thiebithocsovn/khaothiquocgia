@@ -15,15 +15,29 @@ const PHAN = ['TN', 'DS', 'TLN', 'GN', 'TL', 'TH'];
 let dangLuu = Promise.resolve();
 export const choLuu = () => dangLuu;
 
-/** Mở ca thi; còn cảnh báo thì hỏi lại. lop: chỉ mở cho các lớp này. Trả về true khi đã mở. */
-export async function moCaThi(id, lop) {
+/** Mở ca thi; còn cảnh báo thì hỏi lại. lop: chỉ mở cho các lớp này. gio: giờ thi của các ca sắp mở. Trả về true khi đã mở. */
+export async function moCaThi(id, lop, gio) {
   const T = `/api/tt/ky/${id}/mo-ca`;
-  try { await api(T, { lop }); return true; }
+  try { await api(T, { lop, gio_du_kien: gio }); return true; }
   catch (e) {
     if (!e.k?.canh_bao) throw e;
-    const k = await hop({ ten: 'Mở ca thi khi còn cảnh báo?', nut: 'Vẫn mở ca thi', huy: 'Quay lại sửa', noiDung: [h('p', 'Đọc kỹ các điểm sau trước khi mở:'), h('ul.ds-canh', e.k.canh_bao.map(x => h('li', x)))], luu: () => api(T, { lop, xac_nhan: true }) });
+    const k = await hop({ ten: 'Mở ca thi khi còn cảnh báo?', nut: 'Vẫn mở ca thi', huy: 'Quay lại sửa', noiDung: [h('p', 'Đọc kỹ các điểm sau trước khi mở:'), h('ul.ds-canh', e.k.canh_bao.map(x => h('li', x)))], luu: () => api(T, { lop, gio_du_kien: gio, xac_nhan: true }) });
     return !!k;
   }
+}
+
+/** Gửi danh sách lớp vào một đề; số báo danh trùng với lớp khác thì hỏi rồi mới đổi số. Trả về true khi đã thêm. */
+export async function guiLop(gui) {
+  let r;
+  try { r = await gui(false); }
+  catch (e) {
+    if (e.k?.ly_do !== 'trung_sbd') throw e;
+    const ten = e.k.lop.join(', ');
+    r = await hop({ ten: 'Đổi số báo danh?', nut: 'Đổi số và thêm lớp', noiDung: [h('p', `Lớp ${ten} có số báo danh trùng với lớp khác trong ca thi này.`), h('p', 'Chương trình ghép tên lớp vào trước số, ví dụ ', h('b', e.k.cu), ' thành ', h('b', e.k.moi), `. Học sinh lớp ${ten} vào thi bằng số mới.`)], luu: () => gui(true) });
+    if (!r) return false;
+  }
+  mach(`Đã thêm ${r.so} học sinh`);
+  return true;
 }
 
 /** Tạo bản nháp mới rồi trả về mã. */

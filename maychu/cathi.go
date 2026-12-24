@@ -253,6 +253,9 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 			v = &viecCuaToi{ID: x.Ky, Ten: x.Ten, Mon: x.Mon, GioDuKien: x.GioDuKien, ThoiLuong: x.ThoiLuong, SoEm: x.SoEm, ChuTen: ten[x.Chu], Truong: x.Truong, TenTruong: x.TenTruong}
 			ds = append(ds, v)
 		}
+		if x.GioDuKien.After(v.GioDuKien) { // đề cũ vừa mở cho lớp khác: xếp theo giờ của ca mới nhất
+			v.GioDuKien = x.GioDuKien
+		}
 		if v.Ca == nil {
 			v.Ca = &tomTatCa{Ma: x.Ma, TrangThai: x.TrangThai, BatDau: x.BatDau}
 		} else {

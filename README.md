@@ -197,6 +197,8 @@ Giữ cửa sổ đen của chương trình luôn mở. Đóng cửa sổ là t�
 4. Ở bước **Tổ chức thi**, mỗi lớp một dòng. **Mở ca** để lấy mã kỳ thi của lớp, tới tiết của lớp nào thì bấm **Mở đề** cho lớp đó.
 5. Lớp nào thi xong là có điểm ngay. Bước **Kết quả** gộp mọi lớp vào một bảng, có trung bình từng lớp và một file Excel chung.
 
+**Dùng lại đề cũ cho lớp khác:** ở trang **Ca thi**, bấm **Dùng lại đề cũ**, chọn đề, chọn lớp (lớp đã nhập ở ca trước, hoặc file Excel) và giờ thi, rồi bấm **Mở ca thi**. Lớp mới có mã kỳ thi riêng; câu hỏi, mã đề và điểm của lớp trước giữ nguyên. Không phải tạo bản sao. Muốn chính lớp đó thi lại đề cũ thì dùng *Tạo bản sao*, vì mỗi lớp chỉ có một ca trong một đề.
+
 Thêm lớp được cả khi lớp khác đang thi hoặc đã có điểm. Mọi lớp dùng chung các mã đề đã trộn, nên lớp thi sau có thể nghe lại đề từ lớp thi trước; cần tránh thì *Tạo bản sao* rồi đổi câu hỏi. Sửa đề thì chỉ sửa được trước khi có lớp mở ca.
 
 ## Một đề cho nhiều trường
@@ -316,6 +318,10 @@ Những điều cần biết:
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
+
+**Bản 3.13.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
+
+- Dùng lại đề đã chấm, đề đang chờ chấm, đề có danh sách không ghi lớp, đề chưa có học sinh: lớp mới có mã và giờ thi riêng, điểm lớp trước không đổi. Số báo danh trùng thì hỏi trước khi đổi. Trường đòi duyệt ca thì lớp mới được thêm và chờ gửi duyệt.
 
 **Bản 3.12.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
 

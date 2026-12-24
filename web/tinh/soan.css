@@ -234,3 +234,13 @@ label.hang input[type=checkbox] { width: 17px; height: 17px; accent-color: var(-
   .xem-khung { height: 62vh; } .dong-tc { flex-wrap: wrap; } .dong-tc .ten-tc { flex-basis: 70%; }
   .dong-soan:has(.noi) { flex-wrap: wrap; } .dong-soan .noi { display: none; } .dong-soan:has(.noi) .khoi-soan { flex-basis: 78%; }
 }
+
+/* Dùng lại đề cũ */
+.ds-de-cu { display: grid; gap: 6px; max-height: min(52vh, 460px); overflow: auto; margin: 0 -4px; padding: 2px 4px; }
+.ds-de-cu h3 { margin: 6px 0 0; font-size: 14px; color: var(--chi-nhat); }
+.de-cu { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 13px; border: 1px solid var(--ke); border-radius: 10px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.de-cu:hover, .de-cu:focus-visible { border-color: var(--but); background: var(--but-nhat); }
+.de-cu > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .de-cu small { display: block; margin-top: 2px; }
+.de-cu svg { flex: none; width: 18px; height: 18px; color: var(--but); }
+.tim-de { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #aebfba; border-radius: 9px; font-size: 16px; }
+.de-dang-chon { display: grid; gap: 2px; padding: 11px 14px; border-radius: 10px; background: var(--muc-nhat); overflow-wrap: anywhere; }

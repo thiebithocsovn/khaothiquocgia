@@ -9,6 +9,7 @@ import { veToChuc, veKetQuaCa, veCaChung, veKetQuaChung, veCaLop, veKetQuaLop, l
 import { veTaiKhoan, veMayChu, doiMatKhau } from './quan-ly.js';
 import { veBoNao } from './bo-nao.js';
 import { nhacDuLieuCu } from './du-lieu-cu.js';
+import { dungLaiDeCu } from './de-cu.js';
 import { VAI, veTheoDoi, veDuyet, daiDuyet, veTruong, veTongHop, veNhatKy } from './he-thong.js';
 
 const goc = $('#goc');
@@ -168,7 +169,7 @@ async function trangDanhSach() {
   const muc = h('select.chon-lop', { 'aria-label': 'Trạng thái ca thi', onchange: () => ve() },
     h('option', { value: '' }, 'Tất cả trạng thái'), NHOM.map(([ten]) => h('option', { value: ten }, ten)));
   khung('', h('div.tieu.dau-ca', h('div', h('span.nhan-dau', 'Tổ chức thi'), h('h1', toi.quan_tri ? 'Quản lý ca thi' : toi.vai_tro === 'qt_truong' ? 'Ca thi của trường' : 'Ca thi của bạn')),
-    h('div.hang', soan && thu, soan && h('button.nut.chinh', { onclick: ev => lam(ev.currentTarget, async () => di('thi/' + await taoNhap())) }, hinh('them'), 'Tạo ca thi'), toi.vai === 'chinh' && h('button.nut.chinh', { onclick: napGoi }, 'Nạp gói đề'))),
+    h('div.hang', soan && thu, toi.vai === 'tat_ca' && h('button.nut', { onclick: ev => lam(ev.currentTarget, async () => { const id = await dungLaiDeCu(toi.phai_xin); if (id && l === luot) di('thi/' + id); }) }, hinh('so'), 'Dùng lại đề cũ'), soan && h('button.nut.chinh', { onclick: ev => lam(ev.currentTarget, async () => di('thi/' + await taoNhap())) }, hinh('them'), 'Tạo ca thi'), toi.vai === 'chinh' && h('button.nut.chinh', { onclick: napGoi }, 'Nạp gói đề'))),
     nhac, bao, soLieu, h('div.hang.loc-ca', h('label.tim-ca', hinh('tim'), tim), muc, locTruong, viTriDuLieu()), ds);
   let d = [], con1 = 0, dangMo = false, lan = 0, cu = '', het = false;
   const moNhanh = x => {
@@ -277,7 +278,7 @@ async function trangThi(id, chon, chiCa) {
   const xoa = () => hop({ ten: 'Xóa ca thi này?', nut: 'Xóa hẳn', noiDung: [h('p.bao.loi', `Đề, đáp án, danh sách học sinh và mọi bài làm của “${tt.ten}” sẽ bị xóa khỏi máy chủ, không lấy lại được.`), h('label.o', 'Gõ XOA để xác nhận', h('input', { name: 'xn', required: true, pattern: 'XOA|xoa|XÓA|xóa', autocomplete: 'off' }))], luu: async () => { if (k) await api('/api/tt/ky/' + id, undefined, 'DELETE'); else await api(`/api/ca/${id}/lenh`, { lenh: 'xoa' }); di(''); } });
   const noi = h('div', { id: 'noi-dung' }), tenCa = h('h1'), motDong = h('p.mo');
   // Trang soạn sửa tên, môn, giờ ngay tại chỗ thì dòng đầu trang đổi theo.
-  const capDau = x => { tenCa.textContent = x.ten + (c?.cac_lop?.length ? ', lớp ' + c.cac_lop.join(', ') : ''); motDong.textContent = [x.mon && `Môn ${x.mon}`, `${x.thoi_luong / 60} phút`, ngayGio(x.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '); };
+  const capDau = x => { tenCa.textContent = x.ten + (c?.cac_lop?.some(Boolean) ? ', lớp ' + c.cac_lop.filter(Boolean).join(', ') : ''); motDong.textContent = [x.mon && `Môn ${x.mon}`, `${x.thoi_luong / 60} phút`, ngayGio(x.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '); };
   capDau(tt);
   khung('', h('div.tieu', h('div', chiCa && c.goc ? h('a', { href: '#/thi/' + c.goc }, 'Các lớp thi đề này') : h('a', { href: '#/' }, 'Tất cả ca thi'), tenCa, motDong),
     h('div.hang', k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), (k || c.quyen.chu) && !c?.cac_lop?.length && c?.trang_thai !== 'dang_thi' && !k?.cac_ca.some(x => x.trang_thai === 'dang_thi') && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
