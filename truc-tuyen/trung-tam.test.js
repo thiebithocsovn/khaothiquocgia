@@ -14,7 +14,7 @@ let pool, uid, gio, app;
 before(() => { pool = new pg.Pool({ connectionString: CSDL, max: 5 }); });
 after(() => pool.end());
 beforeEach(async () => {
-  await pool.query('DROP SCHEMA IF EXISTS kt CASCADE');
+  await pool.query('DROP SCHEMA IF EXISTS kt CASCADE; DROP SCHEMA IF EXISTS kt_thu CASCADE');
   gio = 1_800_000_000_000;
   app = taoUngDung({ pool, maThietLap: MA, biMat: 'bi-mat-de-thu', gio: () => gio });
 });
@@ -229,6 +229,94 @@ test('chia đề từ máy này sang máy khác, nội dung đi qua ở dạng k
   assert.ok((await b.ok(d + '/0')).equals(p[0])); assert.ok((await b.ok(d + '/1')).equals(p[1]));
   await dongBo(b, { ket_qua: [{ id: nhan.id, ok: true }] });
   assert.equal((await pool.query('SELECT count(*)::int n FROM kt.chuyen_phan')).rows[0].n, 0, 'giao xong thì dọn');
+});
+
+const NGAY = 86400_000;
+test('đề gửi cho máy đang tắt chờ đủ 30 ngày như đã hứa', async () => {
+  const q = await chuHe(), a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B');
+  await dongBo(a); await dongBo(b);
+  await q.ok('/api/qt/chia-de', { may: a.id, de: 'd1', nhan: [{ may: b.id }] });
+  gio += 20 * NGAY; // máy gửi cũng tắt 20 ngày
+  const [l] = (await dongBo(a)).lenh;
+  await a.ok(`/api/may/chuyen/${l.y.chuyen}/0`, new Uint8Array([1, 2, 3]), { pt: 'PUT' });
+  await a.ok(`/api/may/chuyen/${l.y.chuyen}/xong`, { so_phan: 1, khoa: { [b.id]: 'k' } });
+  await dongBo(a, { ket_qua: [{ id: l.id, ok: true }] });
+  gio += 25 * NGAY;
+  await dongBo(a); // máy khác đồng bộ không được xóa đề còn người chờ
+  const [n] = (await dongBo(b)).lenh;
+  assert.equal(n?.loai, 'nhan_de');
+  assert.deepEqual([...await b.ok(`/api/may/chuyen/${n.y.chuyen}/0`)], [1, 2, 3]);
+  await dongBo(b, { ket_qua: [{ id: n.id, ok: true }] });
+  assert.equal((await pool.query('SELECT count(*)::int n FROM kt.chuyen')).rows[0].n, 0, 'xong rồi thì dọn');
+});
+
+test('máy không bao giờ bật lại: lệnh vẫn hết hạn sau 30 ngày, không treo mãi', async () => {
+  const q = await chuHe(), a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B');
+  await dongBo(a); await dongBo(b);
+  const { lenh: [chua] } = await q.ok('/api/qt/lenh', { may: [a.id], loai: 'tai_khoan', y: { lenh: 'khoa', id: 'a1' } });
+  const { lenh: [da] } = await q.ok('/api/qt/lenh', { may: [b.id], loai: 'tai_khoan', y: { lenh: 'khoa', id: 'a1' } });
+  await dongBo(b); // máy B nhận lệnh rồi tắt luôn, chưa kịp báo
+  gio += 31 * NGAY;
+  const q2 = khach(); await q2.ok('/api/qt/dang-nhap', { dang_nhap: 'tong', mat_khau: MK });
+  const xem = async () => Object.fromEntries((await q2.ok('/api/qt/lenh')).ds.map(l => [l.id, l]));
+  let ds = await xem();
+  assert.equal(ds[chua].trang_thai, 'huy'); assert.match(ds[chua].loi, /30 ngày/); assert.ok(ds[chua].xong_luc > 0);
+  assert.equal(ds[da].trang_thai, 'huy');
+  assert.equal((await q2.ok('/api/qt/tong')).may.reduce((s, m) => s + m.lenh_cho, 0), 0);
+  await dongBo(b, { ket_qua: [{ id: da, ok: true }] }); // bật lại và báo đã làm: ghi đúng sự thật
+  ds = await xem();
+  assert.equal(ds[da].trang_thai, 'xong'); assert.equal(ds[da].loi, '');
+});
+
+test('mở khóa máy chủ thì máy biết ngay ở lần hỏi nhanh kế tiếp', async () => {
+  const q = await chuHe(), a = await noiMay(q);
+  await dongBo(a);
+  await q.ok('/api/qt/may', { id: a.id, viec: 'khoa' });
+  assert.equal((await a('/api/may/dong-bo', {})).k.ly_do, 'khoa');
+  await q.ok('/api/qt/may', { id: a.id, viec: 'mo' });
+  assert.equal((await a.ok('/api/may/goi?may=' + a.id)).co, true);
+});
+
+test('chép dữ liệu sang máy khác: hai máy không thay nhau ghi đè số liệu', async () => {
+  const q = await chuHe(), a = await noiMay(q);
+  await dongBo(a, { chay: 'lan-1' }); await dongBo(a, { chay: 'lan-1' });
+  await dongBo(a, { chay: 'lan-2' }); // tắt mở lại chương trình là chuyện thường
+  const khac = { ...PHAN, ca: [] };
+  let m = (await q.ok('/api/qt/tong?phan=ca')).may[0];
+  assert.equal(m.trung, false);
+  await dongBo(a, { chay: 'may-moi' }, khac); // máy mới dùng dữ liệu chép sang
+  const cu = await a('/api/may/dong-bo', { chay: 'lan-2', bam: { ca: bam(PHAN.ca) }, phan: { ca: PHAN.ca }, ket_qua: [] });
+  assert.equal(cu.ma, 409); assert.equal(cu.k.ly_do, 'trung');
+  const t = await q.ok('/api/qt/tong?phan=ca');
+  assert.deepEqual(t.phan.ca[a.id], []); assert.equal(t.may[0].trung, true);
+  await a.ok('/api/may/ngat', { chay: 'lan-2' }); // máy cũ ngắt thì máy mới vẫn còn nối
+  assert.equal((await q.ok('/api/qt/tong')).may.length, 1);
+  await dongBo(a, { chay: 'may-moi' }, khac);
+  gio += 2 * NGAY;
+  const q2 = khach(); await q2.ok('/api/qt/dang-nhap', { dang_nhap: 'tong', mat_khau: MK });
+  assert.equal((await q2.ok('/api/qt/tong')).may[0].trung, false, 'máy cũ thôi gọi thì hết báo');
+  await a.ok('/api/may/ngat', { chay: 'may-moi' });
+  assert.equal((await q2.ok('/api/qt/tong')).may.length, 0);
+});
+
+test('hàm mới khởi động lúc máy khác đang đồng bộ thì không vướng khóa bảng', async () => {
+  const q = await chuHe();
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN; LOCK TABLE kt.may, kt.lenh IN ROW EXCLUSIVE MODE');
+    app = taoUngDung({ pool, maThietLap: MA, biMat: 'bi-mat-de-thu', gio: () => gio });
+    const k = await Promise.race([q.ok('/api/qt/tong'), new Promise(r => setTimeout(r, 3000, 'kẹt'))]);
+    assert.deepEqual(k.may, []);
+  } finally { await c.query('ROLLBACK'); c.release(); }
+});
+
+test('nâng cấp từ bảng dữ liệu của bản 3.16.0 đang chạy, không mất gì', async () => {
+  const q = await chuHe(), a = await noiMay(q); await dongBo(a);
+  await pool.query("DELETE FROM kt.cai_dat WHERE ten='luoc_do'");
+  await pool.query('ALTER TABLE kt.may DROP COLUMN chay, DROP COLUMN chay_cu, DROP COLUMN trung_luc');
+  app = taoUngDung({ pool, maThietLap: MA, biMat: 'bi-mat-de-thu', gio: () => gio });
+  await dongBo(a, { chay: 'x' });
+  assert.equal((await q.ok('/api/qt/tong?phan=ca')).may.length, 1);
 });
 
 test('nhiều quản trị: thêm, khóa, không tự khóa mình, mật khẩu tạm phải đổi', async () => {

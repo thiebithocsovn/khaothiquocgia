@@ -19,20 +19,22 @@ import (
 
 // trungTamGia đóng vai trang quản trị trung tâm trên Vercel, giữ đúng cách nói chuyện của truc-tuyen/may.js.
 type trungTamGia struct {
-	mu   sync.Mutex
-	url  string
-	ma   string
-	phan map[string]map[string]json.RawMessage // máy → phần → nội dung
-	bam  map[string]map[string]string
-	lenh map[string][]map[string]any // lệnh chờ của từng máy
-	kq   map[string]map[string]any   // mã lệnh → kết quả
-	khoa map[string]string           // khóa công khai của từng máy
-	goi  []map[string]any            // mọi lần đồng bộ, đã giải nén
-	tep  map[string][]byte
-	so   int
-	daGo bool
-	hong bool // giả như mất mạng
-	co   bool
+	mu      sync.Mutex
+	url     string
+	ma      string
+	phan    map[string]map[string]json.RawMessage // máy → phần → nội dung
+	bam     map[string]map[string]string
+	lenh    map[string][]map[string]any // lệnh chờ của từng máy
+	kq      map[string]map[string]any   // mã lệnh → kết quả
+	khoa    map[string]string           // khóa công khai của từng máy
+	goi     []map[string]any            // mọi lần đồng bộ, đã giải nén
+	tep     map[string][]byte
+	so      int
+	daGo    bool
+	hong    bool // giả như mất mạng
+	khoaMay bool // trung tâm đang tạm khóa máy này
+	luot    int  // số lần gọi đồng bộ, kể cả lần bị từ chối
+	co      bool
 }
 
 func dungTrungTam(t *testing.T) *trungTamGia {
@@ -69,11 +71,14 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(ma)
 		json.NewEncoder(w).Encode(v)
 	}
+	d := strings.TrimSuffix(r.URL.Path, "/")
+	if d == "/api/may/dong-bo" {
+		g.luot++
+	}
 	if g.hong {
 		http.Error(w, "bảo trì", 502)
 		return
 	}
-	d := strings.TrimSuffix(r.URL.Path, "/")
 	than := func() (y map[string]any) {
 		var b io.Reader = r.Body
 		if r.Header.Get("Content-Encoding") == "gzip" {
@@ -101,6 +106,10 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	id, khoa, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), ".")
 	if khoa != "khoa-cua-"+id || g.khoa[id] == "" || g.daGo {
 		tra(401, map[string]string{"loi": "Đã gỡ.", "ly_do": "da_go"})
+		return
+	}
+	if g.khoaMay {
+		tra(403, map[string]string{"loi": "Quản trị trung tâm đang tạm khóa máy chủ này.", "ly_do": "khoa"})
 		return
 	}
 	if c, co := strings.CutPrefix(d, "/api/may/chuyen/"); co {
@@ -400,5 +409,121 @@ func TestTinhTrenTrangTrungTam(t *testing.T) {
 	}
 	if !strings.Contains(string(b), "const TINH = ['"+strings.Join(cacTinh, "', '")+"'];") {
 		t.Fatal("hai danh sách tỉnh khác nhau")
+	}
+}
+
+// Ca đã cất từ bản trước 3.16.0 không có sẵn điểm trung bình: máy chủ phải tự tính bù rồi gửi lên.
+func TestCaCuCatTuBanTruocVanCoDiemTrungBinh(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	x.truongMoi("THCS Hoa Sen", "sen")
+	id, ma := x.moCaMau()
+	x.thiXong(id, ma, "000001")
+	may := x.noiTrungTam(g)
+	doc := func() map[string]any {
+		var ca []map[string]any
+		json.Unmarshal([]byte(g.doc(may, "ca")), &ca)
+		return ca[0]
+	}
+	muon := doc()
+	if muon["co_diem"].(float64) < 1 {
+		t.Fatal(muon)
+	}
+	x.m.catCaCu(-100*time.Hour, 0)
+	x.m.mu.Lock()
+	c := x.m.ch.Ca[id]
+	cat := *c.Cat
+	cat.CoDiem, cat.DiemTB, cat.TinhDiem = 0, 0, false
+	c.Cat = &cat
+	x.m.datTheCa(id, c)
+	x.m.mu.Unlock()
+	x.m.tinhBuDiemCat(time.Minute)
+	if x.m.ca[id] != nil {
+		t.Fatal("tính bù xong mà không cất lại")
+	}
+	x.dongBoNgay()
+	if co := doc(); co["co_diem"] != muon["co_diem"] || co["diem_tb"] != muon["diem_tb"] {
+		t.Fatalf("ca cũ: có %v, muốn %v", co, muon)
+	}
+}
+
+// Trung tâm từ chối hay đang hỏng thì không gõ cửa mỗi phút, kẻo cơ sở dữ liệu trên mạng không được nghỉ mà hết lượt miễn phí.
+func TestBiTuChoiThiGianNhip(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	x.noiTrungTam(g)
+	dem := func(n int) int {
+		g.mu.Lock()
+		truoc := g.luot
+		g.mu.Unlock()
+		for range n {
+			x.m.luotTrucTuyen()
+		}
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		return g.luot - truoc
+	}
+	quaMoc := func() {
+		x.m.trucTuyen.mu.Lock()
+		x.m.trucTuyen.lanCuoi = time.Now().Add(-2 * time.Hour)
+		x.m.trucTuyen.mu.Unlock()
+	}
+	datG := func(f func()) { g.mu.Lock(); f(); g.mu.Unlock() }
+	datG(func() { g.khoaMay = true })
+	quaMoc()
+	if n := dem(10); n != 1 {
+		t.Fatal("máy đang bị khóa mà gọi đồng bộ", n, "lần")
+	}
+	if k, _ := x.ok("GET", "/api/qt/truc-tuyen", nil, ""); !strings.Contains(k["loi"].(string), "tạm khóa") {
+		t.Fatal("không nói rõ máy đang bị khóa:", k)
+	}
+	datG(func() { g.khoaMay, g.co = false, true }) // mở khóa thì trung tâm báo có việc
+	if n := dem(1); n != 1 {
+		t.Fatal("mở khóa rồi mà chưa đồng bộ lại")
+	}
+	datG(func() { g.co, g.hong = false, true })
+	quaMoc()
+	if n := dem(10); n != 1 {
+		t.Fatal("trung tâm đang hỏng mà gọi", n, "lần")
+	}
+	datG(func() { g.hong = false })
+	x.dongBoNgay() // người dùng bấm thì gửi ngay
+	if k, _ := x.ok("GET", "/api/qt/truc-tuyen", nil, ""); k["loi"] != "" {
+		t.Fatal(k)
+	}
+}
+
+// Đọc dữ liệu trên máy bị trục trặc thì giữ số liệu cũ trên trung tâm, không gửi danh sách rỗng.
+func TestDocHongThiKhongGuiDanhSachRong(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	x.truongMoi("THCS Hoa Sen", "sen")
+	x.moCaMau()
+	may := x.noiTrungTam(g)
+	de, tk, tr := g.doc(may, "de"), g.doc(may, "tai_khoan"), g.doc(may, "truong")
+	if de == "[]" {
+		t.Fatal("chưa có đề")
+	}
+	x.m.trungTam().Dong()
+	x.m.dongBoXa()
+	if g.doc(may, "de") != de || g.doc(may, "tai_khoan") != tk || g.doc(may, "truong") != tr {
+		t.Fatal("số liệu trên trung tâm bị thay bằng danh sách rỗng:", g.doc(may, "de"), g.doc(may, "tai_khoan"))
+	}
+}
+
+// Trung tâm quên mất kết quả (cơ sở dữ liệu khôi phục từ bản cũ) thì báo lại, không làm lại.
+func TestTrungTamHoiLaiLenhDaBao(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	x.truongMoi("THCS Hoa Sen", "sen")
+	may := x.noiTrungTam(g)
+	g.giao(may, "l1", "tai_khoan", map[string]any{"lenh": "khoa", "id": x.idTK("sen")})
+	x.dongBoNgay()
+	x.lenhTK(map[string]any{"lenh": "mo", "id": x.idTK("sen")})
+	g.mu.Lock()
+	delete(g.kq, "l1")
+	g.mu.Unlock()
+	x.dongBoNgay()
+	if k := g.ketQua("l1"); k == nil || k["ok"] != true {
+		t.Fatal("lệnh nằm chờ mãi:", k)
+	}
+	if x.tk("sen")["trang_thai"] != HoatDong {
+		t.Fatal("lệnh cũ bị làm lại lần nữa")
 	}
 }

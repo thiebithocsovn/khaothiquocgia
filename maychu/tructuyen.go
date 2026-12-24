@@ -72,6 +72,8 @@ type trucTuyenNho struct {
 	mu      sync.Mutex
 	loi     string
 	lanCuoi time.Time
+	choToi  time.Time         // trung tâm vừa từ chối hoặc đang hỏng: tới lúc này mới tự gọi lại
+	sai     int               // số lần hỏng liền nhau
 	nhan    map[string]string // vân tay phần số liệu mà trung tâm đã có
 	suKien  string            // vân tay của những thứ đổi thì phải báo ngay
 	xem     bool              // đang có người mở trang trung tâm
@@ -144,24 +146,45 @@ func (m *MayChu) luotTrucTuyen() {
 	v := &m.trucTuyen
 	v.mu.Lock()
 	luc := v.lanCuoi
-	can := toiMocDeu(luc, time.Now()) || v.suKien != s.suKien
+	cho := time.Now().Before(v.choToi)
+	can := !cho && (toiMocDeu(luc, time.Now()) || v.suKien != s.suKien)
 	v.mu.Unlock()
 	if !can {
 		ch := m.CauHinh()
 		var k struct{ Co, Xem bool }
 		if err := m.goiTrungTam(ch.TrucTuyen, "GET", "/api/may/goi/?may="+url.QueryEscape(ch.TrucTuyen.ID), nil, &k); err != nil {
-			m.datLoiXa(err)
+			if !cho { // đang chờ gọi lại thì giữ nguyên lý do đang hiện
+				m.datLoiXa(err)
+			}
 			return
 		}
 		v.mu.Lock()
 		v.xem = k.Xem
 		v.mu.Unlock()
-		if can = k.Co || k.Xem && time.Since(luc) >= cachDangXem; !can {
+		if can = k.Co || !cho && (k.Xem && time.Since(luc) >= cachDangXem || m.conKetQuaXa()); !can && !cho {
 			m.datLoiXa(nil)
 		}
 	}
-	if can || m.conKetQuaXa() {
+	if can {
 		m.dongBoXa()
+	}
+}
+
+// henGoiLai: máy bị khóa, bị trùng, hay trung tâm trả lời có lỗi thì giãn ra, kẻo mỗi phút một lần đánh thức cơ sở dữ liệu
+// trên mạng tới khi hết lượt miễn phí của tháng. Mất Internet thì không giãn, vì chẳng tốn gì của ai.
+func (m *MayChu) henGoiLai(err error) {
+	v := &m.trucTuyen
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	e, co := err.(loiTrungTam)
+	switch {
+	case !co || e.ma == 0:
+		v.sai, v.choToi = 0, time.Time{}
+	case e.lyDo == "khoa" || e.lyDo == "trung":
+		v.choToi = time.Now().Add(15 * time.Minute)
+	default:
+		v.choToi = time.Now().Add(min(15*time.Minute, time.Minute<<min(v.sai, 4)))
+		v.sai++
 	}
 }
 
@@ -248,9 +271,12 @@ func (m *MayChu) soLieuXa() soLieu {
 		x := &truongXa{ID: t.ID, Ma: t.Ma, Ten: t.Ten, Tinh: t.Tinh, Noi: t.Noi, LienHe: t.LienHe, TrangThai: t.TrangThai, DuyetCa: t.DuyetCa, ToiDaEm: t.ToiDaEm}
 		ts, vao[t.ID] = append(ts, x), x
 	}
+	hong := []string{} // phần đọc chưa được thì không gửi, để trung tâm giữ số liệu lần trước thay vì nhận danh sách rỗng
 	tks := []dongTaiKhoan{}
 	if k, err := m.danhSachTaiKhoan(n, nil, &http.Request{URL: &url.URL{}}); err == nil {
 		tks = k.(map[string]any)["ds"].([]dongTaiKhoan)
+	} else {
+		hong = append(hong, "tai_khoan", "truong")
 	}
 	for _, t := range tks {
 		if x := vao[t.Truong]; x != nil {
@@ -287,6 +313,8 @@ func (m *MayChu) soLieuXa() soLieu {
 					des = append(des, deXa{d.ID, d.Ten, d.Mon, ch.truongCuaNguoi(d.Chu), ch.tenNguoi(d.Chu), d.SoCau, d.GioDuKien.UnixMilli()})
 				}
 			}
+		} else {
+			hong = append(hong, "de")
 		}
 	}
 	for _, t := range ts {
@@ -297,6 +325,9 @@ func (m *MayChu) soLieuXa() soLieu {
 	so["truong"], so["tai_khoan"], so["ca"], so["de"] = ts, tks, cas, des
 	s := soLieu{phan: map[string]json.RawMessage{}, bam: map[string]string{}}
 	for ten, v := range so {
+		if slices.Contains(hong, ten) {
+			continue
+		}
 		s.phan[ten], _ = json.Marshal(v)
 		s.bam[ten] = vanTay(s.phan[ten])
 	}
@@ -412,7 +443,7 @@ func (m *MayChu) dongBoXa() error {
 			Lenh []lenhXa `json:"lenh"`
 			Xem  bool     `json:"xem"`
 		}
-		err := m.goiTrungTam(ch.TrucTuyen, "POST", "/api/may/dong-bo/", map[string]any{"phien_ban": PhienBan, "ten_he_thong": ch.tenMay(), "bam": s.bam, "phan": phan, "ket_qua": kq,
+		err := m.goiTrungTam(ch.TrucTuyen, "POST", "/api/may/dong-bo/", map[string]any{"phien_ban": PhienBan, "chay": m.lanChay, "ten_he_thong": ch.tenMay(), "bam": s.bam, "phan": phan, "ket_qua": kq,
 			"tt": map[string]any{"vai": ch.Vai, "nhieu_truong": ch.NhieuTruong, "dia_chi": ch.DiaChiNgoai}}, &k)
 		if err != nil {
 			if e, co := err.(loiTrungTam); co && e.lyDo == "da_go" {
@@ -420,9 +451,11 @@ func (m *MayChu) dongBoXa() error {
 				err = loiTrungTam{e.ma, e.lyDo, "Quản trị trung tâm đã gỡ máy chủ này. Muốn dùng lại thì xin mã kết nối mới."}
 			}
 			m.datLoiXa(err)
+			m.henGoiLai(err)
 			return err
 		}
 		m.datLoiXa(nil)
+		m.henGoiLai(nil)
 		v.mu.Lock()
 		v.lanCuoi, v.suKien, v.xem = time.Now(), s.suKien, k.Xem
 		v.nhan = map[string]string{}
@@ -452,8 +485,8 @@ func (m *MayChu) dongBoXa() error {
 		lam := false
 		for _, l := range k.Lenh {
 			i := slices.IndexFunc(da, func(x ketQuaXa) bool { return x.ID == l.ID })
-			if i >= 0 { // lệnh đã làm mà trung tâm chưa nhận được kết quả
-				lam = lam || !da[i].Bao
+			if i >= 0 { // lệnh đã làm mà trung tâm chưa nhận được, hoặc đã quên kết quả: báo lại, không làm lại
+				da[i].Bao, lam = false, true
 				continue
 			}
 			x := ketQuaXa{ID: l.ID, OK: true}
@@ -469,6 +502,11 @@ func (m *MayChu) dongBoXa() error {
 			}
 			if v.saoLam != nil {
 				v.saoLam()
+			}
+		}
+		if lam {
+			if err := m.ghiLenhXa(da); err != nil {
+				return err
 			}
 		}
 		if !lam && len(guiCa) == 0 {
@@ -793,7 +831,7 @@ func (m *MayChu) lenhTrucTuyen(n nguoiDung, w http.ResponseWriter, r *http.Reque
 		}
 		v := &m.trucTuyen
 		v.mu.Lock()
-		v.nhan, v.suKien, v.loi, v.lanCuoi = nil, "", "", time.Time{}
+		v.nhan, v.suKien, v.loi, v.lanCuoi, v.choToi, v.sai = nil, "", "", time.Time{}, time.Time{}, 0
 		v.mu.Unlock()
 		m.ghiQT(n, "", "tt_noi", k.Ten)
 		if err := m.dongBoXa(); err != nil { // đã nối rồi, lần gửi đầu hỏng thì vòng nền gửi lại
@@ -803,7 +841,7 @@ func (m *MayChu) lenhTrucTuyen(n nguoiDung, w http.ResponseWriter, r *http.Reque
 		if ch.TrucTuyen == nil {
 			return nil, loi(400, "Máy chủ này chưa nối với trung tâm.")
 		}
-		err := m.goiTrungTam(ch.TrucTuyen, "POST", "/api/may/ngat/", map[string]any{}, &struct{}{})
+		err := m.goiTrungTam(ch.TrucTuyen, "POST", "/api/may/ngat/", map[string]any{"chay": m.lanChay}, &struct{}{})
 		if err := m.boTrucTuyen(ch.TrucTuyen.ID); err != nil {
 			return nil, err
 		}

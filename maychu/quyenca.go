@@ -295,8 +295,9 @@ type CaCat struct {
 	DaNop     int       `json:"da_nop"`
 	Rev       int64     `json:"rev"`
 	GioRieng  bool      `json:"gio_rieng,omitempty"`
-	CoDiem    int       `json:"co_diem,omitempty"` // số em có điểm; ca cất từ bản trước không có
+	CoDiem    int       `json:"co_diem,omitempty"` // số em có điểm
 	DiemTB    float64   `json:"diem_tb,omitempty"`
+	TinhDiem  bool      `json:"tinh_diem,omitempty"` // hai số trên đã tính; ca cất từ bản trước 3.16.0 thì chưa, xem tinhBuDiemCat
 }
 
 type mucCa struct {
@@ -315,6 +316,7 @@ func gonCa(c *truong.Ca) (CaCat, truong.TongHop) {
 	x := CaCat{Ten: t.Ten, Mon: t.Mon, GioDuKien: t.GioDuKien, ThoiLuong: t.ThoiLuong, TrangThai: tt, BatDau: bd, SoEm: h.SoEm, DaVao: h.DaVao, DaNop: h.DaNop, Rev: c.Rev(), GioRieng: t.GioRieng}
 	if tt == truong.DaCham {
 		x.CoDiem, x.DiemTB = tinhDiemTB(c)
+		x.TinhDiem = true
 	}
 	return x, h
 }
@@ -345,6 +347,59 @@ func (m *MayChu) cacCa(loc func(ky string, t TheCa) bool) []mucCa {
 		ds = append(ds, x)
 	}
 	return ds
+}
+
+// tinhBuDiemCat mở lần lượt các ca đã cất từ bản cũ để tính số em có điểm và điểm trung bình, rồi đóng lại ngay. Làm từng ít
+// một, và nghỉ khi có ca đang thi.
+func (m *MayChu) tinhBuDiemCat(han time.Duration) {
+	het := time.Now().Add(han)
+	m.mu.RLock()
+	lam := []string{}
+	for ky, t := range m.ch.Ca {
+		if t.Cat != nil && t.Cat.TrangThai == truong.DaCham && !t.Cat.TinhDiem && m.ca[ky] == nil && !m.khongTinhBu[ky] {
+			lam = append(lam, ky)
+		}
+	}
+	for _, c := range m.ca {
+		if tt, _ := c.TrangThai(); tt == truong.DangThi {
+			lam = nil
+		}
+	}
+	duoc := m.laTruong() && !m.ch.BiThayThe
+	m.mu.RUnlock()
+	xong := map[string]CaCat{}
+	for _, ky := range lam {
+		if !duoc || time.Now().After(het) || m.nc.Err() != nil {
+			break
+		}
+		c, err := truong.MoCa(m.tepCa(ky), m.gio)
+		if err != nil {
+			log.Printf("Chưa tính được điểm trung bình của ca %s: %v", ky, err)
+			m.mu.Lock()
+			if m.khongTinhBu == nil {
+				m.khongTinhBu = map[string]bool{}
+			}
+			m.khongTinhBu[ky] = true
+			m.mu.Unlock()
+			continue
+		}
+		xong[ky], _ = gonCa(c)
+		c.Dong()
+	}
+	if len(xong) == 0 {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for ky, x := range xong {
+		if t, co := m.ch.Ca[ky]; co && t.Cat != nil && m.ca[ky] == nil { // vừa có người mở ra thì lần cất sau tự tính
+			t.Cat = &x
+			m.datTheCa(ky, t)
+		}
+	}
+	if err := m.luuCH(); err != nil {
+		log.Print(err)
+	}
 }
 
 // catCaCu đóng các ca đã chấm xong từ lâu và không ai đang xem.

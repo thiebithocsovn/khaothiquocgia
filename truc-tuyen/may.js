@@ -2,18 +2,22 @@
 import { loi, gon, chu } from './loi.js';
 import { bam, bangNhau, gonMa, khoaKin, ngauNhien } from './mat-ma.js';
 import { PHAN } from './quan-tri.js';
+import { hetHanLenh } from './don.js';
 
-const GIAO_LAI = 2 * 60_000, HAN_LENH = 30 * 86400_000, HAN_CHUYEN = 14 * 86400_000, HAN_MK = 3 * 86400_000;
+const GIAO_LAI = 2 * 60_000, NHO_LAN_CHAY = 30;
 const PHAN_NHIEU = 20, PHAN_TO = 3_500_000;
 
-export function duongMay({ csdl, bao, gio, biMat }) {
+export function duongMay({ csdl, bao, don, gio, biMat }) {
   const xacNhan = async (r, q) => {
     const [, id, khoa] = /^Bearer ([\w-]{6,40})\.([\w-]{20,100})$/.exec(r.dau.get('authorization') || '') || [];
     const m = id && await q.mot('SELECT * FROM kt.may WHERE id=$1', id);
     if (!m || !bangNhau(m.bam_khoa, bam(khoa))) throw loi(401, 'Quản trị trung tâm đã gỡ máy chủ này.', { ly_do: 'da_go' });
-    if (m.khoa) throw loi(403, 'Quản trị trung tâm đang tạm khóa máy chủ này.', { ly_do: 'khoa' });
+    if (m.khoa) { await bao.het(m.id); throw loi(403, 'Quản trị trung tâm đang tạm khóa máy chủ này.', { ly_do: 'khoa' }); }
     return m;
   };
+  // Mỗi lần mở chương trình, máy trường có một mã lần chạy mới. Lần chạy đã bị lần khác thay mà vẫn gọi tới, nghĩa là có hai
+  // máy đang dùng chung một kết nối, thường do chép cả thư mục dữ liệu sang máy mới mà máy cũ còn bật. Chỉ nhận máy mở sau.
+  const lanChay = y => typeof y.chay === 'string' ? y.chay.slice(0, 40) : '';
   // tachMatKhau lấy mật khẩu tạm ra khỏi kết quả để cất riêng ở dạng khóa.
   async function tachMatKhau(q, l, kq) {
     if (!kq || typeof kq !== 'object') return [null, null];
@@ -57,15 +61,19 @@ export function duongMay({ csdl, bao, gio, biMat }) {
     'POST /dong-bo': async r => {
       const y = r.than;
       const { m, k } = await csdl.giaoDich(async q => {
-        const m = await xacNhan(r, q), luc = gio();
+        const m = await xacNhan(r, q), luc = gio(), chay = lanChay(y);
+        if (chay && chay !== m.chay) {
+          if (m.chay_cu.includes(chay)) { await q.lam('UPDATE kt.may SET trung_luc=$2 WHERE id=$1', m.id, luc); return {}; }
+          await q.lam('UPDATE kt.may SET chay=$2, chay_cu=$3 WHERE id=$1', m.id, chay, JSON.stringify([m.chay, ...m.chay_cu].filter(Boolean).slice(0, NHO_LAN_CHAY)));
+        }
         await q.lam('UPDATE kt.may SET lan_cuoi=$2, phien_ban=$3, ten_he_thong=$4, tt=$5 WHERE id=$1', m.id, luc, gon(y.phien_ban).slice(0, 20) || m.phien_ban, gon(y.ten_he_thong).slice(0, 80) || m.ten_he_thong,
           JSON.stringify({ vai: gon(y.tt?.vai).slice(0, 20), nhieu_truong: !!y.tt?.nhieu_truong, dia_chi: typeof y.tt?.dia_chi === 'string' && /^[a-z0-9.-]{3,120}$/.test(y.tt.dia_chi) ? y.tt.dia_chi : '' }));
 
         const nhan = [];
         for (const x of (Array.isArray(y.ket_qua) ? y.ket_qua : []).slice(0, 200)) {
-          const l = await q.mot('SELECT id, may, loai, y, trang_thai FROM kt.lenh WHERE id=$1 AND may=$2', String(x.id), m.id);
+          const l = await q.mot('SELECT id, may, loai, y, trang_thai, gui_luc::float8 FROM kt.lenh WHERE id=$1 AND may=$2', String(x.id), m.id);
           nhan.push(x.id); // lệnh lạ hay đã xong thì máy cũng không phải báo lại nữa
-          if (!l || !['da_gui', 'cho'].includes(l.trang_thai)) continue;
+          if (!l || !(['da_gui', 'cho'].includes(l.trang_thai) || l.trang_thai === 'huy' && l.gui_luc)) continue; // báo muộn hơn 30 ngày vẫn ghi đúng là đã làm
           const [kq, kin] = await tachMatKhau(q, l, x.kq);
           await q.lam('UPDATE kt.lenh SET trang_thai=$2, loi=$3, ket_qua=$4, kin=$5, xong_luc=$6 WHERE id=$1', l.id, x.ok ? 'xong' : 'hong', gon(x.loi).slice(0, 500), kq && JSON.stringify(kq), kin, luc);
           if (l.loai === 'nhan_de' || l.loai === 'gui_de' && !x.ok) await donChuyen(q, l.y.chuyen);
@@ -79,20 +87,21 @@ export function duongMay({ csdl, bao, gio, biMat }) {
         const co = Object.fromEntries((await q.hoi('SELECT ten, bam FROM kt.phan WHERE may=$1', m.id)).map(x => [x.ten, x.bam]));
         const can = PHAN.filter(t => y.bam && t in y.bam && co[t] !== y.bam[t]);
 
-        await q.lam("UPDATE kt.lenh SET trang_thai='huy', loi='Quá 30 ngày máy chủ không bật nên lệnh hết hạn.', xong_luc=$2 WHERE may=$1 AND trang_thai='cho' AND tao_luc < $3", m.id, luc, luc - HAN_LENH);
-        await q.lam('UPDATE kt.lenh SET kin=NULL WHERE kin IS NOT NULL AND xong_luc < $1', luc - HAN_MK);
-        await q.lam('DELETE FROM kt.chuyen WHERE tao_luc < $1', luc - HAN_CHUYEN);
+        await hetHanLenh(q, luc, m.id);
         const lenh = await q.hoi(`UPDATE kt.lenh SET trang_thai='da_gui', gui_luc=$2 WHERE id IN (SELECT id FROM kt.lenh WHERE may=$1 AND (trang_thai='cho' OR trang_thai='da_gui' AND gui_luc < $3) ORDER BY so LIMIT 50)
           RETURNING id, so, loai, y, nguoi_ten AS nguoi`, m.id, luc, luc - GIAO_LAI);
         return { m, k: { gio: luc, ten: m.ten, nhan, can, lenh: lenh.sort((a, b) => a.so - b.so).map(({ so, ...l }) => l) } };
       });
+      if (!m) throw loi(409, 'Có máy khác mở sau đang dùng chính kết nối này, vì dữ liệu đã được chép sang đó. Máy này ngừng gửi số liệu. Muốn quản lý cả hai máy thì ngắt kết nối ở máy này rồi nhập một mã kết nối mới.', { ly_do: 'trung' });
       await bao.het(m.id);
+      await don(await csdl.dung());
       return { ...k, xem: (await bao.hoi(m.id)).xem };
     },
 
     'POST /ngat': async r => {
       const q = await csdl.dung(), m = await xacNhan(r, q);
-      await q.lam("UPDATE kt.lenh SET trang_thai='huy', loi='Máy chủ đã tự ngắt kết nối.' WHERE may=$1 AND trang_thai IN ('cho','da_gui')", m.id);
+      if (m.chay_cu.includes(lanChay(r.than))) { await q.lam('UPDATE kt.may SET trung_luc=0 WHERE id=$1', m.id); return { ok: true }; } // máy cũ rút lui, máy mới giữ kết nối
+      await q.lam("UPDATE kt.lenh SET trang_thai='huy', loi='Máy chủ đã tự ngắt kết nối.', xong_luc=$2 WHERE may=$1 AND trang_thai IN ('cho','da_gui')", m.id, gio());
       await q.lam('DELETE FROM kt.may WHERE id=$1', m.id);
       await q.lam("INSERT INTO kt.nhat_ky (luc, nguoi, nguoi_ten, viec, ct) VALUES ($1,'','Máy chủ','may_ngat',$2)", gio(), m.ten);
       return { ok: true };

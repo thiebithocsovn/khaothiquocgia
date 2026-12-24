@@ -143,6 +143,7 @@ type MayChu struct {
 	dung        context.CancelFunc
 	nhap        viecNhap
 	tepLa       map[string]string // tệp ca thi lạ thấy ở lần soát trước, chỉ vòng nền dùng
+	khongTinhBu map[string]bool   // ca đã cất mà tệp không mở được, khỏi thử lại mỗi phút
 	lanChay     string            // đổi mỗi lần mở chương trình, để trình duyệt nhận ra thư mục đang dùng khi chọn dữ liệu cũ
 	nhatKyMu    sync.Mutex
 	dungLuc     sync.Map     // ca -> lần cuối có người mở, để biết ca nào cất được
@@ -667,6 +668,7 @@ func (m *MayChu) vongNen(nc context.Context) {
 		}
 		if i%30 == 29 {
 			m.catCaCu(6*time.Hour, 30*time.Minute)
+			m.tinhBuDiemCat(3 * time.Second)
 			m.gonDia()
 			m.nhanTepMoi()
 		}

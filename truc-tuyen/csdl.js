@@ -1,5 +1,7 @@
 // Bảng dữ liệu của quản trị trung tâm. Không có tên, bài làm hay điểm của học sinh.
 // Bảng nằm trong khu riêng tên kt, không nằm ở khu public: Neon có cổng đọc dữ liệu qua web (Data API) nhìn vào khu public.
+import { bam } from './mat-ma.js';
+
 const BANG = ['cai_dat', 'quan_tri', 'phien', 'dem_sai', 'ma_ghep', 'may', 'phan', 'lenh', 'chuyen', 'chuyen_phan', 'nhat_ky'];
 const LUOC_DO = `
 CREATE SCHEMA IF NOT EXISTS kt;
@@ -12,6 +14,7 @@ CREATE TABLE IF NOT EXISTS kt.dem_sai (khoa text PRIMARY KEY, so int NOT NULL, t
 CREATE TABLE IF NOT EXISTS kt.ma_ghep (bam text PRIMARY KEY, ten text NOT NULL, tao_luc bigint NOT NULL, het_luc bigint NOT NULL);
 CREATE TABLE IF NOT EXISTS kt.may (id text PRIMARY KEY, ten text NOT NULL, ten_he_thong text NOT NULL DEFAULT '', bam_khoa text NOT NULL, khoa_cong text NOT NULL,
   phien_ban text NOT NULL DEFAULT '', noi_luc bigint NOT NULL, lan_cuoi bigint NOT NULL DEFAULT 0, khoa boolean NOT NULL DEFAULT false, tt jsonb NOT NULL DEFAULT '{}');
+ALTER TABLE kt.may ADD COLUMN IF NOT EXISTS chay text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS chay_cu jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS trung_luc bigint NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS kt.phan (may text NOT NULL REFERENCES kt.may ON DELETE CASCADE, ten text NOT NULL, bam text NOT NULL, noi_dung jsonb NOT NULL, luc bigint NOT NULL, PRIMARY KEY (may, ten));
 CREATE TABLE IF NOT EXISTS kt.lenh (id text PRIMARY KEY, so bigserial, may text NOT NULL, ten_may text NOT NULL, loai text NOT NULL, y jsonb NOT NULL, mo_ta text NOT NULL,
   nguoi text NOT NULL, nguoi_ten text NOT NULL, tao_luc bigint NOT NULL, gui_luc bigint NOT NULL DEFAULT 0, xong_luc bigint NOT NULL DEFAULT 0,
@@ -24,16 +27,19 @@ CREATE TABLE IF NOT EXISTS kt.chuyen_phan (chuyen text NOT NULL REFERENCES kt.ch
 CREATE TABLE IF NOT EXISTS kt.nhat_ky (id bigserial PRIMARY KEY, luc bigint NOT NULL, nguoi text NOT NULL, nguoi_ten text NOT NULL, viec text NOT NULL, ct text NOT NULL);
 ` + BANG.map(b => `ALTER TABLE kt.${b} ENABLE ROW LEVEL SECURITY;`).join('\n');
 
-// taoCSDL bọc một nhóm kết nối PostgreSQL. Bảng được lập ở lần dùng đầu tiên của mỗi phiên bản đang chạy.
+// taoCSDL bọc một nhóm kết nối PostgreSQL. Bảng được lập ở lần dùng đầu tiên. Đã lập đúng bản này rồi thì không chạm tới nữa:
+// lệnh lập bảng khóa cả bảng, dễ vướng nhau với các máy đang đồng bộ cùng lúc.
 // khu: tên khu dữ liệu. Bản thử trên Vercel dùng khu riêng để không đụng vào dữ liệu thật.
 export function taoCSDL(pool, khu = 'kt') {
   if (!/^[a-z_]{2,20}$/.test(khu)) throw new Error('Tên khu dữ liệu không hợp lệ');
   const doi = sql => khu === 'kt' ? sql : sql.replace(/\bkt\b/g, khu);
   let san;
+  const dauBan = bam(LUOC_DO), daLap = async c => (await c.query(doi("SELECT gia_tri FROM kt.cai_dat WHERE ten='luoc_do'"))).rows[0]?.gia_tri === dauBan;
   const lap = () => (san ||= (async () => {
+    if (await daLap(pool).catch(e => { if (['3F000', '42P01'].includes(e.code)) return false; throw e; })) return; // chưa có khu hay bảng nào
     const c = await pool.connect();
     try { // hai bản cùng khởi động một lúc thì chờ nhau
-      await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(481516)'); await c.query(doi(LUOC_DO)); await c.query('COMMIT');
+      await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(481516)'); await c.query(doi(LUOC_DO)); await c.query(doi("INSERT INTO kt.cai_dat VALUES ('luoc_do',$1) ON CONFLICT (ten) DO UPDATE SET gia_tri=$1"), [dauBan]); await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   })().catch(e => { san = null; throw e; }));
   const boc = q => ({

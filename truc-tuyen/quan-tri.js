@@ -14,7 +14,7 @@ const TEN_LENH = {
 };
 const TEN_VAI = { giao_vien: 'giáo viên', qt_truong: 'quản trị trường', quan_tri: 'quản trị hệ thống' };
 
-export function duongQuanTri({ csdl, bao, gio, maThietLap, biMat }) {
+export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
   const id = () => ngauNhien(9);
   const ghi = (q, n, viec, ct = '') => q.lam('INSERT INTO kt.nhat_ky (luc, nguoi, nguoi_ten, viec, ct) VALUES ($1,$2,$3,$4,$5)', gio(), n.id, n.ho_ten, viec, ct);
   const kiemMK = mk => { if (typeof mk !== 'string' || [...mk].length < 10 || mk.length > 200) throw loi(400, 'Mật khẩu cần ít nhất 10 ký tự.'); return mk; };
@@ -124,8 +124,8 @@ export function duongQuanTri({ csdl, bao, gio, maThietLap, biMat }) {
     'GET /tong': qt(async (r, n, q) => {
       await bao.dangXem();
       const phan = (r.hoi.get('phan') || '').split(',').filter(x => PHAN.includes(x));
-      const ds = await q.hoi(`SELECT id, ten, ten_he_thong, phien_ban, noi_luc::float8, lan_cuoi::float8, khoa, tt,
-        (SELECT count(*)::int FROM kt.lenh WHERE may=may.id AND trang_thai IN ('cho','da_gui')) AS lenh_cho FROM kt.may ORDER BY ten`);
+      const ds = await q.hoi(`SELECT id, ten, ten_he_thong, phien_ban, noi_luc::float8, lan_cuoi::float8, khoa, tt, trung_luc > $1 AS trung,
+        (SELECT count(*)::int FROM kt.lenh WHERE may=may.id AND trang_thai IN ('cho','da_gui')) AS lenh_cho FROM kt.may ORDER BY ten`, gio() - 86400_000);
       const b = await q.hoi('SELECT may, ten, bam FROM kt.phan WHERE ten=ANY($1) ORDER BY may, ten', phan);
       const vt = bam(JSON.stringify([phan, b])).slice(0, 16), k = { gio: gio(), may: ds, bam: vt };
       if (r.hoi.get('bam') === vt) return k;
@@ -146,9 +146,10 @@ export function duongQuanTri({ csdl, bao, gio, maThietLap, biMat }) {
       switch (y.viec) {
         case 'doi_ten': await q.lam('UPDATE kt.may SET ten=$2 WHERE id=$1', m.id, chu(y.ten, 'Tên máy chủ', 2, 80)); break;
         case 'khoa': case 'mo': await q.lam('UPDATE kt.may SET khoa=$2 WHERE id=$1', m.id, y.viec === 'khoa'); break;
-        case 'go': await q.lam("UPDATE kt.lenh SET trang_thai='huy', loi='Máy chủ đã bị gỡ.' WHERE may=$1 AND trang_thai IN ('cho','da_gui')", m.id); await q.lam('DELETE FROM kt.may WHERE id=$1', m.id); break;
+        case 'go': await q.lam("UPDATE kt.lenh SET trang_thai='huy', loi='Máy chủ đã bị gỡ.', xong_luc=$2 WHERE may=$1 AND trang_thai IN ('cho','da_gui')", m.id, gio()); await q.lam('DELETE FROM kt.may WHERE id=$1', m.id); break;
         default: throw loi(400, 'Không có việc này.');
       }
+      if (['khoa', 'mo'].includes(y.viec)) await bao.coLenh([m.id]); // để máy biết ngay, không chờ tới mốc đồng bộ
       await ghi(q, n, 'may_' + y.viec, m.ten + (y.viec === 'doi_ten' ? ' thành ' + gon(y.ten) : ''));
       return { ok: true };
     }),
@@ -165,7 +166,7 @@ export function duongQuanTri({ csdl, bao, gio, maThietLap, biMat }) {
       await bao.coLenh(ds);
       return { lenh: k };
     }),
-    'GET /lenh': qt(async (r, n, q) => ({ gio: gio(), ds: await q.hoi(`SELECT id, may, ten_may, loai, mo_ta, nguoi_ten, tao_luc::float8, gui_luc::float8, xong_luc::float8, trang_thai, loi, ket_qua, kin IS NOT NULL AS co_mk FROM kt.lenh ORDER BY so DESC LIMIT 300`) })),
+    'GET /lenh': qt(async (r, n, q) => (await don(q), { gio: gio(), ds: await q.hoi(`SELECT id, may, ten_may, loai, mo_ta, nguoi_ten, tao_luc::float8, gui_luc::float8, xong_luc::float8, trang_thai, loi, ket_qua, kin IS NOT NULL AS co_mk FROM kt.lenh ORDER BY so DESC LIMIT 300`) })),
     'POST /lenh/huy': qt(async (r, n, q) => {
       const l = await q.mot("UPDATE kt.lenh SET trang_thai='huy', xong_luc=$2 WHERE id=$1 AND trang_thai='cho' RETURNING mo_ta, ten_may", String(r.than.id ?? ''), gio());
       if (!l) throw loi(400, 'Máy chủ đã nhận lệnh này nên không hủy được nữa.');
