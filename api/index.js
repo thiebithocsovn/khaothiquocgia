@@ -9,6 +9,8 @@ if (noi) {
   pool = new pg.Pool({ connectionString: noi, max: 5, idleTimeoutMillis: 5000, connectionTimeoutMillis: 15_000 });
   pool.on('error', e => console.error('Kết nối cơ sở dữ liệu bị ngắt:', e.message));
   attachDatabasePool(pool);
+  // Hàm và cơ sở dữ liệu nên ở cùng một vùng. Chỉ ghi tên vùng, không ghi địa chỉ.
+  console.log(`Vùng của hàm: ${process.env.VERCEL_REGION || 'máy lập trình'}, vùng của cơ sở dữ liệu: ${/\.([a-z]+-[a-z]+-\d)\./.exec(noi)?.[1] || 'không rõ'}`);
 }
 let dem = null;
 try { dem = getCache({ namespace: 'khao-thi' }); } catch (e) { console.error('Không có bộ nhớ đệm:', e.message); }

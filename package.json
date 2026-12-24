@@ -4,7 +4,7 @@
   "description": "Quản trị trung tâm của Khảo Thí, chạy trên Vercel. Máy chủ của trường là chương trình Go, không dùng tệp này.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "26.x"
   },
   "scripts": {
     "test": "node --test \"truc-tuyen/*.test.js\"",
