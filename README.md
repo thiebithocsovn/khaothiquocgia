@@ -269,7 +269,7 @@ Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) ch
 - **Gửi lên mạng:** tên trường, tài khoản giáo viên, tên và tình trạng ca thi, số em, điểm trung bình, tên đề. **Không gửi:** tên học sinh, bài làm, điểm từng em, câu hỏi, mật khẩu, mã mở đề.
 - Người quản trị trung tâm đặt lại được mật khẩu và đổi quyền trên máy của trường, nên chỉ nhập mã do người mình biết đưa. Trường ngắt kết nối lúc nào cũng được. Quản trị hệ thống cuối cùng của một máy chủ thì không khóa hay xóa từ xa được.
 - Mật khẩu tạm chỉ xem được một lần và chỉ giữ ba ngày, ở dạng khóa.
-- Có người đang mở trang thì máy chủ nhận lệnh sau khoảng 15 giây, số liệu mới mỗi phút. Bình thường máy gửi số liệu 15 phút một lần (ban đêm mỗi giờ một lần) và gửi ngay khi có thay đổi, để không dùng hết lượt miễn phí của Vercel và Neon.
+- Máy chủ đang bật nhận lệnh trong vòng một phút, thường khoảng 15 giây khi trang trung tâm đang mở. Trang đang mở thì số liệu mới mỗi phút. Bình thường máy gửi số liệu 15 phút một lần (ban đêm mỗi giờ một lần) và gửi ngay khi có thay đổi, để không dùng hết lượt miễn phí của Vercel và Neon.
 
 **Dựng riêng một trung tâm khác:** nối kho mã nguồn vào một dự án Vercel, thêm cơ sở dữ liệu Neon trong mục Storage, đặt biến `MA_THIET_LAP` là một chuỗi ngẫu nhiên dài, triển khai, rồi mở `/quan-tri/#ma=<chuỗi đó>` để tạo tài khoản đầu tiên. Mã chỉ dùng được một lần. Quên mật khẩu tổng thì đổi `MA_THIET_LAP` sang chuỗi khác, triển khai lại và tạo lại với cùng tên đăng nhập. Mã nguồn phần này nằm ở `truc-tuyen/`, chạy thử bằng `npm run chay`.
 
@@ -407,7 +407,7 @@ Những điều cần biết:
 
 **Bản 3.16.0**, bằng kiểm thử tự động (cơ sở dữ liệu PostgreSQL thật) và Chrome trên máy Linux:
 
-- Một trung tâm nối hai máy chủ, 8 trường, 59 tài khoản: thêm giáo viên, đặt lại mật khẩu rồi đăng nhập được ngay ở máy trường, khóa 10 người một lúc, chia đề từ máy này sang máy kia, giao lệnh lúc máy tắt, hủy lệnh, gỡ máy.
+- Một trung tâm nối hai máy chủ, 8 trường, 59 tài khoản: thêm giáo viên, đặt lại mật khẩu rồi đăng nhập được ngay ở máy trường, khóa 10 người một lúc, chia đề từ máy này sang máy kia, giao lệnh lúc máy tắt, hủy lệnh, gỡ máy. Bản Windows chạy thử bằng Wine nối được trung tâm và làm được lệnh từ xa. **Chưa chạy trên máy Windows thật.**
 - Rớt mạng đúng lúc báo kết quả rồi tắt chương trình: lệnh không bị làm hai lần. Máy này không đọc được lệnh, đề của máy khác. Tên học sinh, mật khẩu và đáp án không rời máy trường.
 
 **Bản 3.15.0**, bằng kiểm thử tự động và Chrome trên máy Linux:

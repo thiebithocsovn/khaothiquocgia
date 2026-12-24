@@ -133,7 +133,7 @@ async function giao(loai, dong, y, chu) {
   const lenh = [];
   for (const [m, ids] of theo) lenh.push(...(await api('lenh', { may: [m], loai, y: { ...y, ...(ids.length > 1 ? { ids } : { id: ids[0] }) } })).lenh);
   const ds = [...theo.keys()].map(mayCua), tat = ds.filter(m => !batKhong(m));
-  if (chu) mach(`${chu}. ` + (tat.length ? `${tenNhieu(tat)} đang tắt, lệnh chờ tới khi máy bật.` : 'Máy chủ làm trong khoảng 15 giây.'));
+  if (chu) mach(`${chu}. ` + (tat.length ? `${tenNhieu(tat)} đang tắt, lệnh chờ tới khi máy bật.` : 'Máy chủ làm trong vòng một phút.'));
   theoLenh(lenh, chu);
   tai().catch(hetPhien);
   return lenh;
@@ -154,7 +154,7 @@ async function theoLenh(ids, bao) {
 }
 // choMatKhau hiện hộp chờ máy chủ tạo mật khẩu tạm rồi đưa ra, chỉ một lần.
 async function choMatKhau(ids, may, ten) {
-  const than = h('div.xep', h('div.dang-doi', h('i.xoay'), h('p', batKhong(may) ? `Đang chờ ${may.ten} tạo mật khẩu, thường mất khoảng 15 giây.` : `${may.ten} đang tắt. Khi máy bật lên, mật khẩu tạm nằm ở mục Việc đã giao.`)));
+  const than = h('div.xep', h('div.dang-doi', h('i.xoay'), h('p', batKhong(may) ? `Đang chờ ${may.ten} tạo mật khẩu, mất từ vài giây tới một phút.` : `${may.ten} đang tắt. Khi máy bật lên, mật khẩu tạm nằm ở mục Việc đã giao.`)));
   let mo = true;
   hop({ ten, nut: null, huy: 'Đóng', rong: ids.length > 1, noiDung: than }).then(() => { mo = false; });
   const ds = await theoLenh(ids);
@@ -371,7 +371,7 @@ async function veLenh(t) {
     cot: [{ ten: 'Lúc', lop: '.mot-dong', nguoc: true, xep: l => l.tao_luc, o: l => h('span.nho', gioGon(l.tao_luc)) }, { ten: 'Việc', lop: '.o-viec', xep: l => l.mo_ta, o: l => [l.mo_ta, h('small.mo', l.nguoi_ten)] }, { ten: 'Máy chủ', xep: l => l.ten_may, o: l => l.ten_may },
       { ten: 'Tình trạng', xep: l => l.trang_thai, o: l => [tag(l.trang_thai, TT_LENH[l.trang_thai]), l.loi && h('small.mo', l.loi), l.ket_qua?.chua?.length > 0 && h('small.mo', `Còn ${l.ket_qua.chua.length} người chưa làm được: ${l.ket_qua.chua.slice(0, 3).join('; ')}`)] },
       { ten: '', lop: '.p', o: l => l.co_mk ? h('button.nut.gon.chinh', { type: 'button', onclick: async () => { const than = h('div.xep'); await hienMatKhau(than, [l]).catch(e => mach(e.message, true)); l.co_mk = false; hop({ ten: 'Mật khẩu tạm', nut: null, huy: 'Đóng', rong: true, noiDung: than }).then(() => tai()); } }, 'Xem mật khẩu tạm') : l.trang_thai === 'cho' ? h('button.nut.gon', { type: 'button', onclick: ev => lam(ev.target, async () => { await api('lenh/huy', { id: l.id }); mach('Đã hủy lệnh'); await tai(); }) }, 'Hủy') : '' }] });
-  khung('lenh', 'Việc đã giao', 'Máy chủ đang bật nhận lệnh trong khoảng 15 giây. Máy đang tắt nhận khi bật lên.', null, b.e);
+  khung('lenh', 'Việc đã giao', 'Máy chủ đang bật nhận lệnh trong vòng một phút. Máy đang tắt nhận khi bật lên.', null, b.e);
   t.ve = async () => { const m = (await api('lenh')).ds, k = JSON.stringify(m); if (t !== trang || k === chuKy) return; chuKy = k; ds = m; b.ve(); };
 }
 
