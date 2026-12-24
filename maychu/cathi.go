@@ -623,7 +623,7 @@ func (m *MayChu) xemPhong(n nguoiDung, w http.ResponseWriter, r *http.Request) (
 	}
 	tt, bd := c.TrangThai()
 	t := c.ThongTin()
-	k := map[string]any{"ten": t.Ten, "mon": t.Mon, "thoi_luong": t.ThoiLuong, "trang_thai": tt, "bat_dau": bd, "gio": m.gio(), "phong": p, "moi_phong": moi, "gio_rieng": t.GioRieng, "han_vao": c.HanVao()}
+	k := map[string]any{"ten": t.Ten, "mon": t.Mon, "thoi_luong": t.ThoiLuong, "trang_thai": tt, "bat_dau": bd, "gio": m.gio(), "phong": p, "moi_phong": moi, "gio_rieng": t.GioRieng, "han_vao": c.HanVao(), "cac_lop": m.CauHinh().Ca[r.PathValue("ky")].CacLop}
 	if moi {
 		k["cac_phong"] = c.CacPhong()
 	} else {

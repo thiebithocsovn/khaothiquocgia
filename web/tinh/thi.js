@@ -28,6 +28,7 @@ let loiLienTiep = 0, luuLuc = 0, dangGui = false, hen = null, henLuc = 0;
 let canNop = '', man = '';
 let danhDau = new Set(nho.doc('danh_dau') || []);
 let khoaBai = false, dangMo = false, guiNgay = false;
+let muonLam = false; // em đã bấm “Làm bài”, đang chờ máy chủ ghi giờ bắt đầu
 
 const gioMay = () => lech == null ? Date.now() : performance.now() + lech;
 let conBanMay = true;
@@ -81,7 +82,7 @@ async function guiNhip() {
   const nopLan = canNop;
   let nghi = 5000;
   try {
-    const k = await goi(url, '/api/ts/nhip', { tl: gui, sk, roi: dangRoi(), nop: nopLan, khoa: !de, da_tai_de: !!deKin }, doiMay ? 4000 : 8000);
+    const k = await goi(url, '/api/ts/nhip', { tl: gui, sk, roi: dangRoi(), nop: nopLan, khoa: !de, da_tai_de: !!deKin, lam: muonLam }, doiMay ? 4000 : 8000);
     if (k.nhiem_ky < b.nhiem_ky) throw new Loi(0); // máy chính cũ vừa bật lại, không nghe theo
     if (doiMay) b.url = url;
     b.nhiem_ky = k.nhiem_ky;
@@ -119,12 +120,17 @@ function theoTrangThai(k) {
   if (k.khoa && !de) moDe(k.khoa);
   if (k.nop_luc) { if (man !== 'xong') manXong(); }
   else if (k.trang_thai === 'ket_thuc' || k.trang_thai === 'da_cham') { if (man !== 'xong') manXong(); }
+  else if (k.trang_thai === 'dang_thi' && k.gio_rieng && !k.lam_luc) { // đề đã mở, chờ em bấm “Làm bài”
+    if (muonLam && !loiLienTiep && k.han_vao && k.gio > k.han_vao) muonLam = false;
+    if (man !== 'cho' || veChoLuc !== dauCho()) manCho();
+  }
   else if (k.trang_thai === 'dang_thi') {
-    const con = k.bat_dau - gioMay();
+    muonLam = false;
+    const con = k.gio_rieng ? 0 : k.bat_dau - gioMay();
     if (con > 0) { if (man !== 'dem') manDem(); return con + ngau(50, 1500); } // các máy lấy khóa lệch nhau một chút
     if (de && man !== 'lam') manLam();
     if (de && khoaBai && canNop !== 'tu_nop' && k.han_nop > gioMay()) moKhoa(); // vừa được cộng giờ
-    if (!de) { if (!['mo_lai', 'dem', 'lam'].includes(man)) manMoLai(); return 700; }
+    if (!de) { if (!['mo_lai', 'dem', 'lam'].includes(man) && !(man === 'cho' && dangMo)) manMoLai(); return 700; }
   } else if (man !== 'cho') manCho();
   if (man === 'xong' && chuaLuu() === 0 && (k.trang_thai === 'ket_thuc' || k.trang_thai === 'da_cham')) {
     ketThuc(); return 60000;
@@ -149,7 +155,7 @@ async function taiDe() {
   }
   if (phien !== b?.phien) return;
   if (man === 'cho') { manCho(); henNhip(ngau(150, 850)); }
-  if (nhip?.trang_thai === 'dang_thi') henNhip(0);
+  if (nhip?.trang_thai === 'dang_thi' && (!nhip.gio_rieng || nhip.lam_luc)) henNhip(0);
 }
 
 async function moDe(khoa) {
@@ -230,7 +236,7 @@ function manVao(baoTruoc) {
     xem.textContent = them ? 'Xác nhận' : 'Đăng nhập';
     the.hidden = nhap && !the.textContent;
   }
-  const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value, giao_dien: 370,
+  const duLieu = () => ({ sbd: oSbd.value.trim(), ma_ca: oMa.value, giao_dien: 3110,
     ...(!theRieng.hidden && { ma_rieng: oRieng.value.trim() }), ...(!theLop.hidden && { lop: oLop.value.trim() }) });
   const loi = (chu, nutThem) => { thay(bao, h('p.bao.loi', chu, nutThem && [' ', nutThem])); bao.hidden = false; };
   const con = so => so === luot && man === 'vao' && mau.isConnected;
@@ -326,7 +332,7 @@ function nhanPhien(url, k) {
   b.vi_pham = demViPham(k.nhip, b.vi_pham);
   tepCho.clear();
   luuMay();
-  loiLienTiep = 0; deKin = de = null; khoaBai = false; canNop = ''; man = '';
+  loiLienTiep = 0; deKin = de = null; khoaBai = false; canNop = ''; man = ''; muonLam = false;
   nhip = k.nhip;
   taiDe();
   henNhip(theoTrangThai(k.nhip) ?? 500);
@@ -349,14 +355,33 @@ async function choDoiMay(url, y) {
 const theEm = () => h('dl.the-em', [['Họ và tên', b.em.ho_ten], ['Số báo danh', b.em.sbd], ['Ngày sinh', b.em.ngay_sinh], ['Lớp', b.em.lop], ['Phòng thi', b.em.phong], ['Mã đề', b.em.ma_de]]
   .filter(x => x[1]).map(([a, v]) => [h('dt', a), h('dd', v)]));
 
+// Phòng chờ chỉ vẽ lại khi có gì đổi, để nút “Làm bài” không bị thay đúng lúc em bấm.
+let veChoLuc = '';
+const dauCho = () => [nhip?.trang_thai, !!deKin, muonLam, !!nhip?.han_vao && nhip.gio > nhip.han_vao].join();
 function manCho() {
-  man = 'cho';
+  man = 'cho'; veChoLuc = dauCho();
   khung(h('div.ten-ca', h('h1', b.ca.ten), h('p', [b.ca.mon && `Môn ${b.ca.mon}`, `${Math.round(b.ca.thoi_luong / 60)} phút`].filter(Boolean).join(', '))), theEm(),
-    deKin ? h('p.bao.duoc', 'Máy này đã sẵn sàng. Đề sẽ tự mở khi đến giờ, em không cần bấm gì.') : h('p.bao', 'Đang tải đề về máy (đề còn khóa)…'),
+    nhip?.gio_rieng ? phanLamBai() : deKin ? h('p.bao.duoc', 'Máy này đã sẵn sàng. Đề sẽ tự mở khi đến giờ, em không cần bấm gì.') : h('p.bao', 'Đang tải đề về máy (đề còn khóa)…'),
     h('p.bao.canh', 'Trong giờ làm bài, em không chuyển tab, không bấm chuột phải, không thoát toàn màn hình. Mỗi lần như vậy màn hình hiện cảnh báo gian lận và giám thị được báo.'),
     h('p.mo', 'Nếu họ tên không phải của em, báo giám thị ngay.'),
-    !toanManHinh() && h('button.nut.chinh', { style: 'width:100%', onclick: () => vaoToanManHinh().then(manCho) }, 'Mở toàn màn hình'),
+    !nhip?.gio_rieng && !toanManHinh() && h('button.nut.chinh', { style: 'width:100%', onclick: () => vaoToanManHinh().then(manCho) }, 'Mở toàn màn hình'),
     h('button.nut-chu', { onclick: thoat }, 'Không phải em? Thoát ra'));
+}
+
+// Giờ riêng từng em: đồng hồ chỉ chạy khi em bấm nút này và máy chủ đã nhận.
+function phanLamBai() {
+  const phut = Math.round(b.ca.thoi_luong / 60), mo = nhip.trang_thai === 'dang_thi', het = mo && nhip.han_vao && nhip.gio > nhip.han_vao;
+  if (het) return h('p.bao.loi', { role: 'alert' }, 'Đã quá giờ vào làm bài của ca thi này. Em báo thầy cô.');
+  const duoc = mo && deKin && !muonLam;
+  return h('div.xep', h('p.bao' + (duoc ? '.duoc' : ''), { role: 'status' }, muonLam ? 'Đang mở đề…' : !deKin ? 'Đang tải đề về máy (đề còn khóa)…' : mo ? `Đề đã mở. Em có ${phut} phút, tính từ lúc bấm “Làm bài”.` : `Máy này đã sẵn sàng. Khi thầy cô mở đề, em bấm “Làm bài” để bắt đầu. Em có ${phut} phút, tính từ lúc bấm.`),
+    h('p.bao.canh', { id: 'che-mang', role: 'alert', hidden: !loiLienTiep }, 'Máy này đang mất kết nối nên chưa mở được đề. Có mạng lại thì trang tự vào tiếp.'),
+    h('button.nut.chinh.lon', { type: 'button', style: 'width:100%', disabled: !duoc, onclick: bamLam }, 'Làm bài'));
+}
+function bamLam() {
+  muonLam = true;
+  if (!toanManHinh()) vaoToanManHinh(); // trình duyệt chỉ cho mở toàn màn hình ngay lúc em bấm
+  manCho();
+  henNhip(0);
 }
 
 async function thoat() {
@@ -412,9 +437,10 @@ function manXong() {
   man = 'xong';
   const da = Object.values(b.tl).filter(t => t[1] && t[1].replace(/-/g, '')).length;
   dongCanhBao();
+  const chuaLam = nhip.gio_rieng && !nhip.lam_luc;
   const hetGio1 = nhip.nop_luc && nhip.nop_luc >= nhip.han_nop;
   khung(h('h1', hetGio1 ? 'Hết giờ, bài đã tự nộp' : nhip.nop_luc ? 'Đã nộp bài' : 'Ca thi đã kết thúc'),
-    b.muon || chuaLuu() ? h('p.bao.canh', 'Có câu trả lời chưa được xác nhận đúng hạn. Em giữ nguyên màn hình và báo giám thị.')
+    chuaLam ? h('p.bao.canh', 'Em chưa bấm “Làm bài” nên chưa có bài trong ca này. Em báo thầy cô.') : b.muon || chuaLuu() ? h('p.bao.canh', 'Có câu trả lời chưa được xác nhận đúng hạn. Em giữ nguyên màn hình và báo giám thị.')
       : h('p.bao.duoc', nhip.nop_luc ? `Máy chủ nhận bài lúc ${gioGiay(nhip.nop_luc)}. Em đã trả lời ${da} câu.` : 'Bài của em nằm trên máy chủ.'),
     theEm(), h('p.mo', 'Em ngồi tại chỗ và chờ giám thị hướng dẫn.'),
     !chuaLuu() && h('button.nut-chu', { onclick: () => { boPhien(); maTrenDuong = ''; manVao(); } }, 'Vào ca thi khác'));
@@ -454,6 +480,7 @@ function manLam() {
   if (!de) return;
   man = 'lam';
   document.body.classList.add('lam');
+  if (nhip?.gio_rieng && coThucHanh() && document.fullscreenElement) document.exitFullscreen().catch(() => {}); // câu thực hành cần mở phần mềm khác
   const phan = LOAI.map(l => [l, de.cau.filter(c => c.loai === l)]).filter(p => p[1].length);
   const tren = [], duoi = [];
   phan.forEach(([l, ds], i) => {

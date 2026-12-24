@@ -23,9 +23,9 @@ export async function veTheoDoi(khung, lap, toi) {
       d.truong.length > 1 && h('section.to', h('h2', { style: 'margin-bottom:8px' }, 'Theo trường'), h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trường'), h('th.p', 'Ca đang thi'), h('th.p', 'Ca đang chờ'), h('th.p', 'Đã vào'), h('th.p', 'Đã nộp'), h('th.p', 'Mất kết nối'), h('th.p', 'Rời màn hình'))),
         h('tbody', d.truong.map(t => h('tr', h('td', h('b', t.ten || 'Không thuộc trường nào')), h('td.p', t.ca_thi), h('td.p', t.ca_cho), h('td.p', `${t.da_vao}/${t.em}`), h('td.p', t.da_nop), h('td.p' + (t.mat_ket_noi ? '.do' : ''), t.mat_ket_noi), h('td.p', t.roi_man_hinh))))))),
       d.ca.length > 0 && h('section.to.bang-ca', d.ca.map(c => h('div.dong-td',
-        h('div.ten', h('a', { href: '#/thi/' + c.id }, c.ten), h('span.mo.nho', [c.mon && `Môn ${c.mon}`, c.ten_truong, c.chu_ten].filter(Boolean).join(', '))),
+        h('div.ten', h('a', { href: (c.lop ? '#/ca/' : '#/thi/') + c.id }, c.ten + (c.lop ? ', ' + c.lop : '')), h('span.mo.nho', [c.mon && `Môn ${c.mon}`, c.ten_truong, c.chu_ten].filter(Boolean).join(', '))),
         h('div.tien', thanh(c.dem, c.so_em), h('span.nho.mo', chuDem(c.dem))),
-        h('div.gio', c.trang_thai === 'dang_thi' ? h('b.dem-gio', { 'data-het': c.bat_dau + c.thoi_luong * 1000 }) : h('b.nho', c.trang_thai === 'cho' ? 'Chờ bắt đầu' : 'Chờ chấm'), h('span.ma-nho', c.ma)),
+        h('div.gio', c.trang_thai === 'dang_thi' && c.gio_rieng ? h('b.nho', 'Đang thi') : c.trang_thai === 'dang_thi' ? h('b.dem-gio', { 'data-het': c.bat_dau + c.thoi_luong * 1000 }) : h('b.nho', c.trang_thai === 'cho' ? 'Chờ bắt đầu' : 'Chờ chấm'), h('span.ma-nho', c.ma)),
         h('a.nut.gon', { href: '/giam-thi?ca=' + c.id }, 'Giám sát')))));
     giay();
   };
@@ -108,7 +108,7 @@ export async function veTongHop(khung, toi) {
   }
   khung('tong-hop', h('div.tieu', h('h1', 'Tổng hợp điểm'), v.length > 0 && nut),
     !v.length ? h('section.to.trong', h('h2', 'Chưa có ca thi nào đã chấm'), h('p', 'Chấm xong từ một ca trở lên thì gộp được điểm các môn của từng em vào một bảng ở đây.'))
-      : h('section.to.bang-ca', v.map(x => h('label.dong-ca', h('input', { type: 'checkbox', onchange: ev => { ev.target.checked ? chon.add(x.id) : chon.delete(x.id); nhan(); } }), h('span.ten', h('b', x.ten), h('span.mo.nho', [x.mon && `Môn ${x.mon}`, ngay(x.gio_du_kien), `${x.ca.da_vao} em dự thi`, x.chu_ten, toi.quan_tri && (x.ca.ky.length > 1 ? `${x.ca.ky.length} trường` : x.ten_truong)].filter(Boolean).join(', ')))))), h('div', { style: 'margin-top:16px' }, kq));
+      : h('section.to.bang-ca', v.map(x => h('label.dong-ca', h('input', { type: 'checkbox', onchange: ev => { ev.target.checked ? chon.add(x.id) : chon.delete(x.id); nhan(); } }), h('span.ten', h('b', x.ten), h('span.mo.nho', [x.mon && `Môn ${x.mon}`, ngay(x.gio_du_kien), `${x.ca.da_vao} em dự thi`, x.chu_ten, x.ca.lop?.length > 0 && 'lớp ' + x.ca.lop.join(', '), toi.quan_tri && (x.ca.ky.length > 1 && !x.ca.lop ? `${x.ca.ky.length} trường` : x.ten_truong)].filter(Boolean).join(', ')))))), h('div', { style: 'margin-top:16px' }, kq));
 }
 
 // ---------- Nhật ký ----------
@@ -117,7 +117,7 @@ const VIEC = {
   thiet_lap: 'Thiết lập máy chủ', dang_nhap: 'Đăng nhập', dang_ky: 'Đăng ký tài khoản', doi_mat_khau: 'Đổi mật khẩu', ma_dang_ky: 'Tạo mã đăng ký', bo_ma_dang_ky: 'Bỏ mã đăng ký',
   truong_dang_ky: 'Trường xin vào hệ thống', truong_duyet: 'Duyệt trường', truong_tu_choi: 'Từ chối trường', truong_khoa: 'Khóa trường', truong_mo: 'Mở khóa trường', truong_sua: 'Sửa thông tin trường', truong_them: 'Thêm trường', truong_duyet_ca: 'Yêu cầu duyệt ca thi',
   tk_duyet: 'Duyệt tài khoản', tk_tu_choi: 'Từ chối tài khoản', tk_khoa: 'Khóa tài khoản', tk_mo: 'Mở khóa tài khoản', tk_vai: 'Đổi quyền', tk_tu_mo_ca: 'Quyền tự mở ca', tk_dat_lai: 'Đặt lại mật khẩu',
-  ca_xin_duyet: 'Xin mở ca thi', ca_duyet: 'Cho phép mở ca thi', ca_tra_lai: 'Trả lại ca thi', ca_mo: 'Mở ca thi', ca_nap_goi: 'Nạp gói đề', ca_mo_de: 'Bắt đầu tính giờ', ca_ket_thuc: 'Kết thúc ca thi', ca_mo_dap_an: 'Chấm bài', ca_dong: 'Đóng ca thi để sửa', ca_xoa: 'Xóa ca thi', ca_doi_ma: 'Đổi mã kỳ thi', ca_can_ma_rieng: 'Đổi cách vào thi', ca_tu_ket: 'Đổi cách kết thúc ca', ca_cho_bat_dau: 'Quyền tự bắt đầu', ca_giao: 'Giao người trông coi',
+  ca_xin_duyet: 'Xin mở ca thi', ca_duyet: 'Cho phép mở ca thi', ca_tra_lai: 'Trả lại ca thi', ca_mo: 'Mở ca thi', ca_nap_goi: 'Nạp gói đề', ca_mo_de: 'Mở đề', ca_han_vao: 'Đổi giờ nhận học sinh vào làm', ca_ket_thuc: 'Kết thúc ca thi', ca_mo_dap_an: 'Chấm bài', ca_dong: 'Đóng ca thi để sửa', ca_xoa: 'Xóa ca thi', ca_doi_ma: 'Đổi mã kỳ thi', ca_can_ma_rieng: 'Đổi cách vào thi', ca_tu_ket: 'Đổi cách kết thúc ca', ca_cho_bat_dau: 'Quyền tự bắt đầu', ca_giao: 'Giao người trông coi',
   mc_trang_chu: 'Sửa tên và thông báo', mc_cho_http: 'Cho giáo viên vào bằng http', mc_chi_https: 'Bắt máy học sinh cài chứng chỉ', mc_nhieu_truong: 'Nhiều trường dùng chung', mc_dia_chi_ngoai: 'Đổi địa chỉ Internet', mc_internet_tam: 'Địa chỉ Internet tạm', mc_tao_ma_ghep: 'Tạo mã ghép máy dự phòng', mc_bo_du_phong: 'Bỏ máy dự phòng', mc_tiep_quan: 'Tiếp quản máy chính',
 };
 export async function veNhatKy(khung, toi) {

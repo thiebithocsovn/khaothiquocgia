@@ -93,6 +93,10 @@ export function dongHo(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)), g = Math.floor(s / 3600);
   return (g ? g + ':' : '') + hai(Math.floor(s / 60) % 60) + ':' + hai(s % 60);
 }
+// Giá trị cho ô chọn ngày giờ của trình duyệt, theo giờ của máy đang xem.
+export const gioO = x => { const g = new Date(x); return `${g.getFullYear()}-${hai(g.getMonth() + 1)}-${hai(g.getDate())}T${hai(g.getHours())}:${hai(g.getMinutes())}`; };
+// Cùng ngày với hôm nay thì chỉ ghi giờ.
+export const gioGon = x => ngay(x) === ngay(Date.now()) ? gioPhut(x) : ngayGio(x);
 export const diem = x => x.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
 export function congThuc(e) {

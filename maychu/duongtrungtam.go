@@ -135,6 +135,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			DuyetDc bool             `json:"duyet_duoc"`
 			CacCa   []map[string]any `json:"cac_ca"`
 			TheoLop bool             `json:"ca_theo_lop"` // mỗi lớp một ca riêng
+			Gio     int64            `json:"gio"`
 
 			SanSang  []trungtam.MucSanSang `json:"san_sang"`
 			Dau      string                `json:"dau"`
@@ -150,9 +151,14 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 				v.ChuTen = ch.TaiKhoan[i].Ten
 			}
 		}
+		v.Gio = m.gio()
 		v.TheoLop = !v.Chung && m.caTheoLop(k)
 		for _, x := range m.caCuaKy(k.ID) {
-			v.CacCa = append(v.CacCa, map[string]any{"cac_lop": x.CacLop, "gio_rieng": x.GioRieng, "ky": x.Ky, "ten_truong": x.TenTruong, "ma": x.Ma, "trang_thai": x.TrangThai, "bat_dau": x.BatDau, "so_em": x.SoEm, "da_vao": x.DaVao, "da_nop": x.DaNop, "tu_bat_dau": x.TuBatDau})
+			var hanVao int64
+			if x.c != nil {
+				hanVao = x.c.HanVao()
+			}
+			v.CacCa = append(v.CacCa, map[string]any{"han_vao": hanVao, "cac_lop": x.CacLop, "gio_rieng": x.GioRieng, "ky": x.Ky, "ten_truong": x.TenTruong, "ma": x.Ma, "trang_thai": x.TrangThai, "bat_dau": x.BatDau, "so_em": x.SoEm, "da_vao": x.DaVao, "da_nop": x.DaNop, "tu_bat_dau": x.TuBatDau})
 		}
 		return v, nil
 	})

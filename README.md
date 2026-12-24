@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.10.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.11.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -10,7 +10,7 @@
 3. Mở **KhaoThi.exe**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
 4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
 5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
-6. Bấm **Bắt đầu tính giờ**. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
+6. Bấm **Mở đề cho học sinh làm**. Nút **Làm bài** trên máy học sinh sáng lên, giờ của mỗi em tính từ lúc em bấm. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
 7. Hết giờ thì máy chủ tự thu bài, kết thúc ca và chấm điểm. Xem các bài đến muộn, chấm phần tự luận, thực hành nếu có, rồi tải bảng điểm Excel và sao lưu dữ liệu. Trong **Ca thi**, mục **Lưu trên máy này** cho quản trị tại máy chủ biết chính xác thư mục đang dùng.
 
 ## Soạn ca thi trên một trang
@@ -21,11 +21,11 @@ Bấm **Tạo ca thi** là mở thẳng trang soạn. Mỗi trường tự lưu 
 |---|---|
 | **Kiểm tra tính sẵn sàng** | Dòng đỏ chặn mở ca thi. Dòng vàng phải xác nhận khi mở. Bấm vào dòng để đến chỗ cần sửa |
 | **Loại hình khảo thí** | *Kiểm tra tại trường*: mỗi lúc một câu, đi lại tự do. *Cả đề trên một trang*: giao diện của các bản trước |
-| **Thông tin chung** | Tên, thời gian, môn, số mã đề |
+| **Thông tin chung** | Tên, thời gian, môn, số mã đề, cách tính giờ làm bài |
 | **Phiếu xác nhận nộp bài** | Phiếu A4 Mẫu số 01: thông tin học sinh, bảng đáp án, kết quả, chữ ký |
 | **Danh sách câu hỏi** | Nhiều lựa chọn, đúng/sai, trả lời ngắn, ghép nối, tự luận, thực hành nộp tệp |
 
-**Dán câu hỏi:** bấm **Nhập từ Word/Excel**, chọn loại câu để xem mẫu, rồi dán câu hỏi chép từ Word, Excel hay gõ tay vào khung. Bấm **Đọc câu hỏi** để xem trước; câu nào thiếu thì báo đỏ. Dán nhiều câu, nhiều loại cùng lúc đều được. Mẫu của câu thực hành:
+**Dán câu hỏi:** bấm **Nhập từ Word/Excel**, chọn loại câu để xem mẫu, rồi dán câu hỏi chép từ Word, Excel hay gõ tay vào khung. Bấm **Đọc câu hỏi** để xem trước; câu nào thiếu thì báo đỏ. Ở phần xem trước, đặt điểm chung cho mọi câu hoặc cho từng loại câu bằng ô **Điểm mỗi câu**, và sửa điểm riêng ở góc phải từng câu. Chọn cả file Word hay Excel cũng có bước xem trước này. Dán nhiều câu, nhiều loại cùng lúc đều được. Mẫu của câu thực hành:
 
 ```
 Câu 1 [TH]: Soạn thông báo Hội khỏe Phù Đổng bằng Word.
@@ -88,6 +88,19 @@ Cần làm một lần:
 
 Máy của trường phải bật và chương trình phải mở thì trang GitHub mới có dữ liệu. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường.
 
+## Giờ làm bài của từng em
+
+Mặc định, **giờ của mỗi em tính từ lúc em bấm “Làm bài”**, nên em vào sau vẫn đủ thời gian.
+
+1. Học sinh vào phòng chờ, máy tải sẵn đề còn khóa. Nút **Làm bài** chưa bấm được.
+2. Giáo viên bấm **Mở đề cho học sinh làm** và chọn **Nhận học sinh vào làm đến** lúc nào. Mặc định là sau một lượt làm bài, ví dụ đề 45 phút thì nhận trong 45 phút; đặt được tới 30 ngày sau cho bài làm ở nhà.
+3. Em bấm **Làm bài** thì đề mới mở và đồng hồ mới chạy. Tải lại trang, đổi máy hay bấm lại không làm giờ tính lại từ đầu.
+4. Quá giờ nhận thì em chưa bấm không vào làm được nữa; em đang làm vẫn đủ giờ. Trong lúc thi, bấm **Đổi giờ** hoặc **Nhận thêm** để cho vào tiếp.
+
+Trang giám sát ghi số phút còn lại của từng em. Em vào phòng mà không bấm “Làm bài” thì tính là vắng. Ca tự kết thúc khi em cuối cùng hết giờ và đã quá giờ nhận.
+
+Muốn cả phòng bắt đầu và hết giờ cùng lúc như trước, chọn *Chung cả ca* ở ô **Cách tính giờ làm bài** trong khung Thông tin chung, trước khi mở ca. Ca đã mở từ bản trước vẫn chạy theo giờ chung.
+
 ## Cảnh báo gian lận, mất mạng và hết giờ
 
 **Cảnh báo gian lận.** Trong giờ làm bài, ba việc sau làm hiện khung đỏ **CẢNH BÁO GIAN LẬN** che kín đề trên máy học sinh, kèm số lần:
@@ -108,7 +121,7 @@ Học sinh phải bấm *Em đã hiểu, quay lại làm bài* mới làm tiếp
 
 Giờ làm bài không dừng khi mất mạng. Nhật ký ghi em mất kết nối bao lâu; giám thị cộng giờ nếu cần. Kỳ thi quan trọng thì bật **Đòi thêm mã riêng của từng em**, vì người biết số báo danh có thể vào thay đúng lúc máy của em mất mạng.
 
-**Hết giờ.** Máy của từng em tự khóa và tự nộp bài. Em nào mất mạng, tắt máy hay đóng trang thì 1 phút sau hạn nộp, máy chủ tự thu bài theo những câu đã lưu. Khi em cuối cùng hết giờ (kể cả giờ cộng thêm), máy chủ **tự kết thúc ca, chấm điểm và đưa vào bảng điểm**. Trang của giáo viên ghi sẵn ca sẽ tự kết thúc lúc nào.
+**Hết giờ.** Máy của từng em tự khóa và tự nộp bài. Em nào mất mạng, tắt máy hay đóng trang thì 1 phút sau hạn nộp, máy chủ tự thu bài theo những câu đã lưu. Khi em cuối cùng hết giờ (kể cả giờ cộng thêm) và không còn nhận em mới vào làm, máy chủ **tự kết thúc ca, chấm điểm và đưa vào bảng điểm**. Trang của giáo viên ghi sẵn ca sẽ tự kết thúc lúc nào.
 
 - Tệp thực hành đang gửi dở được chờ tối đa 15 phút.
 - Bài gửi bù sau khi hết hạn không mất: bước *Kết quả* báo số em, giáo viên bấm *Nhận vào bài* thì điểm được tính lại.
@@ -120,7 +133,7 @@ Giờ làm bài không dừng khi mất mạng. Nhật ký ghi em mất kết n�
 ## Chuẩn bị cho ca đông
 
 - Cắm nguồn, dùng ổ SSD và nối máy giáo viên bằng dây mạng. Giữ chương trình mở và tránh chế độ ngủ. Kiểm tra địa chỉ máy chủ có thể truy cập từ từng phòng. Chuẩn bị máy dự phòng, nguồn điện dự phòng và người phụ trách xử lý gián đoạn.
-- Tổ chức diễn tập với đủ thiết bị, đề có dung lượng hình ảnh tương đương đề thật và nhiều phòng cùng hoạt động. Mở phòng sớm để tải trước đề còn khóa, có thể cho từng phòng vào theo đợt. Giờ bắt đầu vẫn chung cho cả ca.
+- Tổ chức diễn tập với đủ thiết bị, đề có dung lượng hình ảnh tương đương đề thật và nhiều phòng cùng hoạt động. Mở phòng sớm để tải trước đề còn khóa, có thể cho từng phòng vào theo đợt.
 - Kiểm tra đường truyền tới máy giáo viên. Ví dụ, 3.000 máy tải mỗi máy 2 MB trong 5 phút cần trung bình 160 Mb/s chỉ cho dữ liệu đề. Phải tính thêm lưu lượng giao diện, các lần tải lại và các thiết bị dùng chung mạng. Một điểm Wi-Fi có thể nghẽn ngay cả khi máy chủ còn rảnh.
 - Nên để mỗi máy học sinh kết nối trực tiếp bằng địa chỉ nội bộ riêng. Nếu cả trường đi qua một địa chỉ chung, giới hạn tra cứu có thể chặn lượt vào phòng. Mỗi phút một địa chỉ được tra cứu tối đa 300 lượt nội bộ hoặc 1.200 lượt qua Internet. Bước xác nhận có giới hạn riêng tương tự. Dùng mã riêng có thể cần hai lượt tra cứu.
 - Đối chiếu số đã nộp và câu trả lời sau khi mở lại máy. Thử rớt mạng rồi kết nối lại và diễn tập chuyển máy dự phòng. Nếu còn lỗi, thiếu câu, lệch giờ hoặc nghẽn khi phát đề, khắc phục và thi thử lại trước khi dùng chính thức.
@@ -142,7 +155,7 @@ Mỗi trường là một khu riêng: trường này không thấy giáo viên, 
 1. Quản trị mở **KhaoThi.exe** trên máy tổ chức thi có kết nối mạng trường. Chương trình tạo biểu tượng **Cong-hoc-sinh.url** ngay cạnh tệp chạy. Chép riêng biểu tượng này sang màn hình các máy học sinh một lần. Có thể đổi tên hiển thị thành “Cổng học sinh”. Không chép thư mục dữ liệu hoặc gói quản trị.
 2. Giáo viên đăng nhập. Trên danh sách ca đã trộn đề, đủ danh sách và đã được duyệt nếu cần, bấm **Mở ca thi**. Máy chủ cấp một **mã kỳ thi** 6 chữ số: bấm *Chiếu lên màn hình* cho cả phòng thấy, hoặc *Chép link nội bộ* để gửi (link đã điền sẵn mã). Mã cũng in trên phiếu dự thi.
 3. Học sinh mở **Cổng học sinh**, nhập số báo danh đầy đủ (gồm cả số 0 ở đầu) và mã kỳ thi. **Họ tên, lớp và kỳ thi tự hiện ngay bên dưới.** Đúng là mình thì bấm **Vào thi**; chưa khớp thì nút chưa bấm được. Giám thị đối chiếu danh sách phòng. Chỉ lúc bấm nút, học sinh mới được ghi nhận vào phòng.
-4. Khi đã đủ học sinh, giáo viên bấm **Bắt đầu tính giờ**. Đề tự mở sau khi đếm ngược.
+4. Giáo viên bấm **Mở đề cho học sinh làm**. Học sinh bấm **Làm bài** để bắt đầu. Ca tính giờ chung thì nút của giáo viên là **Bắt đầu tính giờ**, đề tự mở sau khi đếm ngược 10 giây.
 
 **Nếu không thấy họ tên**, kiểm tra máy thi đang cùng mạng với máy tổ chức, ca đã mở, mã kỳ thi và số báo danh đúng với danh sách. Nhiều trường thi cùng lúc dùng chung số báo danh cũng không sao, vì mã kỳ thi cho biết em thuộc ca nào. Với ca cũ có thể cần xác nhận lớp. Nếu giáo viên bật mã riêng thì phải nhập đúng mã trên phiếu mới xem được họ tên.
 
@@ -176,6 +189,16 @@ Giữ cửa sổ đen của chương trình luôn mở. Đóng cửa sổ là t�
 3. **Ca thi:** trường mới mặc định bắt giáo viên xin duyệt. Giáo viên trộn đề xong thì bấm *Gửi duyệt*; quản trị trường xem đề, danh sách rồi *Cho phép mở* hoặc *Trả lại* kèm lý do. Đã duyệt mà sửa đề thì phải duyệt lại. Giáo viên tin cậy có thể được cấp quyền tự mở ca.
 4. **Hạn mức:** quản trị hệ thống đặt số em thi cùng lúc nhiều nhất cho từng trường.
 
+## Một đề cho nhiều lớp
+
+1. Soạn một đề. Ở bước **Học sinh**, nhập danh sách lớp đầu tiên, rồi bấm **Thêm lớp** cho từng lớp sau: chọn lớp đã nhập ở ca thi trước, hoặc chọn file Excel. Một file có nhiều lớp (cột *Lớp*) cũng được.
+2. Hai lớp cùng đánh số 01, 02, 03 thì chương trình hỏi rồi ghép tên lớp vào số của lớp thêm sau, ví dụ 01 thành 6B01. Học sinh lớp đó vào thi bằng số mới.
+3. Chọn **Mỗi lớp một ca riêng** hoặc **Các lớp thi chung một ca**. Bấm *Thêm lớp* thì mặc định là ca riêng.
+4. Ở bước **Tổ chức thi**, mỗi lớp một dòng. **Mở ca** để lấy mã kỳ thi của lớp, tới tiết của lớp nào thì bấm **Mở đề** cho lớp đó.
+5. Lớp nào thi xong là có điểm ngay. Bước **Kết quả** gộp mọi lớp vào một bảng, có trung bình từng lớp và một file Excel chung.
+
+Thêm lớp được cả khi lớp khác đang thi hoặc đã có điểm. Mọi lớp dùng chung các mã đề đã trộn, nên lớp thi sau có thể nghe lại đề từ lớp thi trước; cần tránh thì *Tạo bản sao* rồi đổi câu hỏi. Sửa đề thì chỉ sửa được trước khi có lớp mở ca.
+
 ## Một đề cho nhiều trường
 
 Quản trị hệ thống tạo ca thi, nhập danh sách học sinh có cột **Mã trường** (mã ở mục *Các trường*), trộn đề rồi mở ca. Mỗi trường nhận một ca riêng: cùng đề, khác mã vào thi. Trường trông coi học sinh của mình, giao ca cho giáo viên phụ trách, và không xem được đề hay đáp án. Nơi ra đề bắt đầu cho mọi trường cùng lúc, hoặc cấp quyền cho trường tự bắt đầu. Chấm xong thì điểm các trường gộp về một bảng.
@@ -200,9 +223,9 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 
 1. Đăng nhập, vào **Ca thi**, bấm **Tạo ca thi**. Muốn xem trước cả quy trình thì bấm **Tạo ca thi thử**.
 2. **Soạn đề:** gõ câu hỏi ngay trên trang, hoặc nhập từ Word hay Excel. Soát lại đề và đáp án.
-3. **Học sinh:** nhập danh sách từ Excel. Cần có số báo danh, họ tên và lớp.
+3. **Học sinh:** nhập danh sách từ Excel. Cần có số báo danh, họ tên và lớp. Đề dùng cho nhiều lớp thì bấm **Thêm lớp**.
 4. **Trộn đề**, gửi duyệt nếu trường yêu cầu, rồi bấm **Mở ca thi**. Có thể bấm **Chiếu lên màn hình** để cả lớp thấy các bước vào phòng.
-5. Khi các em đã vào, bấm **Bắt đầu tính giờ**. Mọi máy đếm ngược 10 giây rồi cùng vào đề.
+5. Bấm **Mở đề cho học sinh làm**. Mỗi em bấm **Làm bài** thì giờ của em đó bắt đầu tính.
 6. **Giám sát phòng thi** để xem từng em, cộng giờ, cho đổi máy. Nhờ đồng nghiệp coi một phòng thì đưa mã kỳ thi và mã phòng; người đó đăng nhập tài khoản của mình rồi vào **Coi thi hộ**.
 7. Hết giờ, máy chủ tự kết thúc ca và chấm điểm. Bạn chỉ còn tải bảng điểm Excel.
 8. Trông nhiều ca cùng lúc thì mở **Theo dõi**. Thi xong nhiều môn thì mở **Tổng hợp điểm**, chọn các ca để gộp điểm từng em và trung bình từng lớp vào một bảng.
@@ -273,6 +296,13 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
+
+**Bản 3.11.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
+
+- Hai em bấm “Làm bài” lệch giờ: mỗi em một hạn nộp riêng, máy chủ thu bài đúng từng em. Tải lại trang, tắt mở máy chủ, chuyển sang máy dự phòng: giờ của em giữ nguyên.
+- Bấm “Làm bài” lúc mất mạng: có mạng lại thì tự vào. Quá giờ nhận thì bị chặn, giáo viên gia hạn thì vào được.
+- Một đề cho ba lớp, thêm lớp khi lớp khác đang thi và khi đã có điểm: mỗi lớp một mã, điểm gộp đủ.
+- Nâng cấp từ 3.10.0 giữa lúc ca đang thi: hạn nộp và bài làm giữ nguyên.
 
 **Bản 3.10.0**, phần Bộ não đề thi, bằng kiểm thử tự động và Chrome trên máy Linux, với dịch vụ AI **giả lập**:
 

@@ -181,6 +181,7 @@ tr.ngay td { padding-top: 16px; border-bottom-color: #aab5c1; }
 .tong-ca > div:nth-child(2) i { color:#305f9e; background:#e4eefa; }
 .tong-ca > div:nth-child(3) i { color:#975500; background:#fff1d9; }
 .tong-ca strong,.tien-ca b { color:var(--chi); font-size:26px; line-height:1.3; font-variant-numeric:tabular-nums; }
+.tien-ca { grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); }
 .tien-ca a { grid-template-columns:1fr; text-decoration:none; padding:13px 18px; }
 .tien-ca a:hover { border-color:var(--but); }
 .tien-ca a:last-child { background:var(--but-nhat); }

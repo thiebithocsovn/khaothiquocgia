@@ -223,7 +223,7 @@ func Chay(args []string) error {
 			} `json:"nhip"`
 		}
 		// Đúng như học sinh thật: tra họ tên trước, thấy đúng tên và lớp rồi mới bấm “Vào thi”.
-		y := map[string]string{"ma_ca": e.ca.ma, "sbd": e.SBD, "lop": e.Lop, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD}
+		y := map[string]any{"ma_ca": e.ca.ma, "sbd": e.SBD, "lop": e.Lop, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD, "giao_dien": 3110}
 		if do1("tra họ tên", func() error {
 			var t struct {
 				Ca    string `json:"ca"`
@@ -266,7 +266,7 @@ func Chay(args []string) error {
 		}
 		var k struct{ Khoa []byte }
 		do1("nhận khóa", func() error {
-			err := hs.goi("POST", "/api/ts/nhip", e.phien, map[string]any{"khoa": true}, &k)
+			err := hs.goi("POST", "/api/ts/nhip", e.phien, map[string]any{"khoa": true, "lam": true}, &k)
 			if err == nil && len(k.Khoa) != 32 {
 				err = errors.New("máy chủ chưa phát khóa")
 			}

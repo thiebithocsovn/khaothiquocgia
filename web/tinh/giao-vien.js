@@ -5,7 +5,7 @@ import { hinh, oNhap } from './cong.js';
 import { congGv } from './cong-gv.js';
 import { cacBuocSoan } from './de-thi.js';
 import { choLuu, moCaThi, taoNhap } from './soan.js';
-import { veToChuc, veKetQuaCa, veCaChung, veKetQuaChung } from './ca-thi.js';
+import { veToChuc, veKetQuaCa, veCaChung, veKetQuaChung, veCaLop, veKetQuaLop, lopChuaMo } from './ca-thi.js';
 import { veTaiKhoan, veMayChu, doiMatKhau } from './quan-ly.js';
 import { veBoNao } from './bo-nao.js';
 import { VAI, veTheoDoi, veDuyet, daiDuyet, veTruong, veTongHop, veNhatKy } from './he-thong.js';
@@ -122,12 +122,14 @@ const NHOM = [
   ['Đang thi', x => x.ca?.trang_thai === 'dang_thi'],
   ['Chờ chấm', x => x.ca?.trang_thai === 'ket_thuc'],
   ['Đã mở, chờ bắt đầu', x => x.ca?.trang_thai === 'cho'],
+  ['Còn lớp chưa thi', x => x.ca && x.soan?.so_lop > (x.ca.lop?.length || 0) && x.soan.so_lop > 1],
   ['Đang soạn', x => !x.ca && !(x.soan?.da_nhap > 0)],
   ['Đã xong', () => true],
 ];
 function tinhTrang(x) {
   const c = x.ca, s = x.soan, d = x.duyet?.trang_thai;
   if (!c && d) return { cho: 'Chờ duyệt', duoc: 'Được phép mở', tra_lai: 'Bị trả lại' }[d];
+  if (s?.so_lop > 1 && c?.trang_thai === 'da_cham' && c.lop?.length < s.so_lop) return `Đã thi ${c.lop.length}/${s.so_lop} lớp`;
   if (!c) return toi.vai === 'trung_tam' && s.da_nhap ? `Đã có kết quả ${s.da_nhap}/${s.so_truong} trường` : s.da_nhap ? 'Đã có kết quả' : s.da_tron ? 'Đã trộn đề' : s.so_cau ? `${s.so_cau} câu hỏi` : 'Chưa có câu hỏi';
   return { cho: `${c.da_vao.toLocaleString('vi-VN')}/${c.so_em.toLocaleString('vi-VN')} em đã vào`, dang_thi: `${c.da_nop}/${c.da_vao} em đã nộp`, ket_thuc: 'Chờ chấm bài', da_cham: `Đã chấm, ${c.da_vao} em dự thi` }[c.trang_thai];
 }
@@ -192,7 +194,7 @@ async function trangDanhSach() {
       nhom.push(h('section.nhom', h('h2', ten, h('small', g.length)), h('div.to.bang-ca', g.map(x => {
         const tt = x.ca?.trang_thai, mo = ['cho','dang_thi'].includes(tt);
         const phu = [x.mon, ngayGio(x.gio_du_kien), x.so_em.toLocaleString('vi-VN') + ' học sinh', x.chu_ten,
-          toi.quan_tri && toi.nhieu_truong && (x.ca?.ky.length > 1 ? x.ca.ky.length + ' trường' : x.ten_truong)];
+          x.soan?.so_lop > 1 && x.soan.so_lop + ' lớp', toi.quan_tri && toi.nhieu_truong && (x.ca?.ky.length > 1 && !x.ca.lop ? x.ca.ky.length + ' trường' : x.ten_truong)];
         return h('div.hang-ca', h('a.dong-ca', { href: '#/thi/' + x.id },
           h('i.mon', hinh(mo ? 'may' : 'so')),
           h('span.ten', h('b', x.ten), h('span.mo.nho', phu.filter(Boolean).join('  ·  '))),
@@ -244,37 +246,42 @@ async function napGoi() {
 
 // ---------- Trang của một ca thi ----------
 
-async function trangThi(id, chon) {
+// chiCa: trang riêng của một ca trong đề gán cho nhiều lớp; phần soạn đề nằm ở trang của kỳ thi gốc.
+async function trangThi(id, chon, chiCa) {
   const l = luot;
   let cam = ''; // đề chung: trường trông coi ca của mình mà không xem được phần soạn đề
   const boQua = e => { if (e.ma === 403) cam = e.message; else if (e.ma !== 404) throw e; return null; };
   await choLuu(); // trường vừa sửa phải nằm trên máy chủ rồi mới đọc lại
-  const [k, c] = await Promise.all([api('/api/tt/ky/' + id).catch(boQua), api('/api/ca/' + id).catch(boQua)]);
+  let [k, c] = await Promise.all([chiCa ? null : api('/api/tt/ky/' + id).catch(boQua), api('/api/ca/' + id).catch(boQua)]);
   if (l !== luot) return;
+  const theoLop = !!k?.ca_theo_lop;
+  if (theoLop) c = null;
   if (!k && !c && cam) return khung('', h('p.bao.loi', cam), h('p', { style: 'margin-top:14px' }, h('a', { href: '#/' }, 'Về danh sách')));
   if (!k && !c) return khung('', h('p.bao.loi', 'Không có ca thi này. Có thể ca thi đã bị xóa.'), h('p', { style: 'margin-top:14px' }, h('a', { href: '#/' }, 'Về danh sách')));
-  const moLai = b => { luot++; trangThi(id, b).catch(loiTrang); };
+  const moLai = b => { luot++; trangThi(id, b, chiCa).catch(loiTrang); };
   const loiTrang = e => { if (e.ma === 401) batDau(); else mach(e.message, true); };
-  const tt = c?.thong_tin || k, trungTam = toi.vai === 'trung_tam', chung = k?.cac_ca.length > 1 && k.cac_ca;
+  const tt = c?.thong_tin || k, trungTam = toi.vai === 'trung_tam', chung = !theoLop && k?.cac_ca.length > 1 && k.cac_ca;
+  const lopXong = t => k.cac_ca.length > 0 && !lopChuaMo(k).length && k.cac_ca.every(x => t.includes(x.trang_thai));
   const buoc = [
-    ...(k ? cacBuocSoan(k, { moLai, khoa: !!c || !!chung, trungTam, laLuot: () => l === luot, lap, capDau: x => capDau(x), quanTri: toi.quan_tri }) : []),
-    ...(chung ? [{ ten: 'Tổ chức thi', xong: chung.every(x => ['ket_thuc', 'da_cham'].includes(x.trang_thai)), ve: noi => veCaChung(noi, { id, k, moLai, lap }) }, { ten: 'Kết quả', xong: chung.every(x => x.trang_thai === 'da_cham'), ve: noi => veKetQuaChung(noi, { id, k }) }]
+    ...(k ? cacBuocSoan(k, { moLai, khoa: !!c || !!chung || theoLop && k.cac_ca.length > 0, trungTam, laLuot: () => l === luot, lap, capDau: x => capDau(x), quanTri: toi.quan_tri }) : []),
+    ...(theoLop ? [{ ten: 'Tổ chức thi', xong: lopXong(['ket_thuc', 'da_cham']), ve: noi => veCaLop(noi, { id, k, moLai, lap }) }, { ten: 'Kết quả', xong: lopXong(['da_cham']), ve: noi => veKetQuaLop(noi, { id, k }) }]
+      : chung ? [{ ten: 'Tổ chức thi', xong: chung.every(x => ['ket_thuc', 'da_cham'].includes(x.trang_thai)), ve: noi => veCaChung(noi, { id, k, moLai, lap }) }, { ten: 'Kết quả', xong: chung.every(x => x.trang_thai === 'da_cham'), ve: noi => veKetQuaChung(noi, { id, k }) }]
       : !trungTam ? [{ ten: 'Tổ chức thi', xong: ['ket_thuc', 'da_cham'].includes(c?.trang_thai), ve: noi => veToChuc(noi, { id, k, c, moLai, lap, laLuot: () => l === luot }) },
       { ten: 'Kết quả', xong: c?.trang_thai === 'da_cham', ve: noi => veKetQuaCa(noi, { id, k, c, moLai, lap }) }] : []),
   ];
-  let i = chon ?? (chung ? buoc.findIndex(b => b.ten === (chung.every(x => x.trang_thai === 'da_cham') ? 'Kết quả' : 'Tổ chức thi')) : c ? buoc.findIndex(b => b.ten === (c.trang_thai === 'da_cham' ? 'Kết quả' : 'Tổ chức thi')) : buoc.findIndex(b => !b.xong));
+  let i = chon ?? (theoLop && k.cac_ca.length ? buoc.findIndex(b => b.ten === (lopXong(['da_cham']) ? 'Kết quả' : 'Tổ chức thi')) : chung ? buoc.findIndex(b => b.ten === (chung.every(x => x.trang_thai === 'da_cham') ? 'Kết quả' : 'Tổ chức thi')) : c ? buoc.findIndex(b => b.ten === (c.trang_thai === 'da_cham' ? 'Kết quả' : 'Tổ chức thi')) : buoc.findIndex(b => !b.xong));
   if (i < 0) i = buoc.length - 1;
   const xoa = () => hop({ ten: 'Xóa ca thi này?', nut: 'Xóa hẳn', noiDung: [h('p.bao.loi', `Đề, đáp án, danh sách học sinh và mọi bài làm của “${tt.ten}” sẽ bị xóa khỏi máy chủ, không lấy lại được.`), h('label.o', 'Gõ XOA để xác nhận', h('input', { name: 'xn', required: true, pattern: 'XOA|xoa|XÓA|xóa', autocomplete: 'off' }))], luu: async () => { if (k) await api('/api/tt/ky/' + id, undefined, 'DELETE'); else await api(`/api/ca/${id}/lenh`, { lenh: 'xoa' }); di(''); } });
   const noi = h('div', { id: 'noi-dung' }), tenCa = h('h1'), motDong = h('p.mo');
   // Trang soạn sửa tên, môn, giờ ngay tại chỗ thì dòng đầu trang đổi theo.
-  const capDau = x => { tenCa.textContent = x.ten; motDong.textContent = [x.mon && `Môn ${x.mon}`, `${x.thoi_luong / 60} phút`, ngayGio(x.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '); };
+  const capDau = x => { tenCa.textContent = x.ten + (c?.cac_lop?.length ? ', lớp ' + c.cac_lop.join(', ') : ''); motDong.textContent = [x.mon && `Môn ${x.mon}`, `${x.thoi_luong / 60} phút`, ngayGio(x.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '); };
   capDau(tt);
-  khung('', h('div.tieu', h('div', h('a', { href: '#/' }, 'Tất cả ca thi'), tenCa, motDong),
-    h('div.hang', k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), (k || c.quyen.chu) && c?.trang_thai !== 'dang_thi' && !(chung && chung.some(x => x.trang_thai === 'dang_thi')) && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
+  khung('', h('div.tieu', h('div', chiCa && c.goc ? h('a', { href: '#/thi/' + c.goc }, 'Các lớp thi đề này') : h('a', { href: '#/' }, 'Tất cả ca thi'), tenCa, motDong),
+    h('div.hang', k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), (k || c.quyen.chu) && !c?.cac_lop?.length && c?.trang_thai !== 'dang_thi' && !k?.cac_ca.some(x => x.trang_thai === 'dang_thi') && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
   k && daiDuyet(k, () => moLai(i)), buoc.length > 1 && h('ol.buoc', buoc.map((b, j) => h(b.xong ? 'li.xong' : 'li', { 'aria-current': j === i && 'step' }, h('button', { onclick: () => moLai(j) }, h('span.tron', j + 1), b.ten)))), noi);
   await buoc[i].ve(noi);
   // Các bước chưa tổ chức thi: cửa sổ khác sửa đề, trộn lại hay mở ca thì trang này đọc lại. Trang soạn tự lo phần của nó.
-  if (k && l === luot && i > 0 && (i < 3 || !c && !chung)) lap(async () => {
+  if (k && l === luot && i > 0 && (i < 3 || !c && !chung && !theoLop)) lap(async () => {
     const r = await api(`/api/tt/ky/${id}/dau`);
     if (l === luot && r.dau !== k.dau && !document.querySelector('dialog[open]') && !document.activeElement?.matches('#noi-dung input')) moLai(['Tổ chức thi', 'Kết quả'].includes(buoc[i].ten) ? undefined : i);
   }, 3000);
@@ -295,12 +302,12 @@ async function veTrang() {
   const kh = (...a) => { if (l === luot) khung(...a); }, la = (...a) => { if (l === luot) lap(...a); }; // người dùng đã sang trang khác thì thôi
   const [muc, id, b] = location.hash.replace(/^#\/?/, '').split('/');
   try {
-    toi = { ...toi, ...(muc !== 'thi' && await api('/api/toi')) }; // số việc chờ duyệt và quyền có thể vừa đổi
+    toi = { ...toi, ...(!['thi', 'ca'].includes(muc) && await api('/api/toi')) }; // số việc chờ duyệt và quyền có thể vừa đổi
     if (l !== luot) return;
     if (!toi.dang_nhap) return batDau();
     const qt = toi.vai_tro !== 'giao_vien';
     if (toi.vai === 'du_phong') return toi.quan_tri ? await veMayChu(kh, la) : khung('', h('p.bao.canh', 'Đây là máy dự phòng. Giáo viên làm việc trên máy chính của trường.'));
-    if (muc === 'thi' && id) await trangThi(id, b ? +b : undefined);
+    if (['thi', 'ca'].includes(muc) && id) await trangThi(id, b ? +b : undefined, muc === 'ca');
     else if (muc === 'coi-thi') trangCoiThi();
     else if (muc === 'bo-nao') await veBoNao(kh, di, id, b, la);
     else if (muc === 'theo-doi') await veTheoDoi(kh, la, toi);
@@ -313,7 +320,7 @@ async function veTrang() {
     else await trangDanhSach();
   } catch (e) {
     if (e.ma === 401) return batDau();
-    khung(muc === 'thi' ? '' : muc, h('p.bao.loi', e.message), h('p', { style: 'margin-top:14px' }, h('button.nut', { onclick: veTrang }, 'Thử lại')));
+    khung(['thi', 'ca'].includes(muc) ? '' : muc, h('p.bao.loi', e.message), h('p', { style: 'margin-top:14px' }, h('button.nut', { onclick: veTrang }, 'Thử lại')));
   }
 }
 addEventListener('hashchange', () => { if (toi.dang_nhap) { scrollTo(0, 0); veTrang(); } });

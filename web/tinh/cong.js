@@ -97,7 +97,7 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
       h('div.loi-chao',
         h('span.nhan', hinh(hocSinh ? 'mu' : 'truong'), hocSinh ? 'Cổng học sinh' : 'Cổng giáo viên'),
         h('h1', hocSinh ? 'Sẵn sàng cho' : 'Tổ chức kỳ thi', h('span', hocSinh ? 'giờ làm bài' : 'ngay tại trường')),
-        h('p', hocSinh ? 'Đối chiếu họ tên và lớp trước khi vào phòng. Khi đến giờ, đề sẽ tự mở trên máy của em.'
+        h('p', hocSinh ? 'Đối chiếu họ tên và lớp trước khi vào phòng. Khi thầy cô mở đề, em bấm “Làm bài” để bắt đầu.'
           : 'Giáo viên tạo đề, mở phòng và chấm bài trên một máy tính. Học sinh dùng trình duyệt để thi qua mạng trường.'),
         h('div.tien-ich', hinh(hocSinh ? 'khien' : 'disk'), hocSinh ? 'Bài làm tự lưu và gửi lại khi có mạng' : 'Lưu trên máy chủ của trường, không mất phí cơ sở dữ liệu')),
       h('section.than-cong', { 'aria-label': tieuDe },
@@ -130,7 +130,7 @@ export function thongTinThi(sbd = '', ma = '') {
 export function congThi(mau, trenGitHub, docTen = true, chonMay) {
   const huongDan = [h('p', 'Nhập đầy đủ số báo danh, gồm cả các số 0 ở đầu, và mã kỳ thi 6 chữ số do thầy cô đưa. Họ tên, lớp và kỳ thi của em sẽ tự hiện.'),
     h('p', 'Đúng là em thì bấm “Vào thi”. Không đúng thì xem lại hai ô vừa nhập hoặc báo giám thị. Nếu được yêu cầu, nhập thêm mã riêng in trên phiếu dự thi.'),
-    h('p', 'Sau khi vào phòng, chờ đề tự mở. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại. Máy tắt hoặc phải đổi máy thì mở lại Cổng học sinh và nhập lại số báo danh, bài đã lưu vẫn còn.'),
+    h('p', 'Sau khi vào phòng, chờ thầy cô mở đề rồi bấm “Làm bài”. Giờ làm bài tính từ lúc em bấm. Kỳ thi tính giờ chung cả phòng thì không có nút này, đề tự mở khi đến giờ. Nếu mất mạng, em cứ làm tiếp trên máy này. Bài sẽ tự gửi khi có mạng trở lại. Máy tắt hoặc phải đổi máy thì mở lại Cổng học sinh và nhập lại số báo danh, bài đã lưu vẫn còn.'),
     h('p', 'Trong giờ làm bài, chuyển tab, bấm chuột phải hoặc thoát toàn màn hình đều hiện cảnh báo gian lận và được báo cho giám thị.')];
   if (trenGitHub) {
     if (!docTen) huongDan.unshift(h('p', 'Dán đường dẫn kỳ thi hoặc nhập địa chỉ máy chủ do thầy cô cung cấp. Với mạng nội bộ, hãy kết nối trước khi nhập số báo danh.'));

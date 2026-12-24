@@ -992,6 +992,14 @@ func (c *Ca) datNop(sbd, nguoi, loai string, nopLuc int64, kieu string) error {
 
 func (c *Ca) MoLaiBai(sbd, nguoi string) error { return c.datNop(sbd, nguoi, "mo_lai_bai", 0, "") }
 func (c *Ca) ThuBai(sbd, nguoi string) error {
+	if b := c.bai[sbd]; b != nil && c.vo.GioRieng {
+		b.mu.Lock()
+		lam := b.batDau > 0
+		b.mu.Unlock()
+		if !lam {
+			return errors.New("em này chưa bấm “Làm bài” nên chưa có bài để thu")
+		}
+	}
 	return c.datNop(sbd, nguoi, "thu_bai", c.gio(), "giam_thi")
 }
 

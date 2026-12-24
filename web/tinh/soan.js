@@ -1,6 +1,6 @@
 // Trang soạn ca thi: năm khung trên một trang, tự lưu từng trường, và tự cập nhật khi cửa sổ khác
 // (ở localhost hay mở từ GitHub) sửa cùng ca thi. Mọi cửa sổ đọc ghi chung một máy chủ.
-import { $, h, thay, api, mach, lam, hop, hai, gioPhut, diem, chep, chonFile, congThuc } from './chung.js';
+import { $, h, thay, api, mach, lam, hop, gioPhut, gioO, diem, chep, congThuc } from './chung.js';
 import { hinh } from './cong.js';
 import { LOAI, moSoanCau } from './soan-cau.js';
 import { moDanCau } from './dan-cau.js';
@@ -10,19 +10,18 @@ const LOAI_HINH = [
   ['', 'Cả đề trên một trang', 'Đề chia theo từng phần, phiếu trả lời nằm bên cạnh như bài thi giấy. Đây là giao diện của các bản trước.'],
 ];
 const PHAN = ['TN', 'DS', 'TLN', 'GN', 'TL', 'TH'];
-const gioO = x => { const g = new Date(x); return `${g.getFullYear()}-${hai(g.getMonth() + 1)}-${hai(g.getDate())}T${hai(g.getHours())}:${hai(g.getMinutes())}`; };
 
 // Việc lưu đang chạy dở. Trang khác chờ xong rồi mới đọc, để không thấy số liệu cũ.
 let dangLuu = Promise.resolve();
 export const choLuu = () => dangLuu;
 
-/** Mở ca thi; còn cảnh báo thì hỏi lại. Trả về true khi đã mở. */
-export async function moCaThi(id) {
+/** Mở ca thi; còn cảnh báo thì hỏi lại. lop: chỉ mở cho các lớp này. Trả về true khi đã mở. */
+export async function moCaThi(id, lop) {
   const T = `/api/tt/ky/${id}/mo-ca`;
-  try { await api(T, {}); return true; }
+  try { await api(T, { lop }); return true; }
   catch (e) {
     if (!e.k?.canh_bao) throw e;
-    const k = await hop({ ten: 'Mở ca thi khi còn cảnh báo?', nut: 'Vẫn mở ca thi', huy: 'Quay lại sửa', noiDung: [h('p', 'Đọc kỹ các điểm sau trước khi mở:'), h('ul.ds-canh', e.k.canh_bao.map(x => h('li', x)))], luu: () => api(T, { xac_nhan: true }) });
+    const k = await hop({ ten: 'Mở ca thi khi còn cảnh báo?', nut: 'Vẫn mở ca thi', huy: 'Quay lại sửa', noiDung: [h('p', 'Đọc kỹ các điểm sau trước khi mở:'), h('ul.ds-canh', e.k.canh_bao.map(x => h('li', x)))], luu: () => api(T, { lop, xac_nhan: true }) });
     return !!k;
   }
 }
@@ -152,6 +151,8 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
   const cauTruc = h('div.cau-truc'), moTaLoai = h('p.mo-ta'), soPhieu = h('p.bao'), tong = h('div.tong-diem'), soCau = h('span');
   const chonLoai = h('select', { 'aria-label': 'Chế độ giao diện thí sinh' }, LOAI_HINH.map(([v, t]) => h('option', { value: v }, t)));
   gan(chonLoai, 'cai_dat.loai_hinh', x => x.cai_dat.loai_hinh || '');
+  const chonGio = h('select', { 'aria-label': 'Cách tính giờ làm bài' }, h('option', { value: 'rieng' }, 'Riêng từng em, tính từ lúc em bấm “Làm bài”'), h('option', { value: 'chung' }, 'Chung cả ca, bắt đầu và hết giờ cùng lúc'));
+  gan(chonGio, 'cai_dat.gio_chung', x => x.cai_dat.gio_chung ? 'chung' : 'rieng', e => e.value === 'chung');
   const khung = (id, ten, phu, ...con) => h('section.to.khung-soan', { id }, h('div.dau-khung', h('h2', ten), phu), con);
   const so = e => +e.value;
 
@@ -159,7 +160,8 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
   const kLoai = khung('k-loai', 'Loại hình khảo thí & cấu trúc đề', null, h('label.o', 'Chế độ giao diện thí sinh', chonLoai), moTaLoai, cauTruc, h('p.chu-nho', 'Cấu hình mới là tùy chọn; đề cũ, mã đề, bài nộp và điểm đã lưu không được chuyển đổi.'));
   const kTT = khung('k-tt', 'Thông tin chung', null, h('div.luoi-o',
     nhap('Tên kỳ thi', 'ten', x => x.ten, { required: true, maxlength: 200 }), nhap('Thời gian làm bài (phút)', 'phut', x => x.thoi_luong / 60, { type: 'number', min: 1, max: 360, required: true }, null, so),
-    nhap('Thời gian mở thi', 'gio_du_kien', x => gioO(x.gio_du_kien), { type: 'datetime-local', required: true, het: true }, 'Giờ dự kiến, in trên phiếu dự thi. Đề chỉ mở khi thầy cô bấm “Bắt đầu tính giờ”.', e => new Date(e.value).toISOString()),
+    nhap('Thời gian mở thi', 'gio_du_kien', x => gioO(x.gio_du_kien), { type: 'datetime-local', required: true, het: true }, 'Giờ dự kiến, in trên phiếu dự thi. Đề chỉ mở khi thầy cô bấm mở ở bước Tổ chức thi.', e => new Date(e.value).toISOString()),
+    h('label.o.het', 'Cách tính giờ làm bài', chonGio, h('small', 'Riêng từng em: em vào sau vẫn đủ thời gian làm bài. Chung cả ca: em vào sau hết giờ cùng lúc với cả ca.')),
     nhap('Môn thi', 'mon', x => x.mon, { maxlength: 100, placeholder: 'Ví dụ: Toán 8' }, null, null, 'mon'),
     h('div.luoi-o.hep', nhap('Số mã đề', 'so_ma_de', x => x.so_ma_de, { type: 'number', min: 1, max: 48, required: true }, null, so), nhap('Mã đề đầu tiên', 'ma_de_dau', x => x.ma_de_dau, { type: 'number', min: 1, max: 9000, required: true }, null, so))));
   const kPhieu = khung('k-phieu', [hinh('in'), 'Phiếu xác nhận nộp bài'], null,
@@ -202,22 +204,8 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     if (k?.tiep) return soan(loai);
     if (k && !c) requestAnimationFrame(() => setTimeout(() => dsCau.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 300));
   }
-  // Trả về true khi file đã vào đề.
-  async function nhapTep(noiVao) {
-    const [f] = await chonFile('.docx,.xlsx'); if (!f) return false;
-    if (/\.(doc|xls)$/i.test(f.name)) { hop({ ten: 'File kiểu cũ', nut: null, huy: 'Đóng', noiDung: [h('p', `Mở “${f.name}” bằng Word hoặc Excel, chọn Lưu thành (Save As) và lưu dạng .docx hoặc .xlsx rồi nhập lại.`)] }); return false; }
-    const b = new FormData(); b.append('file', f);
-    datTT('Đang đọc ' + f.name + '…');
-    try {
-      const r = await api(T('/cau-hoi') + (noiVao ? '?noi=1' : ''), b);
-      await tai(); datTT('Đã lưu lúc ' + gioPhut(Date.now()), 'duoc');
-      if (r.ghi_chu.length) hop({ ten: `Đã nhập ${r.so} câu, ${r.ghi_chu.length} chỗ cần xem lại`, nut: null, huy: 'Đã hiểu', noiDung: [h('ul.ds-canh', r.ghi_chu.slice(0, 40).map(x => h('li', x)))] });
-      else mach(`Đã nhập ${r.so} câu hỏi`);
-      return true;
-    } catch (e) { datTT(''); hop({ ten: 'File chưa nhập được', nut: null, huy: 'Đóng', noiDung: [h('p.bao.loi', e.message), h('p', 'Sửa trong file rồi nhập lại. Đề đang có vẫn giữ nguyên.')] }); return false; }
-  }
   async function nhapDan() {
-    const n = await moDanCau({ T, soCau: d.so_cau, cauXem, nhapTep });
+    const n = await moDanCau({ T, soCau: d.so_cau, cauXem, thang10: d.cai_dat.thang_10 });
     if (n) { await tai(); datTT('Đã lưu lúc ' + gioPhut(Date.now()), 'duoc'); mach(`Đã nhập ${n} câu hỏi`); }
   }
   const them = (chu, loai, lop = '') => h('button.nut.gon' + lop, { type: 'button', onclick: () => soan(loai) }, h('span', { 'aria-hidden': 'true' }, '+'), chu);
