@@ -38,7 +38,7 @@ func dsLop(lop string, n int) []byte {
 // vaoMoi vào thi bằng trang học sinh bản mới.
 func (x *mayThu) vaoMoi(ma, sbd string) string {
 	x.t.Helper()
-	k, _ := x.ok("POST", "/api/ts/dang-nhap", map[string]any{"ma_ca": ma, "sbd": sbd, "may": "m" + ma + sbd, "giao_dien": 3110}, "")
+	k, _ := x.ok("POST", "/api/ts/dang-nhap", map[string]any{"ma_ca": ma, "sbd": sbd, "may": "m" + ma + sbd, "giao_dien": 3140}, "")
 	return k["phien"].(string)
 }
 

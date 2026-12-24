@@ -56,3 +56,4 @@ p { margin: 0 0 1rem; }
   .mo-dau { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
   .su-co div { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
 }
+.nut + p { margin: 1rem 0 0; font-size: 1rem; }

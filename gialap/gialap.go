@@ -223,7 +223,7 @@ func Chay(args []string) error {
 			} `json:"nhip"`
 		}
 		// Đúng như học sinh thật: tra họ tên trước, thấy đúng tên và lớp rồi mới bấm “Vào thi”.
-		y := map[string]any{"ma_ca": e.ca.ma, "sbd": e.SBD, "lop": e.Lop, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD, "giao_dien": 3110}
+		y := map[string]any{"ma_ca": e.ca.ma, "sbd": e.SBD, "lop": e.Lop, "ma_rieng": e.MaRieng, "may": "gia-lap-" + e.SBD, "giao_dien": 3140}
 		if do1("tra họ tên", func() error {
 			var t struct {
 				Ca    string `json:"ca"`

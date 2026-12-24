@@ -6,7 +6,7 @@ import { congGv } from '../tinh/cong-gv.js';
 const goc = document.getElementById('goc'), KHO = 'ktqg.gv_may_chu';
 const dia = d => new URL('../' + d, import.meta.url).href;
 const q = new URLSearchParams(location.search);
-const TAI = 'https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe';
+const TAI = 'https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Setup.exe';
 const TRONG_TRUONG = /^(localhost|(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3})(:\d{2,5})?$/;
 const TEN_MIEN = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/;
 const gon = s => String(s || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -59,9 +59,9 @@ function ve(ky) {
     if (ky !== k) { history.replaceState(null, '', k ? '#dang-ky' : location.pathname); ve(k); }
   };
   const den = duong(m || 'localhost') + (ky ? location.hash === '#dang-ky-truong' ? '#dang-ky-truong' : '#dang-ky' : sau());
-  const huongDan = [h('p', 'Mở KhaoThi.exe trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
+  const huongDan = [h('p', 'Mở Khảo Thí trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
     h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
-    h('p', h('a', { href: TAI }, 'Tải KhaoThi.exe'), ' · ',
+    h('p', h('a', { href: TAI }, 'Tải bộ cài Khảo Thí'), ' · ',
       h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt'))];
   const mau = h('div.xep',
     h('a.nut.chinh.lon', { href: den }, ky ? 'Tiếp tục đăng ký' : sau() ? 'Mở ca thi này' : 'Đăng nhập giáo viên', hinh('dong')),

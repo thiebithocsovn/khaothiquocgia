@@ -124,6 +124,11 @@ func (c *Ca) kiemTep(e *bai, cau int, ten string, co int64) (string, error) {
 	if cau < 1 || cau > len(de.Cau) || de.Cau[cau-1].Loai != ThucHanh || de.Cau[cau-1].Nop == NopLienKet || de.Cau[cau-1].Nop == NopTrucTiep {
 		return "", errors.New("Câu này không nộp tệp.")
 	}
+	if e.mu.Lock(); c.vo.HaiPhan && e.phan1Luc == 0 {
+		e.mu.Unlock()
+		return "", errors.New("Em nộp phần trắc nghiệm trước rồi mới nộp bài thực hành.")
+	}
+	e.mu.Unlock()
 	if l := TimLoaiTep(de.Cau[cau-1].LoaiTep); l != nil && !slices.Contains(l.Duoi, strings.ToLower(path.Ext(ten))) {
 		return "", fmt.Errorf("Câu này chỉ nhận tệp %s. Em lưu bài đúng loại rồi nộp lại.", l.Ten)
 	}

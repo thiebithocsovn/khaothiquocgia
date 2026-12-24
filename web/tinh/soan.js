@@ -159,6 +159,7 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     moTaLoai.textContent = LOAI_HINH.find(x => x[0] === (d.cai_dat.loai_hinh || ''))[2];
     thay(tong, h('p', h('b', 'Tổng điểm đề: ', diem(d.tong_diem)), h('span', 'Trắc nghiệm ', diem(d.tong_diem - tay)), h('span.tl', 'Tự luận ', diem(p('TL'))), h('span.th', 'Thực hành ', diem(p('TH'))), d.cai_dat.thang_10 && h('span.mo', '→ quy về thang 10')));
     soCau.textContent = d.so_cau;
+    oTH.hidden = !n('TH') || n('TH') === d.so_cau;
   }
 
   // ---- Khung 2 đến 4 ----
@@ -167,11 +168,14 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
   gan(chonLoai, 'cai_dat.loai_hinh', x => x.cai_dat.loai_hinh || '');
   const chonGio = h('select', { 'aria-label': 'Cách tính giờ làm bài' }, h('option', { value: 'rieng' }, 'Riêng từng em, tính từ lúc em bấm “Làm bài”'), h('option', { value: 'chung' }, 'Chung cả ca, bắt đầu và hết giờ cùng lúc'));
   gan(chonGio, 'cai_dat.gio_chung', x => x.cai_dat.gio_chung ? 'chung' : 'rieng', e => e.value === 'chung');
+  const chonTH = h('select', { 'aria-label': 'Cách làm phần thực hành' }, h('option', { value: 'sau' }, 'Nộp phần trắc nghiệm xong mới mở phần thực hành'), h('option', { value: 'chung' }, 'Làm chung, lúc nào làm thực hành cũng được'));
+  gan(chonTH, 'cai_dat.thuc_hanh_chung', x => x.cai_dat.thuc_hanh_chung ? 'chung' : 'sau', e => e.value === 'chung');
+  const oTH = h('label.o', 'Phần thực hành', chonTH, h('small', 'Nộp xong mới mở: học sinh không xem trước được đề thực hành và không sửa lại phần đã nộp. Giờ làm bài tính chung cho cả hai phần.'));
   const khung = (id, ten, phu, ...con) => h('section.to.khung-soan', { id }, h('div.dau-khung', h('h2', ten), phu), con);
   const so = e => +e.value;
 
   const kSS = khung('k-ss', 'Kiểm tra tính sẵn sàng', h('span.vien', 'Không thay đổi dữ liệu'), dsSS, h('p.chu-nho', 'Bản nháp vẫn được lưu bình thường. Khi mở thi, hệ thống chặn các lỗi nghiêm trọng và yêu cầu xác nhận các cảnh báo.'));
-  const kLoai = khung('k-loai', 'Loại hình khảo thí & cấu trúc đề', null, h('label.o', 'Chế độ giao diện thí sinh', chonLoai), moTaLoai, cauTruc, h('p.chu-nho', 'Cấu hình mới là tùy chọn; đề cũ, mã đề, bài nộp và điểm đã lưu không được chuyển đổi.'));
+  const kLoai = khung('k-loai', 'Loại hình khảo thí & cấu trúc đề', null, h('label.o', 'Chế độ giao diện thí sinh', chonLoai), moTaLoai, cauTruc, oTH, h('p.chu-nho', 'Cấu hình mới là tùy chọn; đề cũ, mã đề, bài nộp và điểm đã lưu không được chuyển đổi.'));
   const kTT = khung('k-tt', 'Thông tin chung', null, h('div.luoi-o',
     nhap('Tên kỳ thi', 'ten', x => x.ten, { required: true, maxlength: 200 }), nhap('Thời gian làm bài (phút)', 'phut', x => x.thoi_luong / 60, { type: 'number', min: 1, max: 360, required: true }, null, so),
     nhap('Thời gian mở thi', 'gio_du_kien', x => gioO(x.gio_du_kien), { type: 'datetime-local', required: true, het: true }, 'Giờ dự kiến, in trên phiếu dự thi. Đề chỉ mở khi thầy cô bấm mở ở bước Tổ chức thi.', e => new Date(e.value).toISOString()),

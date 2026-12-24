@@ -1,13 +1,13 @@
 # Khảo thí
 
-**Bản 3.11.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.14.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
-1. **Máy mới:** tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở. Muốn giữ dữ liệu ngay cạnh chương trình thì dùng bản [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng.
-   **Nâng cấp máy đang dùng:** số bản đang chạy hiện ở góc dưới bên trái trang giáo viên. Đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`, rồi chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Lỡ mở file mới ở thư mục khác, hoặc đổi sang máy khác, thì bấm **Dùng tiếp** ở trang đầu tiên để lấy lại dữ liệu cũ, xem mục *Chuyển dữ liệu cũ sang* bên dưới. Dùng cùng phiên bản cho máy dự phòng.
+1. **Máy mới:** tải bộ cài [KhaoThi-Setup.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Setup.exe), mở ra rồi bấm **Tiếp theo**, **Cài đặt**, **Hoàn tất**. Không muốn cài thì tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở lên chạy ngay. Muốn giữ dữ liệu ngay cạnh chương trình thì dùng bản [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng.
+   **Nâng cấp máy đang dùng:** số bản đang chạy hiện ở góc dưới bên trái trang giáo viên. Đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`. Đang dùng bản đã cài, hoặc `KhaoThi.exe` tải thẳng từ bản 3.5 trở lên, thì chạy bộ cài mới đè lên, dữ liệu cũ hiện lại ngay. Đang dùng bản giải nén thì chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Lỡ mở file mới ở thư mục khác, hoặc đổi sang máy khác, thì bấm **Dùng tiếp** ở trang đầu tiên để lấy lại dữ liệu cũ, xem mục *Chuyển dữ liệu cũ sang* bên dưới. Dùng cùng phiên bản cho máy dự phòng.
 2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** (có trong bản .zip) khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
-3. Mở **KhaoThi.exe**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
+3. Mở **Khảo Thí**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
 4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
 5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
 6. Bấm **Mở đề cho học sinh làm**. Nút **Làm bài** trên máy học sinh sáng lên, giờ của mỗi em tính từ lúc em bấm. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
@@ -20,7 +20,7 @@ Bấm **Tạo ca thi** là mở thẳng trang soạn. Mỗi trường tự lưu 
 | Khung | Việc |
 |---|---|
 | **Kiểm tra tính sẵn sàng** | Dòng đỏ chặn mở ca thi. Dòng vàng phải xác nhận khi mở. Bấm vào dòng để đến chỗ cần sửa |
-| **Loại hình khảo thí** | *Kiểm tra tại trường*: mỗi lúc một câu, đi lại tự do. *Cả đề trên một trang*: giao diện của các bản trước |
+| **Loại hình khảo thí** | *Kiểm tra tại trường*: mỗi lúc một câu, đi lại tự do. *Cả đề trên một trang*: giao diện của các bản trước. Đề có câu thực hành thì chọn thêm cách làm phần thực hành |
 | **Thông tin chung** | Tên, thời gian, môn, số mã đề, cách tính giờ làm bài |
 | **Phiếu xác nhận nộp bài** | Phiếu A4 Mẫu số 01: thông tin học sinh, bảng đáp án, kết quả, chữ ký |
 | **Danh sách câu hỏi** | Nhiều lựa chọn, đúng/sai, trả lời ngắn, ghép nối, tự luận, thực hành nộp tệp |
@@ -53,7 +53,18 @@ Dòng *Nộp bài* ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Video, Scratch
 
 **Chấm tự luận, thực hành:** ở bước **Kết quả**, chọn câu rồi chọn học sinh. Bài làm mở ngay ở giữa trang, bên phải là các tiêu chí để tích; điểm tự cộng và tự lưu, sửa tay được. Xem trực tiếp được Word (.docx), Excel (.xlsx, có công thức và biểu đồ), PowerPoint (.pptx), PDF, hình, video (.mp4, .webm, .mov), âm thanh và tệp chữ, không cần Internet hay Office. Video phát ngay, không phải chờ tải hết. Word, PowerPoint trên 80 MB, Excel trên 40 MB, PDF và hình trên 150 MB thì tải về để mở. Tệp Scratch, Office kiểu cũ (.doc, .xls, .ppt) thì tải về để mở. Trang Word hiện gần giống trong Word chứ không giống từng nét; cần soi kỹ định dạng thì tải về. Câu chấm trực tiếp tại lớp thì chấm được ngay khi các em đang làm. Chưa chấm xong thì điểm ghi là tạm tính.
 
-Đề có câu thực hành thì máy học sinh không giữ toàn màn hình và không cảnh báo rời màn hình, vì các em phải mở phần mềm khác. Bấm chuột phải trên đề vẫn bị cảnh báo; trong ô dán liên kết thì không.
+### Nộp trắc nghiệm xong mới làm thực hành
+
+Đề có câu thực hành cùng các loại câu khác thì bài thi tự chia hai phần:
+
+1. **Phần đầu** gồm trắc nghiệm, đúng/sai, trả lời ngắn, ghép nối, tự luận. Máy học sinh giữ toàn màn hình và cảnh báo khi rời màn hình. Làm xong, em bấm **Nộp trắc nghiệm** (đề có tự luận thì nút ghi *Nộp phần đầu*).
+2. **Phần thực hành** mở ngay khi máy chủ đã nhận phần đầu. Phần đầu không xem lại và không sửa được nữa. Từ lúc này máy học sinh không giữ toàn màn hình và không cảnh báo rời màn hình, vì các em phải mở phần mềm khác. Bấm chuột phải trên đề vẫn bị cảnh báo; trong ô dán liên kết thì không. Làm xong, em bấm **Nộp bài**.
+
+- Giờ làm bài tính chung cho cả hai phần. Hết giờ thì máy chủ thu cả bài, kể cả khi em còn ở phần đầu.
+- Đề thực hành được khóa riêng: máy chủ chỉ gửi chìa khóa sau khi em nộp phần đầu, nên không xem trước được.
+- Mất mạng đúng lúc nộp phần đầu thì bài giữ trên máy và tự gửi khi có mạng lại, lúc đó phần thực hành mới mở. Tải lại trang hay đổi máy thì em vào lại đúng phần đang làm.
+- Trang giám sát có nút lọc *Đang ở phần thực hành*. Em lỡ bấm nộp thì giám thị bấm vào tên em, chọn **Cho sửa phần đầu**. Bài thực hành đã làm vẫn giữ.
+- Muốn học sinh làm phần nào trước cũng được, chọn *Làm chung* ở ô **Phần thực hành** trong khung Loại hình khảo thí, trước khi mở ca. Khi đó cả bài không giữ toàn màn hình. Ca đã mở từ bản trước vẫn chạy như cũ.
 
 ### In phiếu nộp bài
 
@@ -171,9 +182,10 @@ Trang có bản Windows để tải và hai lối vào cho giáo viên, học si
 
 ## Cài máy chủ
 
-1. Trên một máy Windows, tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở file đó. Không phải giải nén hay cài đặt.
+1. Trên một máy Windows 10 trở lên, tải [KhaoThi-Setup.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Setup.exe) rồi mở file đó. Bấm **Tiếp theo**, **Cài đặt**, **Hoàn tất**. Chương trình nằm ở menu Start và trên màn hình chính, không cần quyền quản trị để cài. Tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) nếu muốn mở lên chạy ngay, không cài.
    - Windows có thể báo “Windows protected your PC” vì chương trình chưa có chữ ký số: bấm **More info**, rồi **Run anyway**. Chỉ dùng file tải từ kho này.
-   - Tường lửa hỏi thì bấm **Allow access** (Cho phép), nếu không máy học sinh không vào được.
+   - Ở bước cuối, để nguyên ô **Cho máy học sinh kết nối vào** và bấm **Yes** khi Windows hỏi. Tường lửa hỏi thì bấm **Allow access** (Cho phép). Thiếu bước này máy học sinh không vào được.
+   - Gỡ cài đặt ở mục **Apps** của Windows. Đề, bài làm và điểm vẫn được giữ lại trên máy.
 2. **Địa chỉ máy chủ hiện ngay** trên trang vừa mở và trong cửa sổ chương trình, ví dụ `192.168.1.10`. Đó là địa chỉ học sinh gõ vào trình duyệt. Lần đầu, tạo tài khoản quản trị ở khung bên cạnh; mặc định là máy chủ chung cho nhiều trường, đổi ở dòng *Kiểu máy*.
    - Mở địa chỉ đó trên một máy học sinh. Vào được thì trang máy chủ báo “Máy khác đã vào được”. Không vào được thì bấm *Cho phép qua tường lửa*.
    - Lần sau mở lại chương trình, hoặc lỡ mở hai lần, trang địa chỉ này lại hiện ra.
@@ -267,7 +279,7 @@ Trong Command Prompt, chạy thử một ca riêng trên máy giáo viên, khôn
 
 ## Dữ liệu nằm ở đâu
 
-Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải thẳng `KhaoThi.exe` thì dữ liệu nằm ở `%LOCALAPPDATA%\KhaoThi\KhaoThi-DuLieu`: tải bản mới về mở là gặp lại dữ liệu cũ, dọn thư mục Tải xuống không mất. Dùng bản giải nén từ [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), hoặc đang dùng từ bản 3.4 trở về trước, thì dữ liệu nằm trong thư mục `KhaoThi-DuLieu` cạnh chương trình; nâng cấp bằng cách chép file mới đè lên file cũ. Sao lưu thì tắt chương trình rồi chép **cả thư mục**: mỗi loại dữ liệu nằm ở một file, thiếu file nào mất phần đó. Ổ C sắp đầy thì dùng bản giải nén trên ổ khác.
+Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Dùng bộ cài, hoặc tải thẳng `KhaoThi.exe`, thì dữ liệu nằm ở `%LOCALAPPDATA%\KhaoThi\KhaoThi-DuLieu`: tải bản mới về mở là gặp lại dữ liệu cũ, dọn thư mục Tải xuống không mất. Dùng bản giải nén từ [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), hoặc đang dùng từ bản 3.4 trở về trước, thì dữ liệu nằm trong thư mục `KhaoThi-DuLieu` cạnh chương trình; nâng cấp bằng cách chép file mới đè lên file cũ. Sao lưu thì tắt chương trình rồi chép **cả thư mục**: mỗi loại dữ liệu nằm ở một file, thiếu file nào mất phần đó. Ổ C sắp đầy thì dùng bản giải nén trên ổ khác.
 
 | File | Nội dung |
 |---|---|
@@ -319,6 +331,11 @@ Những điều cần biết:
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
 
+**Bản 3.14.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
+
+- Đề chia hai phần: khóa phần đầu không mở được đề thực hành; chưa nộp phần đầu thì máy chủ không nhận bài thực hành, nộp rồi thì không nhận sửa phần đầu. Nộp lúc mất mạng, tải lại trang, đổi máy, chuyển sang máy dự phòng, hết giờ ở từng phần, giám thị cho sửa lại phần đầu: bài còn đủ và đúng phần.
+- Bộ cài chạy thử bằng Wine (phần mềm giả lập Windows trên Linux): cài mới, cài đè lên bản 3.13.0 đang có dữ liệu, chặn khi chương trình đang mở, gỡ mà vẫn giữ dữ liệu. **Chưa chạy trên máy Windows thật.**
+
 **Bản 3.13.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
 
 - Dùng lại đề đã chấm, đề đang chờ chấm, đề có danh sách không ghi lớp, đề chưa có học sinh: lớp mới có mã và giờ thi riêng, điểm lớp trước không đổi. Số báo danh trùng thì hỏi trước khi đổi. Trường đòi duyệt ca thì lớp mới được thêm và chờ gửi duyệt.
@@ -357,7 +374,7 @@ Những điều cần biết:
 Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 
 - **Đường hầm Internet thật** (Tailscale, Cloudflare) với đủ số em. Tốc độ và giới hạn của các dịch vụ này không nằm trong tay phần mềm.
-- Chạy `KhaoThi.exe` trên máy Windows thật, mạng và Wi-Fi của trường, điện thoại thật. Phần tự tìm dữ liệu cũ trên các ổ đĩa của Windows cũng chưa chạy thử trên máy thật; nếu không tìm thấy thì dùng nút chọn thư mục.
+- Cài và chạy trên máy Windows thật, mạng và Wi-Fi của trường, điện thoại thật. Phần tự tìm dữ liệu cũ trên các ổ đĩa của Windows cũng chưa chạy thử trên máy thật; nếu không tìm thấy thì dùng nút chọn thư mục.
 - Rút điện máy chủ thật giữa giờ thi thử, và thi thử với học sinh thật tại một phòng máy.
 
 ## Giới hạn
@@ -371,7 +388,7 @@ Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 
 ## Biên dịch từ mã nguồn
 
-Bản Windows đăng ở mục [Releases](https://github.com/thiebithocsovn/khaothiquocgia/releases). Tăng `phienBan` trong `main.go` rồi đẩy lên `main` là GitHub tự kiểm tra, đóng gói và đăng bản mới. Đóng gói tại máy: `sh phat-hanh/dong-goi.sh <thư mục>`.
+Bản Windows đăng ở mục [Releases](https://github.com/thiebithocsovn/khaothiquocgia/releases). Tăng `phienBan` trong `main.go` rồi đẩy lên `main` là GitHub tự kiểm tra, đóng gói và đăng bản mới. Đóng gói tại máy: `sh phat-hanh/dong-goi.sh <thư mục>`, cần thêm `nsis` và `binutils-mingw-w64-x86-64`. Biểu tượng và bộ cài nằm ở thư mục `phat-hanh`.
 
 Cần Go 1.27.5 trở lên.
 

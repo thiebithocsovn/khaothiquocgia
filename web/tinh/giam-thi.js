@@ -7,7 +7,7 @@ const q = new URLSearchParams(location.search), CA = q.get('ca') || '', G = d =>
 let d = null, lech = 0, phong = q.get('phong') || '', dungLai = null, coAnh = Object.create(null);
 
 const LOC = { tat_ca: 'Tất cả', xu_ly: 'Cần xử lý', vi_pham: 'Có cảnh báo gian lận', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình',
-  cho_de: 'Chờ tải đề', da_tai_de: 'Đã tải đề', chua_vao: 'Chưa vào', san_sang: 'Chưa bấm làm bài', dang_lam: 'Đang làm', da_nop: 'Đã nộp', vang: 'Vắng' };
+  cho_de: 'Chờ tải đề', da_tai_de: 'Đã tải đề', chua_vao: 'Chưa vào', san_sang: 'Chưa bấm làm bài', dang_lam: 'Đang làm', thuc_hanh: 'Đang ở phần thực hành', da_nop: 'Đã nộp', vang: 'Vắng' };
 let trang = 1, tim = '', loc = Object.hasOwn(LOC, q.get('loc')) ? q.get('loc') : 'tat_ca', luot = 0, hen;
 function doiTrang(so) {
   trang = so;
@@ -91,7 +91,7 @@ function ve() {
     const [ten, phu, tt] = [$('.ten', o), $('.nho', o), $('.tt', o)];
     ten.textContent = e.ho_ten;
     phu.textContent = `${e.sbd}${d.phong ? '' : ', phòng ' + e.phong}` + (e.cong_gio ? `, +${e.cong_gio / 60000} phút` : '');
-    tt.textContent = (e.trang_thai === 'san_sang' ? (d.trang_thai === 'dang_thi' ? 'Chưa bấm làm bài' : e.da_tai_de ? 'Đã tải đề' : 'Chờ tải đề') : TEN[e.trang_thai]) + (['dang_lam', 'mat_ket_noi', 'roi_man_hinh', 'da_nop'].includes(e.trang_thai) && d.trang_thai !== 'cho' && !(d.gio_rieng && !e.lam_luc) ? `, ${e.so_luu} câu` : '') + (d.gio_rieng && d.trang_thai === 'dang_thi' && e.han_nop && !e.nop_luc ? conLai(e) : '');
+    tt.textContent = (e.trang_thai === 'san_sang' ? (d.trang_thai === 'dang_thi' ? 'Chưa bấm làm bài' : e.da_tai_de ? 'Đã tải đề' : 'Chờ tải đề') : TEN[e.trang_thai] + (e.trang_thai === 'dang_lam' && e.phan1_luc ? ' thực hành' : '')) + (['dang_lam', 'mat_ket_noi', 'roi_man_hinh', 'da_nop'].includes(e.trang_thai) && d.trang_thai !== 'cho' && !(d.gio_rieng && !e.lam_luc) ? `, ${e.so_luu} câu` : '') + (d.gio_rieng && d.trang_thai === 'dang_thi' && e.han_nop && !e.nop_luc ? conLai(e) : '');
     const gl = $('.gian-lan', o);
     gl.hidden = !e.vi_pham; gl.textContent = e.vi_pham ? `Cảnh báo gian lận: ${e.vi_pham} lần` : '';
   }
@@ -115,7 +115,7 @@ function moEm(sbd) {
   hop({
     ten: e.ho_ten, nut: null, huy: 'Đóng', rong: true, noiDung: [
       h('div.ho-so', anhEm(e), h('dl', [
-        ['Số báo danh', e.sbd], ['Ngày sinh', e.ngay_sinh], ['Lớp', e.lop], ['Phòng', e.phong], ['Mã đề', e.ma_de], ['Tình trạng', TEN[e.trang_thai]], ['Địa chỉ máy', e.ip],
+        ['Số báo danh', e.sbd], ['Ngày sinh', e.ngay_sinh], ['Lớp', e.lop], ['Phòng', e.phong], ['Mã đề', e.ma_de], ['Tình trạng', TEN[e.trang_thai]], ['Nộp phần đầu', e.phan1_luc && `${gioGiay(e.phan1_luc)}, đã sang phần thực hành`], ['Địa chỉ máy', e.ip],
         ['Câu đã lưu', String(e.so_luu)], ['Cảnh báo gian lận', e.vi_pham ? `${e.vi_pham} lần (${[[e.roi, 'rời màn hình'], [e.thoat_man, 'thoát toàn màn hình'], [e.chuot_phai, 'bấm chuột phải']].filter(x => x[0]).map(x => x[1] + ' ' + x[0]).join(', ')})` : 'Không có'], ['Số lần đăng nhập', String(e.lan_vao)], ['Cộng giờ', `${e.cong_gio / 60000} phút`], e.lam_luc && ['Bấm làm bài lúc', gioGiay(e.lam_luc)], e.han_nop && ['Hạn nộp', gioGiay(e.han_nop)], e.nop_luc && ['Nộp lúc', `${gioGiay(e.nop_luc)} (${CACH_NOP[e.nop_kieu] || ''})`],
       ].filter(x => x && x[1]).map(([a, v]) => [h('dt', a), h('dd', v)]))),
       e.cau_muon > 0 && h('div.bao.canh.xep', h('p', `${e.cau_muon} câu đến máy chủ sau khi đã hết hạn. Nhận thì các câu này được tính vào bài; bỏ thì vẫn giữ trong file để tra lại.`), h('div.hang', viec('Nhận vào bài', 'nhan_bai_muon', 'Đã nhận bài muộn', '.chinh'), viec('Bỏ', 'bo_bai_muon', 'Đã bỏ bài muộn'))),
@@ -123,6 +123,7 @@ function moEm(sbd) {
         (thi || d.trang_thai === 'cho') && h('button.nut', { type: 'button', onclick: ev => { ev.target.closest('dialog').close(); congGio(e); } }, 'Cộng giờ'),
         thi && !e.nop_luc && e.trang_thai !== 'chua_vao' && viec('Cho đổi máy', 'cho_doi_may', 'Em này đăng nhập được ở máy khác trong 10 phút'),
         thi && !e.nop_luc && e.trang_thai !== 'chua_vao' && !(d.gio_rieng && !e.lam_luc) && xacNhan('Thu bài của em này?', `${e.ho_ten} sẽ không làm tiếp được. Bài tính đến câu đã lưu gần nhất.`, 'thu_bai', 'Đã thu bài', 'Thu bài'),
+        thi && !e.nop_luc && e.phan1_luc > 0 && xacNhan('Cho sửa lại phần đầu?', `${e.ho_ten} quay về phần trắc nghiệm để sửa, dù đã xem đề thực hành. Bài thực hành đã làm vẫn giữ; em nộp lại phần đầu thì làm tiếp.`, 'mo_lai_phan1', 'Đã mở lại phần đầu', 'Cho sửa phần đầu'),
         thi && e.nop_luc > 0 && xacNhan('Mở lại bài?', `${e.ho_ten} sẽ làm tiếp được cho đến hạn nộp${e.han_nop < Date.now() + lech ? '. Em này đã hết giờ, nên cần cộng giờ nữa' : ''}.`, 'mo_lai_bai', 'Đã mở lại bài', 'Mở lại bài')),
     ],
   });

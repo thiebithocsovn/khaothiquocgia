@@ -144,7 +144,7 @@ func ThuTai(n int, bao func(string, ...any)) error {
 		return nil
 	}
 	if err := dot("tra họ tên và vào phòng", func(i int) error {
-		y := map[string]any{"sbd": ds[i].SBD, "ma_ca": ma, "giao_dien": trungtam.GiaoDienGioRieng}
+		y := map[string]any{"sbd": ds[i].SBD, "ma_ca": ma, "giao_dien": trungtam.GiaoDienHaiPhan}
 		var p yeuCauVao
 		if err := goi(i, "tra-cuu", y, &p); err != nil {
 			return err
@@ -152,7 +152,7 @@ func ThuTai(n int, bao func(string, ...any)) error {
 		if p.Ca != id || p.HoTen != ds[i].HoTen || p.Lop != ds[i].Lop {
 			return fmt.Errorf("sai họ tên, lớp hoặc sai ca")
 		}
-		p.SBD, p.MaCa, p.May, p.GiaoDien = ds[i].SBD, ma, "may-"+ds[i].SBD, trungtam.GiaoDienGioRieng
+		p.SBD, p.MaCa, p.May, p.GiaoDien = ds[i].SBD, ma, "may-"+ds[i].SBD, trungtam.GiaoDienHaiPhan
 		var k truong.KetQuaDangNhap
 		if err := goi(i, "dang-nhap", p, &k); err != nil {
 			return err

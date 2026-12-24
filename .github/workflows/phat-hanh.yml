@@ -34,16 +34,18 @@ jobs:
       - if: steps.ban.outputs.moi == 'co'
         name: Đóng gói và đăng
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nsis binutils-mingw-w64-x86-64
           sh phat-hanh/dong-goi.sh "$RUNNER_TEMP/goi"
           cd "$RUNNER_TEMP/goi"
           {
-            echo 'Tải **KhaoThi.exe** về một máy Windows rồi mở file đó: địa chỉ máy chủ hiện ra ngay. Không phải giải nén hay cài đặt.'
+            echo 'Tải **KhaoThi-Setup.exe** về một máy Windows, mở ra rồi bấm **Tiếp theo**, **Cài đặt**, **Hoàn tất**. Biểu tượng Khảo Thí nằm trên màn hình chính. Cài đè lên bản cũ được, dữ liệu giữ nguyên.'
             echo
-            echo 'Bản .zip có kèm HUONG-DAN.txt và giữ dữ liệu trong cùng thư mục.'
+            echo '**KhaoThi.exe** là bản mở lên chạy ngay, không cần cài. Bản .zip có kèm HUONG-DAN.txt và giữ dữ liệu trong cùng thư mục.'
             echo
             echo 'SHA-256:'
             echo '```'
-            sha256sum KhaoThi.exe KhaoThi-Windows.zip
+            sha256sum KhaoThi-Setup.exe KhaoThi.exe KhaoThi-Windows.zip
             echo '```'
           } > ghi-chu.txt
-          gh release create "${{ steps.ban.outputs.v }}" KhaoThi.exe KhaoThi-Windows.zip --target "$GITHUB_SHA" --title "Khảo thí ${{ steps.ban.outputs.v }}" --notes-file ghi-chu.txt
+          gh release create "${{ steps.ban.outputs.v }}" KhaoThi-Setup.exe KhaoThi.exe KhaoThi-Windows.zip --target "$GITHUB_SHA" --title "Khảo thí ${{ steps.ban.outputs.v }}" --notes-file ghi-chu.txt

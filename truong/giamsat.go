@@ -50,6 +50,7 @@ func (c *Ca) TrangGiamThi(phong, tim, loc string, trang int) TrangPhong {
 			x := c.tinhTrang(b, tt, luc)
 			can := len(b.muon) > 0 || (b.xinMay != "" && luc-b.xinLuc < 20000)
 			choDe := x == "san_sang" && !b.daTaiDe
+			thucHanh := b.phan1Luc > 0 && x != "da_nop"
 			r.Dem["tat_ca"]++
 			r.Dem[x]++
 			if can {
@@ -61,10 +62,13 @@ func (c *Ca) TrangGiamThi(phong, tim, loc string, trang int) TrangPhong {
 			if choDe {
 				r.Dem["cho_de"]++
 			}
+			if thucHanh {
+				r.Dem["thuc_hanh"]++
+			}
 			if b.viPham() > 0 {
 				r.Dem["vi_pham"]++
 			}
-			if (loc == "" || loc == "tat_ca" || loc == x || loc == "xu_ly" && can || loc == "vi_pham" && b.viPham() > 0 || loc == "cho_de" && choDe || loc == "da_tai_de" && x == "san_sang" && b.daTaiDe) && strings.Contains(b.tuKhoa, tu) {
+			if (loc == "" || loc == "tat_ca" || loc == x || loc == "xu_ly" && can || loc == "vi_pham" && b.viPham() > 0 || loc == "cho_de" && choDe || loc == "thuc_hanh" && thucHanh || loc == "da_tai_de" && x == "san_sang" && b.daTaiDe) && strings.Contains(b.tuKhoa, tu) {
 				if r.Khop >= bo && len(r.Em) < SoTheMoiTrang {
 					r.Em = append(r.Em, c.dongGiamThi(b, tt, luc))
 				}

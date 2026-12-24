@@ -15,6 +15,8 @@ type CaiDat struct {
 	GioChung bool     `json:"gio_chung,omitempty"` // cả ca bắt đầu và hết giờ cùng lúc; trống: giờ mỗi em tính từ lúc em bấm “Làm bài”
 	TheoLop  bool     `json:"theo_lop,omitempty"`  // mỗi lớp trong danh sách là một ca riêng, có mã và giờ mở đề của mình
 	Phieu    PhieuNop `json:"phieu,omitzero"`
+
+	ThucHanhChung bool `json:"thuc_hanh_chung,omitempty"` // làm câu thực hành lúc nào cũng được; trống: nộp các phần khác xong mới mở phần thực hành
 }
 
 // TaiTruong: giao diện từng câu, đi lại tự do giữa các câu.

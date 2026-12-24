@@ -229,7 +229,9 @@ func (k *KyThi) SanSang(bayGio time.Time, tenTruong string) []MucSanSang {
 	if n := len(k.LechBuoc); n > 0 {
 		canh("cau-hoi", "%d câu có điểm không theo bước 0,25 (câu %s).", n, cauDau(k.LechBuoc))
 	}
-	if n := k.SoLoai[ThucHanh]; n > 0 {
+	if n := k.SoLoai[ThucHanh]; k.haiPhan() {
+		canh("cau-hoi", "Đề có %d câu thực hành: học sinh nộp phần trắc nghiệm xong mới thấy. Từ lúc đó máy học sinh không giữ toàn màn hình và không báo rời màn hình.", n)
+	} else if n > 0 {
 		canh("cau-hoi", "Đề có %d câu thực hành nên máy học sinh không giữ toàn màn hình và không báo rời màn hình.", n)
 	}
 	if p := k.CaiDat.Phieu; p.TuIn {

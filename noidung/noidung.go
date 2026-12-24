@@ -93,8 +93,9 @@ type CauThi struct {
 }
 
 type DeThi struct {
-	MaDe string   `json:"ma_de"`
-	Cau  []CauThi `json:"cau"`
+	MaDe  string   `json:"ma_de"`
+	Cau   []CauThi `json:"cau"`
+	KinTH []byte   `json:"kin_th,omitempty"` // các câu thực hành còn niêm phong, ở đề chia hai phần
 }
 
 type DapAnCau struct {

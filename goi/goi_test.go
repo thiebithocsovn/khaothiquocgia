@@ -105,3 +105,50 @@ func TestKetQuaKyVaNiemPhong(t *testing.T) {
 		t.Fatal("sửa tên trường mà không phát hiện")
 	}
 }
+
+// Đề chia hai phần: khóa của mã đề chỉ mở phần đầu, câu thực hành có khóa riêng.
+func TestThucHanhNiemPhongRieng(t *testing.T) {
+	tt, _, ma, kt := mau(t)
+	de := []DeThi{{MaDe: "101", Cau: []CauThi{{So: 1, Loai: TracNghiem, NoiDung: "câu một"}, {So: 2, Loai: ThucHanh, NoiDung: "vẽ hình"}}},
+		{MaDe: "102", Cau: []CauThi{{So: 1, Loai: ThucHanh, NoiDung: "chỉ có thực hành"}}}}
+	dk, _ := KhoaDe(de)
+	cong, _ := TaoKhoaTrungTam()
+	mo := func(haiPhan bool) (*Goi, map[string][]byte) {
+		tt.HaiPhan = haiPhan
+		b, err := Dong(tt, dk, []DapAnDe{{MaDe: "101"}, {MaDe: "102"}}, nil, ma, kt.Rieng, cong)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := Mo(b, ma.Nap)
+		if err != nil {
+			t.Fatal(err)
+		}
+		k, err := g.MoDe(ma.MoDe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g, k
+	}
+	g, k := mo(true)
+	d, err := GiaiMaDe("k1", "101", k["101"], g.De["101"])
+	if err != nil || len(d.Cau) != 1 || len(d.KinTH) == 0 || bytes.Contains(d.KinTH, []byte("vẽ hình")) {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if err := MoThucHanh("k1", &d, k["101"]); err == nil || len(d.Cau) != 1 {
+		t.Fatal("khóa phần đầu mở được câu thực hành")
+	}
+	if err := MoThucHanh("k1", &d, k[KhoaThucHanh("101")]); err != nil || len(d.Cau) != 2 || d.Cau[1].NoiDung != "vẽ hình" || d.KinTH != nil {
+		t.Fatalf("%+v %v", d, err)
+	}
+	// Mã đề chỉ có thực hành thì không có gì để nộp trước.
+	if d, err := GiaiMaDe("k1", "102", k["102"], g.De["102"]); err != nil || len(d.Cau) != 1 || d.KinTH != nil {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if len(dk[0].De.Cau) != 2 {
+		t.Fatal("đóng gói làm mất câu của đề gốc")
+	}
+	g, k = mo(false)
+	if d, _ := GiaiMaDe("k1", "101", k["101"], g.De["101"]); len(d.Cau) != 2 || d.KinTH != nil || len(k) != 2 {
+		t.Fatalf("%+v", d)
+	}
+}

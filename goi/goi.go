@@ -8,6 +8,7 @@ package goi
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -15,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"slices"
 	"time"
 
 	"golang.org/x/crypto/nacl/box"
@@ -42,6 +44,7 @@ type ThongTin struct {
 	CaiDat    CaiDat    `json:"cai_dat,omitzero"`
 	GiaoDien  int       `json:"giao_dien,omitempty"` // trang học sinh phải từ bản này mới hiện đủ các loại câu trong đề
 	GioRieng  bool      `json:"gio_rieng,omitempty"` // giờ của mỗi em tính từ lúc em bấm “Làm bài”; ca mở từ bản trước không có phần này nên vẫn tính giờ chung
+	HaiPhan   bool      `json:"hai_phan,omitempty"`  // nộp các phần khác xong mới mở phần thực hành
 }
 
 type Ma struct{ Nap, MoDe, DapAn string }
@@ -96,6 +99,40 @@ func KhoaDe(de []DeThi) ([]DeCoKhoa, error) {
 
 func nhanDe(ky, maDe string) string { return "de:" + ky + ":" + maDe }
 
+// KhoaThucHanh là tên khóa phần thực hành của một mã đề trong bộ khóa mà MoDe trả về.
+func KhoaThucHanh(maDe string) string { return maDe + "/th" }
+
+// tachThucHanh niêm phong riêng các câu thực hành. Đề không có câu nào khác thì để nguyên và trả về khóa nil.
+func tachThucHanh(ky string, d DeThi) (DeThi, []byte) {
+	la := func(c CauThi) bool { return c.Loai == ThucHanh }
+	th := slices.DeleteFunc(slices.Clone(d.Cau), func(c CauThi) bool { return !la(c) })
+	if len(th) == 0 || len(th) == len(d.Cau) {
+		return d, nil
+	}
+	k := matma.NgauNhien(32)
+	d.Cau = slices.DeleteFunc(slices.Clone(d.Cau), la)
+	d.KinTH = matma.NiemPhong(k, nen(th), nhanDe(ky, d.MaDe)+":th")
+	return d, k
+}
+
+// MoThucHanh mở phần thực hành rồi ghép vào đề. Đề không chia phần thì không làm gì.
+func MoThucHanh(ky string, d *DeThi, khoa []byte) error {
+	if d.KinTH == nil {
+		return nil
+	}
+	r, err := matma.MoNiemPhong(khoa, d.KinTH, nhanDe(ky, d.MaDe)+":th")
+	if err != nil {
+		return err
+	}
+	var th []CauThi
+	if err := giai(r, &th); err != nil {
+		return err
+	}
+	d.Cau, d.KinTH = append(d.Cau, th...), nil
+	slices.SortFunc(d.Cau, func(a, b CauThi) int { return cmp.Compare(a.So, b.So) })
+	return nil
+}
+
 func Dong(tt ThongTin, de []DeCoKhoa, da []DapAnDe, ts []ThiSinh, ma Ma, khoaKy, khoaTT []byte) ([]byte, error) {
 	nap, err := matma.DocMa(ma.Nap)
 	if err != nil {
@@ -112,6 +149,12 @@ func Dong(tt ThongTin, de []DeCoKhoa, da []DapAnDe, ts []ThiSinh, ma Ma, khoaKy,
 	g := Goi{ThongTin: tt, De: map[string][]byte{}, MuoiDe: matma.NgauNhien(16), MuoiDapAn: matma.NgauNhien(16), ThiSinh: ts, KhoaKy: khoaKy, KhoaTrungTam: khoaTT}
 	khoa := map[string][]byte{}
 	for _, d := range de {
+		if tt.HaiPhan {
+			var kt []byte
+			if d.De, kt = tachThucHanh(tt.KyThi, d.De); kt != nil {
+				khoa[KhoaThucHanh(d.De.MaDe)] = kt
+			}
+		}
 		g.De[d.De.MaDe] = matma.NiemPhong(d.Khoa, nen(d.De), nhanDe(tt.KyThi, d.De.MaDe))
 		khoa[d.De.MaDe] = d.Khoa
 	}

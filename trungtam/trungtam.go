@@ -625,8 +625,12 @@ func (t *TrungTam) XemDe(id, maDe string) (*DeThi, *DapAnDe, error) {
 }
 
 // canGiaoDien: trang học sinh trước bản 3.6 bỏ qua ba loại câu mới mà không báo gì, còn bản 3.6 không hiện các ý
-// và ô liên kết của câu thực hành, nên phải chặn từ lúc vào phòng. Trang trước bản 3.11 không có nút “Làm bài”.
+// và ô liên kết của câu thực hành, nên phải chặn từ lúc vào phòng. Trang trước bản 3.11 không có nút “Làm bài”,
+// trang trước bản 3.14 không biết nộp từng phần.
 func (k *KyThi) canGiaoDien() int {
+	if k.haiPhan() {
+		return GiaoDienHaiPhan
+	}
 	if !k.CaiDat.GioChung {
 		return GiaoDienGioRieng
 	}
@@ -639,8 +643,17 @@ func (k *KyThi) canGiaoDien() int {
 	return 0
 }
 
-// GiaoDienGioRieng là số bản của trang học sinh có nút “Làm bài”.
-const GiaoDienGioRieng = 3110
+// Số bản của trang học sinh: từ bản nào thì có nút “Làm bài”, từ bản nào thì biết nộp phần đầu rồi mới sang phần thực hành.
+const (
+	GiaoDienGioRieng = 3110
+	GiaoDienHaiPhan  = 3140
+)
+
+// haiPhan đúng khi đề có câu thực hành lẫn câu loại khác, và thầy cô không chọn cho làm chung.
+func (k *KyThi) haiPhan() bool {
+	n := k.SoLoai[ThucHanh]
+	return !k.CaiDat.ThucHanhChung && n > 0 && n < k.SoCau
+}
 
 // Goi đóng gói đề cho một trường. Có ghi lớp thì gói chỉ có học sinh các lớp đó.
 func (t *TrungTam) Goi(id, truong string, lop ...string) ([]byte, error) {
@@ -676,7 +689,7 @@ func (t *TrungTam) Goi(id, truong string, lop ...string) ([]byte, error) {
 	for i := range ts {
 		ts[i].Truong = ""
 	}
-	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong, CaiDat: k.CaiDat, GiaoDien: k.canGiaoDien(), GioRieng: !k.CaiDat.GioChung},
+	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong, CaiDat: k.CaiDat, GiaoDien: k.canGiaoDien(), GioRieng: !k.CaiDat.GioChung, HaiPhan: k.haiPhan()},
 		de, da, ts, goi.Ma{Nap: ma.Nap[truong], MoDe: ma.MoDe, DapAn: ma.DapAn}, kt, cong)
 }
 

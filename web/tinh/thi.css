@@ -91,7 +91,8 @@ input:focus-visible + .tron { outline: 3px solid #7fb0ea; outline-offset: 2px; }
   /* Tên và đồng hồ một hàng; tình trạng lưu, cỡ chữ, nút nộp hàng dưới */
   #thanh { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; padding: 8px 12px; }
   #thanh .phai { display: contents; }
-  #gio { grid-area: 1 / 2 / 2 / 4; }
+  #thanh .em { grid-area: 1 / 1 / 2 / 3; }
+  #gio { grid-area: 1 / 3; justify-self: end; }
   #luu { grid-area: 2 / 1; line-height: 1.35; }
   .co-chu { grid-area: 2 / 2; }
   #nop { grid-area: 2 / 3; }
@@ -211,3 +212,5 @@ input:focus-visible + .tron { outline: 3px solid #7fb0ea; outline-offset: 2px; }
 #canh-bao .mo { font-size: 14px; }
 #canh-bao .nut { margin-top: 6px; min-height: 50px; border-color: #b3000f; background: #b3000f; color: #fff; font-size: 17px; }
 #canh-bao .nut:hover { background: #8d000b; }
+
+#hai-phan { margin: 16px 0 0; }

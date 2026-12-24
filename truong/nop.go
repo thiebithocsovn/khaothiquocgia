@@ -57,10 +57,10 @@ func tenTepSach(s string) string {
 	return s
 }
 
-// deRo trả về nội dung một mã đề. Chỉ mở được sau khi ca thi bắt đầu.
+// deRo trả về nội dung một mã đề, gồm cả phần thực hành. Chỉ mở được sau khi ca thi bắt đầu.
 func (c *Ca) deRo(maDe string) (*DeThi, error) {
 	c.mu.RLock()
-	k, d := c.khoa[maDe], c.deMo[maDe]
+	k, kt, d := c.khoa[maDe], c.khoa[goi.KhoaThucHanh(maDe)], c.deMo[maDe]
 	c.mu.RUnlock()
 	if d != nil {
 		return d, nil
@@ -69,6 +69,9 @@ func (c *Ca) deRo(maDe string) (*DeThi, error) {
 		return nil, errors.New("ca thi chưa bắt đầu")
 	}
 	x, err := goi.GiaiMaDe(c.vo.KyThi, maDe, k, c.de[maDe])
+	if err == nil {
+		err = goi.MoThucHanh(c.vo.KyThi, &x, kt)
+	}
 	if err != nil {
 		return nil, err
 	}

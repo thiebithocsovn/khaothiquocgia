@@ -71,6 +71,8 @@ type YeuCauNhip struct {
 	DaTaiDe bool        `json:"da_tai_de"`
 	CanKhoa bool        `json:"khoa"`
 	Lam     bool        `json:"lam,omitempty"` // em vừa bấm “Làm bài”, ở ca tính giờ riêng từng em
+
+	NopPhan1 bool `json:"nop_phan1,omitempty"` // em nộp phần đầu để sang phần thực hành, ở ca chia hai phần
 }
 
 type TraNhip struct {
@@ -87,6 +89,9 @@ type TraNhip struct {
 	GioRieng  bool   `json:"gio_rieng,omitempty"` // giờ tính từ lúc em bấm “Làm bài”
 	LamLuc    int64  `json:"lam_luc,omitempty"`   // lúc em đã bấm; 0 là chưa bấm
 	HanVao    int64  `json:"han_vao,omitempty"`   // sau lúc này không bấm được nữa
+	HaiPhan   bool   `json:"hai_phan,omitempty"`  // nộp phần đầu xong mới mở phần thực hành
+	Phan1Luc  int64  `json:"phan1_luc,omitempty"` // lúc em nộp phần đầu; 0 là chưa nộp
+	KhoaTH    []byte `json:"khoa_th,omitempty"`   // khóa mở phần thực hành
 	NhiemKy   int64  `json:"nhiem_ky"`
 	NhipMs    int64  `json:"nhip_ms"` // bao lâu báo có mặt một lần; máy chủ giãn ra khi đông em
 }
@@ -115,6 +120,7 @@ type bai struct {
 	phienSo        int64
 	may, ip        string
 	batDau         int64 // lúc em bấm “Làm bài”, ở ca tính giờ riêng từng em
+	phan1Luc       int64 // lúc em nộp phần đầu, ở ca chia hai phần
 	congGio        int64
 	nopLuc         int64
 	nopKieu        string
@@ -309,11 +315,11 @@ func (c *Ca) nap() error {
 			c.de[m] = d
 			return err
 		}),
-		quet(`SELECT t.sbd, ho_ten, ngay_sinh, lop, phong, ma_de, ma_rieng, phien, phien_so, may, ip, b.bat_dau, cong_gio, nop_luc, nop_kieu, roi_man_hinh, coalesce(diem, 0), coalesce(length(anh),0)>0
+		quet(`SELECT t.sbd, ho_ten, ngay_sinh, lop, phong, ma_de, ma_rieng, phien, phien_so, may, ip, b.bat_dau, phan1_luc, cong_gio, nop_luc, nop_kieu, roi_man_hinh, coalesce(diem, 0), coalesce(length(anh),0)>0
 			FROM thi_sinh t JOIN bai_thi b ON b.sbd = t.sbd ORDER BY phong, t.sbd`, func(r *sql.Rows) error {
 			b := &bai{traLoi: map[int]traLoi{}, muon: map[int]traLoi{}, sai: map[string][2]int64{}, tep: map[int][]TepNop{}, tay: map[int]diemTay{}}
 			err := r.Scan(&b.ts.SBD, &b.ts.HoTen, &b.ts.NgaySinh, &b.ts.Lop, &b.ts.Phong, &b.ts.MaDe, &b.ts.MaRieng, &b.phien, &b.phienSo, &b.may, &b.ip,
-				&b.batDau, &b.congGio, &b.nopLuc, &b.nopKieu, &b.roiManHinh, &b.diem, &b.coAnh)
+				&b.batDau, &b.phan1Luc, &b.congGio, &b.nopLuc, &b.nopKieu, &b.roiManHinh, &b.diem, &b.coAnh)
 			b.tuKhoa = khoaTim(b.ts.SBD + " " + b.ts.HoTen + " " + b.ts.Lop + " " + b.ts.Phong)
 			c.bai[b.ts.SBD] = b
 			c.thuTu = append(c.thuTu, b.ts.SBD)
@@ -607,7 +613,7 @@ func (c *Ca) traNhip(b *bai, luc int64) TraNhip {
 		ms = min(ms, 7000)
 	}
 	return TraNhip{Gio: luc, TrangThai: c.trangThai, BatDau: c.batDau, HanNop: c.hanNop(b), CongGio: b.congGio, NopLuc: b.nopLuc, SoLuu: len(b.traLoi), ViPham: b.viPham(), NhipMs: ms,
-		GioRieng: c.vo.GioRieng, LamLuc: b.batDau, HanVao: c.hanVao}
+		GioRieng: c.vo.GioRieng, LamLuc: b.batDau, HanVao: c.hanVao, HaiPhan: c.vo.HaiPhan, Phan1Luc: b.phan1Luc}
 }
 
 func (c *Ca) timPhien(phien string) *bai {
@@ -643,6 +649,10 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 		}
 	}
 	h := bam(phien)
+	var de *DeThi
+	if c.vo.HaiPhan {
+		de, _ = c.deRo(b.ts.MaDe) // chưa mở đề thì chưa có gì để nhận
+	}
 
 	b.mu.Lock()
 	if b.phien != h {
@@ -653,7 +663,7 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 	b.thayLuc, b.dangRoi, b.daTaiDe = luc, y.Roi, y.DaTaiDe
 	c.mu.RLock()
 	tt, batDau, han := c.trangThai, c.batDau, c.hanNop(b)
-	khoa, hanVao := c.khoa[b.ts.MaDe], c.hanVao
+	khoa, khoaTH, hanVao := c.khoa[b.ts.MaDe], c.khoa[goi.KhoaThucHanh(b.ts.MaDe)], c.hanVao
 	c.mu.RUnlock()
 	// Giờ của em bắt đầu từ lần bấm đầu tiên mà máy chủ nhận được; bấm lại hay gửi lại thì không tính lại.
 	vaoLam := y.Lam && c.vo.GioRieng && tt == DangThi && b.batDau == 0 && b.nopLuc == 0 && luc >= batDau && (hanVao == 0 || luc <= hanVao)
@@ -662,12 +672,16 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 	var moi []TraLoiGui
 	if tt != Cho {
 		for _, t := range y.TraLoi {
+			if de != nil && t.C <= len(de.Cau) && (de.Cau[t.C-1].Loai == ThucHanh) != (b.phan1Luc > 0) {
+				continue // chưa nộp phần đầu thì chưa làm thực hành; nộp rồi thì phần đầu không sửa được nữa
+			}
 			if t.L > b.traLoi[t.C].Lan && (!muon || t.L > b.muon[t.C].Lan) {
 				moi = append(moi, t)
 			}
 		}
 	}
 	nop := y.Nop != "" && b.nopLuc == 0 && tt == DangThi && c.duThi(b)
+	nopPhan1 := y.NopPhan1 && c.vo.HaiPhan && tt == DangThi && luc >= batDau && !muon && b.phan1Luc == 0 && c.duThi(b)
 	kieu := "tu_nop"
 	if y.Nop == "het_gio" {
 		kieu = "het_gio"
@@ -709,7 +723,7 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 		}
 	}
 	var xong <-chan error
-	if len(moi) > 0 || nop || len(sk) > 0 || vaoLam {
+	if len(moi) > 0 || nop || len(sk) > 0 || vaoLam || nopPhan1 {
 		sbd := b.ts.SBD
 		xong = c.kho.xep(func(tx *sql.Tx, rev int64) error {
 			if muon {
@@ -736,13 +750,20 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 					return err
 				}
 			}
-			if vaoLam {
-				r, err := tx.Exec("UPDATE bai_thi SET bat_dau=?, rev=? WHERE sbd=? AND bat_dau=0", luc, rev, sbd)
+			// Hai mốc này chỉ đặt một lần; máy em gửi lại thì không ghi gì thêm.
+			for _, m := range []struct {
+				dat      bool
+				cot, vic string
+			}{{vaoLam, "bat_dau", "lam_bai"}, {nopPhan1, "phan1_luc", "nop_phan1"}} {
+				if !m.dat {
+					continue
+				}
+				r, err := tx.Exec("UPDATE bai_thi SET "+m.cot+"=?, rev=? WHERE sbd=? AND "+m.cot+"=0", luc, rev, sbd)
 				if err != nil {
 					return err
 				}
 				if n, err := r.RowsAffected(); err == nil && n > 0 {
-					if err := ghiNhatKy(tx, rev, luc, sbd, "", "lam_bai", ""); err != nil {
+					if err := ghiNhatKy(tx, rev, luc, sbd, "", m.vic, ""); err != nil {
 						return err
 					}
 				}
@@ -772,6 +793,9 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 			if vaoLam && b.batDau == 0 {
 				b.batDau = luc
 			}
+			if nopPhan1 && b.phan1Luc == 0 {
+				b.phan1Luc = luc
+			}
 			if nop && b.nopLuc == 0 {
 				b.nopLuc, b.nopKieu = luc, kieu
 			}
@@ -792,8 +816,13 @@ func (c *Ca) Nhip(phien string, y YeuCauNhip) (TraNhip, error) {
 	defer b.mu.Unlock()
 	r := c.traNhip(b, luc)
 	r.Muon = muon && len(moi) > 0
-	if y.CanKhoa && tt == DangThi && luc >= batDau && b.nopLuc == 0 && c.duThi(b) { // giờ riêng: chưa bấm “Làm bài” thì chưa được mở đề
-		r.Khoa = khoa
+	if (y.CanKhoa || y.NopPhan1) && tt == DangThi && luc >= batDau && b.nopLuc == 0 && c.duThi(b) { // giờ riêng: chưa bấm “Làm bài” thì chưa được mở đề
+		if y.CanKhoa {
+			r.Khoa = khoa
+		}
+		if b.phan1Luc > 0 {
+			r.KhoaTH = khoaTH
+		}
 	}
 	return r, nil
 }
@@ -986,6 +1015,36 @@ func (c *Ca) datNop(sbd, nguoi, loai string, nopLuc int64, kieu string) error {
 	}, func() {
 		b.mu.Lock()
 		b.nopLuc, b.nopKieu = nopLuc, kieu
+		b.mu.Unlock()
+	})
+}
+
+// MoLaiPhan1 cho em quay lại sửa phần đầu, khi em lỡ bấm nộp. Bài thực hành đã làm vẫn giữ.
+func (c *Ca) MoLaiPhan1(sbd, nguoi string) error {
+	ds, err := c.chon([]string{sbd})
+	if err != nil {
+		return err
+	}
+	c.lenh.Lock()
+	defer c.lenh.Unlock()
+	if tt, _ := c.TrangThai(); tt != DangThi {
+		return errors.New("chỉ làm được khi ca thi đang diễn ra")
+	}
+	b, luc := ds[0], c.gio()
+	b.mu.Lock()
+	duoc := b.phan1Luc > 0 && b.nopLuc == 0
+	b.mu.Unlock()
+	if !duoc {
+		return errors.New("em này không ở phần thực hành nên không có gì để mở lại")
+	}
+	return <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
+		if _, err := tx.Exec("UPDATE bai_thi SET phan1_luc=0, rev=? WHERE sbd=?", rev, sbd); err != nil {
+			return err
+		}
+		return ghiNhatKy(tx, rev, luc, sbd, nguoi, "mo_lai_phan1", "")
+	}, func() {
+		b.mu.Lock()
+		b.phan1Luc = 0
 		b.mu.Unlock()
 	})
 }
@@ -1294,7 +1353,8 @@ type DongGiamThi struct {
 	ViPham     int     `json:"vi_pham"` // tổng ba số trên: số lần em bị cảnh báo gian lận
 	LanVao     int64   `json:"lan_vao"` // số lần đăng nhập
 	CongGio    int64   `json:"cong_gio"`
-	LamLuc     int64   `json:"lam_luc,omitempty"` // lúc em bấm “Làm bài”
+	LamLuc     int64   `json:"lam_luc,omitempty"`   // lúc em bấm “Làm bài”
+	Phan1Luc   int64   `json:"phan1_luc,omitempty"` // lúc em nộp phần đầu và sang phần thực hành
 	HanNop     int64   `json:"han_nop"`
 	NopLuc     int64   `json:"nop_luc"`
 	NopKieu    string  `json:"nop_kieu"`
@@ -1396,7 +1456,7 @@ func (c *Ca) SoEmThieuLop() (n int) {
 func (c *Ca) dongGiamThi(b *bai, tt string, luc int64) DongGiamThi {
 	c.mu.RLock()
 	d := DongGiamThi{SBD: b.ts.SBD, CoAnh: b.coAnh, DaTaiDe: b.daTaiDe, HoTen: b.ts.HoTen, NgaySinh: b.ts.NgaySinh, Lop: b.ts.Lop, Phong: b.ts.Phong, MaDe: b.ts.MaDe, SoLuu: len(b.traLoi), RoiManHinh: b.roiManHinh,
-		ThoatMan: b.thoatMan, ChuotPhai: b.chuotPhai, ViPham: b.viPham(), LanVao: b.phienSo, CongGio: b.congGio, LamLuc: b.batDau, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem, ChoCham: b.choCham, InLuc: b.inLuc}
+		ThoatMan: b.thoatMan, ChuotPhai: b.chuotPhai, ViPham: b.viPham(), LanVao: b.phienSo, CongGio: b.congGio, LamLuc: b.batDau, Phan1Luc: b.phan1Luc, HanNop: c.hanNop(b), NopLuc: b.nopLuc, NopKieu: b.nopKieu, ThayLuc: b.thayLuc, IP: b.ip, CauMuon: len(b.muon), Diem: b.diem, ChoCham: b.choCham, InLuc: b.inLuc}
 
 	if b.xinMay != "" && luc-b.xinLuc < 20_000 {
 		d.XinDoiMay = b.xinIP

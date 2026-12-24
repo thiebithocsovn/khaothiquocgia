@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS bai_thi (
   sbd TEXT PRIMARY KEY, phien TEXT NOT NULL DEFAULT '', phien_so INTEGER NOT NULL DEFAULT 0, may TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '',
   cong_gio INTEGER NOT NULL DEFAULT 0, nop_luc INTEGER NOT NULL DEFAULT 0, nop_kieu TEXT NOT NULL DEFAULT '', roi_man_hinh INTEGER NOT NULL DEFAULT 0,
   diem REAL, rev INTEGER NOT NULL,
-  bat_dau INTEGER NOT NULL DEFAULT 0); -- giờ riêng từng em: lúc em bấm “Làm bài”
+  bat_dau INTEGER NOT NULL DEFAULT 0, -- giờ riêng từng em: lúc em bấm “Làm bài”
+  phan1_luc INTEGER NOT NULL DEFAULT 0); -- ca chia hai phần: lúc em nộp phần đầu và được mở phần thực hành
 CREATE TABLE IF NOT EXISTS cau_tra_loi (
   sbd TEXT NOT NULL, cau INTEGER NOT NULL, gia_tri TEXT NOT NULL, lan INTEGER NOT NULL, luc INTEGER NOT NULL, rev INTEGER NOT NULL,
   PRIMARY KEY (sbd, cau)) WITHOUT ROWID;
@@ -140,7 +141,8 @@ func moKho(f string) (*kho, error) {
 	k := &kho{dirTep: thuMucTep(f), ghi: g, co: make(chan struct{}, 1), tat: make(chan struct{}), xong: make(chan struct{})}
 	if _, err = g.Exec(luocDo); err == nil {
 		err = errors.Join(themCot(g, "diem_tay", "dat", "TEXT NOT NULL DEFAULT ''"), // ca tạo từ bản 3.6
-			themCot(g, "ca_thi", "han_vao", "INTEGER NOT NULL DEFAULT 0"), themCot(g, "bai_thi", "bat_dau", "INTEGER NOT NULL DEFAULT 0")) // ca tạo từ bản 3.10
+			themCot(g, "ca_thi", "han_vao", "INTEGER NOT NULL DEFAULT 0"), themCot(g, "bai_thi", "bat_dau", "INTEGER NOT NULL DEFAULT 0"), // ca tạo từ bản 3.10
+			themCot(g, "bai_thi", "phan1_luc", "INTEGER NOT NULL DEFAULT 0")) // ca tạo từ bản 3.13
 	}
 	if err == nil {
 		if k.luu, err = g.Prepare(sqlLuu); err == nil {
@@ -273,7 +275,7 @@ func (k *kho) ghiLo(lo []*viec) error {
 // Các bảng chép sang máy dự phòng, theo số rev tăng dần.
 var bangChep = []struct{ ten, cot, khoa string }{
 	{"ca_thi", "id, vo, trang_thai, bat_dau, ket_thuc, khoa_mo, dap_an, rev, han_vao", ""},
-	{"bai_thi", "sbd, phien, phien_so, may, ip, cong_gio, nop_luc, nop_kieu, roi_man_hinh, diem, rev, bat_dau", ""},
+	{"bai_thi", "sbd, phien, phien_so, may, ip, cong_gio, nop_luc, nop_kieu, roi_man_hinh, diem, rev, bat_dau, phan1_luc", ""},
 	{"cau_tra_loi", "sbd, cau, gia_tri, lan, luc, rev", ""},
 	{"tra_loi_muon", "sbd, cau, gia_tri, lan, luc, xu_ly, rev", ""},
 	{"nhat_ky", "id, luc, sbd, nguoi, loai, chi_tiet, rev", ""},

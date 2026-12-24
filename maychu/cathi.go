@@ -696,6 +696,8 @@ func (m *MayChu) lenhGiamThi(n nguoiDung, w http.ResponseWriter, r *http.Request
 		err = c.ChoDoiMay(y.SBD, ng)
 	case "mo_lai_bai":
 		err = c.MoLaiBai(y.SBD[0], ng)
+	case "mo_lai_phan1":
+		err = c.MoLaiPhan1(y.SBD[0], ng)
 	case "thu_bai":
 		err = c.ThuBai(y.SBD[0], ng)
 	case "nhan_bai_muon":
