@@ -34,7 +34,7 @@ SpaceTexts none
 !define MUI_ABORTWARNING_TEXT "Chưa cài xong. Thoát bộ cài?"
 
 !define MUI_WELCOMEPAGE_TITLE "Cài đặt ${TEN} ${SO}"
-!define MUI_WELCOMEPAGE_TEXT "Máy này sẽ làm máy chủ thi: phát đề, thu bài và chấm điểm. Máy học sinh không phải cài gì.$\r$\n$\r$\nĐã dùng ${TEN} trên máy này thì cứ cài đè. Ca thi, đề, bài làm và điểm giữ nguyên.$\r$\n$\r$\nBấm Tiếp theo để bắt đầu."
+!define MUI_WELCOMEPAGE_TEXT "Máy này sẽ làm máy chủ thi: phát đề, thu bài và chấm điểm. Máy học sinh không phải cài gì.$\r$\n$\r$\nMáy này đã có bản cũ, tên ${TEN_CU}, thì cứ cài đè. Ca thi, đề, bài làm và điểm giữ nguyên.$\r$\n$\r$\nBấm Tiếp theo để bắt đầu."
 !insertmacro MUI_PAGE_WELCOME
 
 !define MUI_PAGE_HEADER_TEXT "Chọn nơi cài"
