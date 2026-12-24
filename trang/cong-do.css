@@ -13,6 +13,7 @@ body:has(.cong-do, .dang-mo) .luu-y {
   color: #ffdfde; background: transparent;
   text-wrap: balance; font-size: clamp(11px, .93vw, 13px); padding: 3px 16px 10px;
 }
+body:has(.cong-do, .dang-mo) .luu-y a { color: inherit; font-weight: 600; white-space: nowrap; }
 .dang-mo { text-align: center; padding: 32px; color: #fff; }
 .dang-mo a { color: inherit; }
 .cong-do {
