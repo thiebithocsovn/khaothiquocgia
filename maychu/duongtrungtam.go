@@ -3,6 +3,7 @@ package maychu
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"errors"
 	"net/http"
 	"strings"
@@ -115,6 +116,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 	m.duongDuyet(co)
 	m.duongSoan(co)
 	m.duongDan(co)
+	m.duongLop(co)
 	co("GET /api/tt/ky/{id}", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		k, err := t.Ky(r.PathValue("id"))
 		if err != nil {
@@ -132,6 +134,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			PhaiXin bool             `json:"phai_xin"`
 			DuyetDc bool             `json:"duyet_duoc"`
 			CacCa   []map[string]any `json:"cac_ca"`
+			TheoLop bool             `json:"ca_theo_lop"` // mỗi lớp một ca riêng
 
 			SanSang  []trungtam.MucSanSang `json:"san_sang"`
 			Dau      string                `json:"dau"`
@@ -147,8 +150,9 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 				v.ChuTen = ch.TaiKhoan[i].Ten
 			}
 		}
+		v.TheoLop = !v.Chung && m.caTheoLop(k)
 		for _, x := range m.caCuaKy(k.ID) {
-			v.CacCa = append(v.CacCa, map[string]any{"ky": x.Ky, "ten_truong": x.TenTruong, "ma": x.Ma, "trang_thai": x.TrangThai, "bat_dau": x.BatDau, "so_em": x.SoEm, "da_vao": x.DaVao, "da_nop": x.DaNop, "tu_bat_dau": x.TuBatDau})
+			v.CacCa = append(v.CacCa, map[string]any{"cac_lop": x.CacLop, "gio_rieng": x.GioRieng, "ky": x.Ky, "ten_truong": x.TenTruong, "ma": x.Ma, "trang_thai": x.TrangThai, "bat_dau": x.BatDau, "so_em": x.SoEm, "da_vao": x.DaVao, "da_nop": x.DaNop, "tu_bat_dau": x.TuBatDau})
 		}
 		return v, nil
 	})
@@ -158,6 +162,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			Lenh string `json:"lenh"`
 			Ep   bool   `json:"ep"`
 			Bat  bool   `json:"bat"`
+			Den  int64  `json:"den"`
 		}
 		if err := docJSON(r, &y); err != nil {
 			return nil, err
@@ -176,16 +181,16 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			}
 			c, the, err := m.caTen(x.Ky)
 			if err == nil {
-				_, err = m.lamLenhCa(n, x.Ky, c, the, y.Lenh, "", y.Ep, y.Bat, "")
+				_, err = m.lamLenhCa(n, x.Ky, c, the, y.Lenh, "", y.Ep, y.Bat, "", y.Den)
 			}
 			if err != nil {
-				chua = append(chua, x.TenTruong+": "+cauDay(err))
+				chua = append(chua, cmp.Or(x.tenLop(), x.TenTruong)+": "+cauDay(err))
 			} else {
 				xong++
 			}
 		}
 		if xong == 0 && len(chua) == 0 {
-			return nil, loi(400, "Không có trường nào đang ở bước này.")
+			return nil, loi(400, "Không có ca nào đang ở bước này.")
 		}
 		return map[string]any{"xong": xong, "chua": chua}, nil
 	})
@@ -236,12 +241,13 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 	// Mở ca thi ngay trên máy này: giáo viên không phải tải gói, nạp gói hay gõ các mã mở.
 	co("POST /api/tt/ky/{id}/mo-ca", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		var y struct {
-			XacNhan bool `json:"xac_nhan"` // giáo viên đã đọc và đồng ý với các cảnh báo
+			XacNhan bool     `json:"xac_nhan"` // giáo viên đã đọc và đồng ý với các cảnh báo
+			Lop     []string `json:"lop"`      // chỉ mở cho các lớp này
 		}
 		if err := docJSON(r, &y); err != nil {
 			return nil, err
 		}
-		return m.moCaThi(t, n, r.PathValue("id"), y.XacNhan)
+		return m.moCaThi(t, n, r.PathValue("id"), y.XacNhan, y.Lop)
 	})
 	co("GET /api/tt/ky/{id}/cau-hoi", func(t *trungtam.TrungTam, n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 		ds, err := t.CauHoi(r.PathValue("id"))

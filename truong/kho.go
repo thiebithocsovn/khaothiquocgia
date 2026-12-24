@@ -28,14 +28,16 @@ CREATE TABLE IF NOT EXISTS ca_thi (
   ket_thuc INTEGER NOT NULL DEFAULT 0,
   khoa_mo TEXT NOT NULL DEFAULT '',
   dap_an TEXT NOT NULL DEFAULT '',
-  rev INTEGER NOT NULL);
+  rev INTEGER NOT NULL,
+  han_vao INTEGER NOT NULL DEFAULT 0); -- giờ riêng từng em: sau lúc này không nhận em mới bấm “Làm bài”; 0 là không giới hạn
 CREATE TABLE IF NOT EXISTS de_thi (ma_de TEXT PRIMARY KEY, du_lieu BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS thi_sinh (
   sbd TEXT PRIMARY KEY, ho_ten TEXT NOT NULL, ngay_sinh TEXT, lop TEXT, phong TEXT, ma_de TEXT NOT NULL, ma_rieng TEXT NOT NULL, anh BLOB);
 CREATE TABLE IF NOT EXISTS bai_thi (
   sbd TEXT PRIMARY KEY, phien TEXT NOT NULL DEFAULT '', phien_so INTEGER NOT NULL DEFAULT 0, may TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '',
   cong_gio INTEGER NOT NULL DEFAULT 0, nop_luc INTEGER NOT NULL DEFAULT 0, nop_kieu TEXT NOT NULL DEFAULT '', roi_man_hinh INTEGER NOT NULL DEFAULT 0,
-  diem REAL, rev INTEGER NOT NULL);
+  diem REAL, rev INTEGER NOT NULL,
+  bat_dau INTEGER NOT NULL DEFAULT 0); -- giờ riêng từng em: lúc em bấm “Làm bài”
 CREATE TABLE IF NOT EXISTS cau_tra_loi (
   sbd TEXT NOT NULL, cau INTEGER NOT NULL, gia_tri TEXT NOT NULL, lan INTEGER NOT NULL, luc INTEGER NOT NULL, rev INTEGER NOT NULL,
   PRIMARY KEY (sbd, cau)) WITHOUT ROWID;
@@ -137,7 +139,8 @@ func moKho(f string) (*kho, error) {
 	}
 	k := &kho{dirTep: thuMucTep(f), ghi: g, co: make(chan struct{}, 1), tat: make(chan struct{}), xong: make(chan struct{})}
 	if _, err = g.Exec(luocDo); err == nil {
-		err = themCot(g, "diem_tay", "dat", "TEXT NOT NULL DEFAULT ''") // ca tạo từ bản 3.6
+		err = errors.Join(themCot(g, "diem_tay", "dat", "TEXT NOT NULL DEFAULT ''"), // ca tạo từ bản 3.6
+			themCot(g, "ca_thi", "han_vao", "INTEGER NOT NULL DEFAULT 0"), themCot(g, "bai_thi", "bat_dau", "INTEGER NOT NULL DEFAULT 0")) // ca tạo từ bản 3.10
 	}
 	if err == nil {
 		if k.luu, err = g.Prepare(sqlLuu); err == nil {
@@ -269,8 +272,8 @@ func (k *kho) ghiLo(lo []*viec) error {
 
 // Các bảng chép sang máy dự phòng, theo số rev tăng dần.
 var bangChep = []struct{ ten, cot, khoa string }{
-	{"ca_thi", "id, vo, trang_thai, bat_dau, ket_thuc, khoa_mo, dap_an, rev", ""},
-	{"bai_thi", "sbd, phien, phien_so, may, ip, cong_gio, nop_luc, nop_kieu, roi_man_hinh, diem, rev", ""},
+	{"ca_thi", "id, vo, trang_thai, bat_dau, ket_thuc, khoa_mo, dap_an, rev, han_vao", ""},
+	{"bai_thi", "sbd, phien, phien_so, may, ip, cong_gio, nop_luc, nop_kieu, roi_man_hinh, diem, rev, bat_dau", ""},
 	{"cau_tra_loi", "sbd, cau, gia_tri, lan, luc, rev", ""},
 	{"tra_loi_muon", "sbd, cau, gia_tri, lan, luc, xu_ly, rev", ""},
 	{"nhat_ky", "id, luc, sbd, nguoi, loai, chi_tiet, rev", ""},

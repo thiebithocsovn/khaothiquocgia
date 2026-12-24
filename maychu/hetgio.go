@@ -62,7 +62,7 @@ func (m *MayChu) chamSauKhiHetGio(ky string, c *truong.Ca, t TheCa) {
 		return
 	}
 	cham := map[string]*truong.Ca{ky: c}
-	if t.Goc != "" { // một đề nhiều trường: chờ trường cuối cùng thi xong rồi chấm một lượt, để đề và điểm không lộ trước
+	if t.deChung() { // một đề nhiều trường: chờ trường cuối cùng thi xong rồi chấm một lượt, để đề và điểm không lộ trước
 		for _, x := range m.cacCa(func(_ string, y TheCa) bool { return y.Goc == t.Goc }) {
 			switch x.TrangThai {
 			case truong.Cho, truong.DangThi:

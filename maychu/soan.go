@@ -228,6 +228,18 @@ func (m *MayChu) duongSoan(co func(string, hamTT)) {
 		for i := range ds {
 			ds[i] = GonCau(ds[i])
 		}
+		if r.URL.Query().Get("xem") == "1" {
+			return xemTruocCau(ds, ghiChu), nil
+		}
+		if s := r.FormValue("diem"); s != "" {
+			var diem []float64
+			if json.Unmarshal([]byte(s), &diem) != nil {
+				return nil, loi(400, "Ô điểm không đọc được.")
+			}
+			if err := trungtam.DatDiem(ds, diem); err != nil {
+				return nil, err
+			}
+		}
 		return map[string]any{"so": len(ds), "ghi_chu": append([]string{}, ghiChu...)}, t.ThemCauHoi(r.PathValue("id"), ds, r.URL.Query().Get("noi") == "1")
 	})
 }
@@ -239,6 +251,7 @@ func (m *MayChu) duongDan(co func(string, hamTT)) {
 			Khoi []word.KhoiDan `json:"khoi"`
 			Luu  bool           `json:"luu"`
 			Noi  bool           `json:"noi"`
+			Diem []float64      `json:"diem"` // điểm giáo viên đặt ở phần xem trước, theo thứ tự câu
 		}
 		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			return nil, loi(415, "Yêu cầu không đúng dạng.")
@@ -254,19 +267,29 @@ func (m *MayChu) duongDan(co func(string, hamTT)) {
 			ds[i] = GonCau(ds[i])
 		}
 		if y.Luu {
+			if y.Diem != nil {
+				if err := trungtam.DatDiem(ds, y.Diem); err != nil {
+					return nil, err
+				}
+			}
 			if err := t.ThemCauHoi(r.PathValue("id"), ds, y.Noi); err != nil {
 				return nil, err
 			}
 			return map[string]any{"so": len(ds)}, nil
 		}
-		loiCau := map[int][]string{} // số câu -> các lỗi phải sửa trước khi mở ca
-		for _, c := range ds {
-			for _, x := range KiemTra([]CauHoi{c}) {
-				loiCau[c.So] = append(loiCau[c.So], strings.TrimPrefix(x, fmt.Sprintf("Câu %d: ", c.So)))
-			}
-		}
-		return map[string]any{"cau": append([]CauHoi{}, ds...), "loi": loiCau, "ghi_chu": append([]string{}, ghiChu...)}, nil
+		return xemTruocCau(ds, ghiChu), nil
 	})
+}
+
+// xemTruocCau là những gì trang soạn cần để giáo viên soát lại và đặt điểm trước khi nhập.
+func xemTruocCau(ds []CauHoi, ghiChu []string) map[string]any {
+	loiCau := map[int][]string{} // số câu -> các lỗi phải sửa trước khi mở ca
+	for _, c := range ds {
+		for _, x := range KiemTra([]CauHoi{c}) {
+			loiCau[c.So] = append(loiCau[c.So], strings.TrimPrefix(x, fmt.Sprintf("Câu %d: ", c.So)))
+		}
+	}
+	return map[string]any{"cau": append([]CauHoi{}, ds...), "loi": loiCau, "ghi_chu": append([]string{}, ghiChu...)}
 }
 
 func dat[T any](noi, moi *T) {
@@ -557,7 +580,7 @@ func (m *MayChu) phieuNop(n nguoiDung, ky string, c *truong.Ca, t TheCa, sbd []s
 	}
 	trang, _ := c.TrangThai()
 	chu := ch.laChuDe(n, t.Chu)
-	if chu || t.Goc == "" {
+	if chu || !t.deChung() {
 		moDapAnDeCham(c, t)
 	}
 	coDiem := chu || trang == truong.DaCham // trường trông coi đề chung: chờ nơi ra đề chấm rồi mới có điểm

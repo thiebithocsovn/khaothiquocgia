@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/thiebithocsovn/khaothiquocgia/matma"
+	"github.com/thiebithocsovn/khaothiquocgia/trungtam"
 	"github.com/thiebithocsovn/khaothiquocgia/truong"
 )
 
@@ -143,7 +144,7 @@ func ThuTai(n int, bao func(string, ...any)) error {
 		return nil
 	}
 	if err := dot("tra họ tên và vào phòng", func(i int) error {
-		y := map[string]string{"sbd": ds[i].SBD, "ma_ca": ma}
+		y := map[string]any{"sbd": ds[i].SBD, "ma_ca": ma, "giao_dien": trungtam.GiaoDienGioRieng}
 		var p yeuCauVao
 		if err := goi(i, "tra-cuu", y, &p); err != nil {
 			return err
@@ -151,7 +152,7 @@ func ThuTai(n int, bao func(string, ...any)) error {
 		if p.Ca != id || p.HoTen != ds[i].HoTen || p.Lop != ds[i].Lop {
 			return fmt.Errorf("sai họ tên, lớp hoặc sai ca")
 		}
-		p.SBD, p.MaCa, p.May = ds[i].SBD, ma, "may-"+ds[i].SBD
+		p.SBD, p.MaCa, p.May, p.GiaoDien = ds[i].SBD, ma, "may-"+ds[i].SBD, trungtam.GiaoDienGioRieng
 		var k truong.KetQuaDangNhap
 		if err := goi(i, "dang-nhap", p, &k); err != nil {
 			return err
@@ -182,19 +183,16 @@ func ThuTai(n int, bao func(string, ...any)) error {
 	if k := c.TongHop(); k.DaTaiDe != n {
 		return fmt.Errorf("chỉ có %d máy đã báo tải đề", k.DaTaiDe)
 	}
-	bao("Đếm ngược 10 giây…")
 	lenh := "ca/" + id + "/lenh"
 	if err := gv(lenh, map[string]string{"lenh": "mo_de"}, nil); err != nil {
 		return err
 	}
-	_, bd := c.TrangThai()
-	time.Sleep(time.Duration(bd-m.gio()+30) * time.Millisecond)
-	if err := dot("mở đề", func(i int) error {
+	if err := dot("bấm làm bài và mở đề", func(i int) error {
 		var r truong.TraNhip
-		if err := goi(i, "nhip", truong.YeuCauNhip{CanKhoa: true}, &r); err != nil {
+		if err := goi(i, "nhip", truong.YeuCauNhip{CanKhoa: true, Lam: true}, &r); err != nil {
 			return err
 		}
-		if len(r.Khoa) == 0 {
+		if len(r.Khoa) == 0 || r.HanNop <= r.LamLuc {
 			return fmt.Errorf("chưa nhận được khóa đề")
 		}
 		return nil

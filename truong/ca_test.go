@@ -39,7 +39,7 @@ func dungCa(t *testing.T, soEm int) *bo {
 	return dungCaVoi(t, soEm, cau, da, CaiDat{})
 }
 
-func dungCaVoi(t *testing.T, soEm int, cau []CauThi, da DapAnDe, cd CaiDat) *bo {
+func dungCaVoi(t *testing.T, soEm int, cau []CauThi, da DapAnDe, cd CaiDat, them ...func(*goi.ThongTin)) *bo {
 	t.Helper()
 	b := &bo{t: t, gio: 1_800_000_000_000, f: filepath.Join(t.TempDir(), "Ca thi số 1.db")}
 	b.ma = goi.Ma{Nap: matma.TaoMa(), MoDe: matma.TaoMa(), DapAn: matma.TaoMa()}
@@ -49,7 +49,11 @@ func dungCaVoi(t *testing.T, soEm int, cau []CauThi, da DapAnDe, cd CaiDat) *bo 
 	}
 	dk, _ := goi.KhoaDe([]DeThi{{MaDe: "101", Cau: cau}})
 	cong, _ := goi.TaoKhoaTrungTam()
-	raw, err := goi.Dong(goi.ThongTin{KyThi: "k1", Ten: "Thi", MaTruong: "T1", ThoiLuong: 3600, CaiDat: cd}, dk, []DapAnDe{da}, ts, b.ma, goi.TaoKhoaTruong().Rieng, cong)
+	tt := goi.ThongTin{KyThi: "k1", Ten: "Thi", MaTruong: "T1", ThoiLuong: 3600, CaiDat: cd}
+	for _, f := range them {
+		f(&tt)
+	}
+	raw, err := goi.Dong(tt, dk, []DapAnDe{da}, ts, b.ma, goi.TaoKhoaTruong().Rieng, cong)
 	if err != nil {
 		t.Fatal(err)
 	}

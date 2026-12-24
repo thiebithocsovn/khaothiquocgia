@@ -24,6 +24,8 @@ func (m *MayChu) duongTongHop(x *http.ServeMux) {
 type caTheoDoi struct {
 	ID        string         `json:"id"`
 	Ten       string         `json:"ten"`
+	Lop       string         `json:"lop,omitempty"` // một đề nhiều lớp: ca này của lớp nào
+	GioRieng  bool           `json:"gio_rieng,omitempty"`
 	Mon       string         `json:"mon"`
 	Ma        string         `json:"ma"`
 	Truong    string         `json:"truong"`
@@ -63,7 +65,7 @@ func (m *MayChu) theoDoi(n nguoiDung, w http.ResponseWriter, r *http.Request) (a
 		if x.TrangThai == truong.DaCham {
 			continue
 		}
-		c := caTheoDoi{ID: x.Ky, Ten: x.Ten, Mon: x.Mon, Ma: x.Ma, Truong: x.Truong, TenTruong: x.TenTruong, ChuTen: ten[x.Chu], TrangThai: x.TrangThai, BatDau: x.BatDau, ThoiLuong: x.ThoiLuong,
+		c := caTheoDoi{ID: x.Ky, Ten: x.Ten, Lop: x.tenLop(), GioRieng: x.GioRieng, Mon: x.Mon, Ma: x.Ma, Truong: x.Truong, TenTruong: x.TenTruong, ChuTen: ten[x.Chu], TrangThai: x.TrangThai, BatDau: x.BatDau, ThoiLuong: x.ThoiLuong,
 			SoEm: x.SoEm, DaVao: x.DaVao, DaNop: x.DaNop, XinDoiMay: x.xinDoiMay, Dem: map[string]int{}}
 		for _, p := range x.phong {
 			for k, v := range p.Dem {
@@ -89,7 +91,7 @@ func (m *MayChu) theoDoi(n nguoiDung, w http.ResponseWriter, r *http.Request) (a
 		t.Roi += c.Dem["roi_man_hinh"]
 	}
 	slices.SortFunc(cas, func(a, b caTheoDoi) int {
-		return cmp.Or(uuTien[a.TrangThai]-uuTien[b.TrangThai], strings.Compare(a.TenTruong, b.TenTruong), strings.Compare(a.Ten, b.Ten), strings.Compare(a.ID, b.ID))
+		return cmp.Or(uuTien[a.TrangThai]-uuTien[b.TrangThai], strings.Compare(a.TenTruong, b.TenTruong), strings.Compare(a.Ten, b.Ten), strings.Compare(a.Lop, b.Lop), strings.Compare(a.ID, b.ID))
 	})
 	trs := []*truongTheoDoi{}
 	for _, t := range theo {
@@ -169,7 +171,8 @@ func (m *MayChu) tongHopDiem(n nguoiDung, r *http.Request) (*bangTongHop, error)
 	b := &bangTongHop{Ca: []caTongHop{}, Em: []*emTongHop{}, Lop: []*lopTongHop{}}
 	ch := m.CauHinh()
 	em := map[string]*emTongHop{}
-	for i, ky := range kys {
+	cotLop := map[string]int{} // một đề nhiều lớp: mọi lớp chung một cột điểm
+	for _, ky := range kys {
 		c, t, err := m.caCuaToi(n, ky)
 		if err != nil {
 			return nil, err
@@ -179,7 +182,14 @@ func (m *MayChu) tongHopDiem(n nguoiDung, r *http.Request) (*bangTongHop, error)
 			return nil, loi(400, "Ca “"+tt.Ten+"” chưa chấm bài.")
 		}
 		tenTruong := ch.tenTruongCua(t, tt.TenTruong)
-		b.Ca = append(b.Ca, caTongHop{ky, tt.Ten, tt.Mon, tenTruong})
+		i, co := cotLop[tt.KyThi]
+		if !co || len(t.CacLop) == 0 {
+			i = len(b.Ca)
+			b.Ca = append(b.Ca, caTongHop{ky, tt.Ten, tt.Mon, tenTruong})
+			if len(t.CacLop) > 0 {
+				cotLop[tt.KyThi] = i
+			}
+		}
 		for _, d := range c.DanhSach("") {
 			// Cùng trường, cùng số báo danh và cùng tên thì là một em. Trùng số mà khác tên thì để riêng.
 			k := tenTruong + "\x00" + d.SBD + "\x00" + soTen(d.HoTen)
@@ -199,6 +209,9 @@ func (m *MayChu) tongHopDiem(n nguoiDung, r *http.Request) (*bangTongHop, error)
 			e.SoBai++
 		}
 	}
+	for _, e := range b.Em {
+		e.Diem, e.Vang = e.Diem[:len(b.Ca)], e.Vang[:len(b.Ca)]
+	}
 	slices.SortStableFunc(b.Em, func(a, c *emTongHop) int {
 		return cmp.Or(strings.Compare(a.TenTruong, c.TenTruong), strings.Compare(a.Lop, c.Lop), strings.Compare(a.SBD, c.SBD))
 	})
@@ -209,8 +222,8 @@ func (m *MayChu) tongHopDiem(n nguoiDung, r *http.Request) (*bangTongHop, error)
 		k := e.TenTruong + "\x00" + e.Lop
 		l := lop[k]
 		if l == nil {
-			l = &lopTongHop{Lop: e.Lop, TenTruong: e.TenTruong, TB: make([]*float64, len(kys))}
-			lop[k], tong[k], dem[k] = l, make([]float64, len(kys)), make([]int, len(kys))
+			l = &lopTongHop{Lop: e.Lop, TenTruong: e.TenTruong, TB: make([]*float64, len(b.Ca))}
+			lop[k], tong[k], dem[k] = l, make([]float64, len(b.Ca)), make([]int, len(b.Ca))
 			b.Lop = append(b.Lop, l)
 		}
 		l.SoEm++

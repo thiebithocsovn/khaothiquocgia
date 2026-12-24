@@ -130,6 +130,7 @@ type KetQuaBai struct {
 	SBD        string          `json:"sbd"`
 	MaDe       string          `json:"ma_de"`
 	Vang       bool            `json:"vang,omitempty"`
+	LamLuc     int64           `json:"lam_luc,omitempty"` // lúc em bấm “Làm bài”, chỉ có ở ca tính giờ riêng từng em
 	NopLuc     int64           `json:"nop_luc,omitempty"`
 	NopKieu    string          `json:"nop_kieu,omitempty"`
 	CongGio    int64           `json:"cong_gio,omitempty"` // giây

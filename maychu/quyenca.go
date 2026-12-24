@@ -1,6 +1,7 @@
 package maychu
 
 import (
+	"cmp"
 	"fmt"
 	"log"
 	"maps"
@@ -121,6 +122,8 @@ type phanCa struct {
 	SoEm      int    `json:"so_em"`
 	Truong    string `json:"truong"`
 	TenTruong string `json:"ten_truong"`
+
+	Lop []string `json:"-"` // một đề nhiều lớp: chỉ lấy học sinh các lớp này
 }
 
 func (ch *CauHinh) khopTruong(x trungtam.Truong) *Truong {
@@ -172,7 +175,8 @@ func (ch *CauHinh) phanTheoTruong(k *trungtam.KyThi) (ds []phanCa, chung bool, c
 }
 
 // moCaThi mở ca từ đề soạn trên máy này. Đề chung thì mỗi trường một ca, cùng đề, khác mã vào thi.
-func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan bool) (any, error) {
+// Đề gán cho nhiều lớp thì mỗi lớp một ca; chonLop trống là mở cho mọi lớp chưa mở.
+func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan bool, chonLop []string) (any, error) {
 	k, err := t.Ky(id)
 	if err != nil {
 		return nil, err
@@ -196,12 +200,19 @@ func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan b
 	case len(chuaCo) > 0:
 		return nil, loi(400, "Chưa khớp được với trường nào trong hệ thống: "+strings.Join(chuaCo, ", ")+". Ghi đúng tên trường hoặc mã trường (xem ở mục Các trường) vào file Excel.")
 	}
-	if err := m.moCaCanXacNhan(k, xacNhan); err != nil {
+	theoLop := !chung && m.caTheoLop(k)
+	if theoLop {
+		if ds = m.lopChuaMo(k, ds[0], chonLop); len(ds) == 0 {
+			return nil, loi(400, "Các lớp này đã mở ca thi rồi.")
+		}
+	}
+	// Mở tiếp lớp sau thì cảnh báo của đề đã được xác nhận từ lớp đầu.
+	if err := m.moCaCanXacNhan(k, xacNhan || theoLop && len(m.caCuaKy(id)) > 0); err != nil {
 		return nil, err
 	}
 	ra := []map[string]any{}
 	for _, p := range ds {
-		b, err := t.Goi(id, p.Ma)
+		b, err := t.Goi(id, p.Ma, p.Lop...)
 		if err != nil {
 			return nil, err
 		}
@@ -209,21 +220,24 @@ func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan b
 		if err != nil {
 			return nil, err
 		}
-		if _, _, err := m.caTen(p.Ky); err == nil && len(ds) > 1 {
+		if _, _, err := m.caTen(p.Ky); err == nil && len(ds) > 1 && !theoLop {
 			continue // trường này đã mở từ lượt trước
 		}
 		the := TheCa{Chu: k.Chu, Truong: p.Truong, MoDe: ma.MoDe, DapAn: ma.DapAn}
-		if chung {
-			the.Goc = id
+		if chung || theoLop {
+			the.Goc, the.CacLop = id, p.Lop
 		}
 		if the, err = m.napCa(p.Ky, g, the); err != nil {
+			if len(ds) > 1 && theoLop {
+				return nil, loi(400, "Lớp "+strings.Join(p.Lop, ", ")+": "+err.Error())
+			}
 			if p.TenTruong != "" && len(ds) > 1 {
 				return nil, loi(400, p.TenTruong+": "+err.Error())
 			}
 			return nil, err
 		}
-		m.ghiQT(n, p.Truong, "ca_mo", fmt.Sprintf("%s, %d em, mã %s", k.Ten, p.SoEm, the.Ma))
-		ra = append(ra, map[string]any{"ky": p.Ky, "ten_truong": p.TenTruong, "ma": the.Ma, "so_em": p.SoEm})
+		m.ghiQT(n, p.Truong, "ca_mo", fmt.Sprintf("%s, %d em, mã %s", strings.TrimSuffix(k.Ten+", "+the.tenLop(), ", "), p.SoEm, the.Ma))
+		ra = append(ra, map[string]any{"ky": p.Ky, "lop": p.Lop, "ten_truong": p.TenTruong, "ma": the.Ma, "so_em": p.SoEm})
 	}
 	k1 := map[string]any{"ca": ra}
 	if len(ra) > 0 {
@@ -235,7 +249,9 @@ func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan b
 // caCuaKy trả về các ca đang có của một kỳ thi, theo thứ tự tên trường.
 func (m *MayChu) caCuaKy(id string) []mucCa {
 	ds := m.cacCa(func(ky string, t TheCa) bool { return ky == id || t.Goc == id })
-	slices.SortFunc(ds, func(a, b mucCa) int { return strings.Compare(a.TenTruong+a.Ky, b.TenTruong+b.Ky) })
+	slices.SortFunc(ds, func(a, b mucCa) int {
+		return cmp.Or(strings.Compare(a.TenTruong, b.TenTruong), trungtam.SoSanhLop(strings.Join(a.CacLop, ","), strings.Join(b.CacLop, ",")), strings.Compare(a.Ky, b.Ky))
+	})
 	return ds
 }
 
@@ -275,6 +291,7 @@ type CaCat struct {
 	DaVao     int       `json:"da_vao"`
 	DaNop     int       `json:"da_nop"`
 	Rev       int64     `json:"rev"`
+	GioRieng  bool      `json:"gio_rieng,omitempty"`
 }
 
 type mucCa struct {
@@ -290,7 +307,7 @@ type mucCa struct {
 func gonCa(c *truong.Ca) (CaCat, truong.TongHop) {
 	t, h := c.ThongTin(), c.TongHop()
 	tt, bd := c.TrangThai()
-	return CaCat{t.Ten, t.Mon, t.GioDuKien, t.ThoiLuong, tt, bd, h.SoEm, h.DaVao, h.DaNop, c.Rev()}, h
+	return CaCat{t.Ten, t.Mon, t.GioDuKien, t.ThoiLuong, tt, bd, h.SoEm, h.DaVao, h.DaNop, c.Rev(), t.GioRieng}, h
 }
 
 // cacCa liệt kê các ca thỏa điều kiện, kể cả ca đã cất.

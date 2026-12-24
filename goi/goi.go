@@ -41,6 +41,7 @@ type ThongTin struct {
 	ThoiLuong int64     `json:"thoi_luong"` // giây
 	CaiDat    CaiDat    `json:"cai_dat,omitzero"`
 	GiaoDien  int       `json:"giao_dien,omitempty"` // trang học sinh phải từ bản này mới hiện đủ các loại câu trong đề
+	GioRieng  bool      `json:"gio_rieng,omitempty"` // giờ của mỗi em tính từ lúc em bấm “Làm bài”; ca mở từ bản trước không có phần này nên vẫn tính giờ chung
 }
 
 type Ma struct{ Nap, MoDe, DapAn string }

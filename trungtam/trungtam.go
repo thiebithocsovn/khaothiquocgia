@@ -73,6 +73,7 @@ type KyThi struct {
 	TongDiem  float64          `json:"tong_diem"`
 	LoiCauHoi []string         `json:"loi_cau_hoi"`
 	Truong    []Truong         `json:"truong"`
+	Lop       []LopThi         `json:"lop"`
 }
 
 type Truong struct {
@@ -290,6 +291,7 @@ type MucKy struct {
 	SoCau     int       `json:"so_cau"`
 	SoEm      int       `json:"so_em"`
 	SoTruong  int       `json:"so_truong"`
+	SoLop     int       `json:"so_lop"`  // số lớp được gán đề, chỉ đếm khi mỗi lớp là một ca riêng
 	DaNhap    int       `json:"da_nhap"` // số trường đã có kết quả
 }
 
@@ -301,7 +303,8 @@ func (t *TrungTam) CacKy(chu []string) ([]MucKy, error) {
 		loc = string(b)
 	}
 	r, err := t.db.Query(`SELECT id, chu, ten, mon, gio_du_kien, thoi_luong, da_tron, coalesce(json_array_length(CAST(cau_hoi AS TEXT)), 0),
-		(SELECT count(*) FROM thi_sinh s WHERE s.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id AND nhap_luc>0)
+		(SELECT count(*) FROM thi_sinh s WHERE s.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id AND nhap_luc>0),
+		CASE WHEN cai_dat LIKE '%"theo_lop":true%' THEN (SELECT count(DISTINCT upper(replace(coalesce(lop, ''), ' ', ''))) FROM thi_sinh s WHERE s.ky=k.id) ELSE 0 END
 		FROM ky_thi k WHERE ?1 IS NULL OR chu IN (SELECT value FROM json_each(?1)) ORDER BY tao_luc DESC, id DESC LIMIT 1000`, loc)
 	if err != nil {
 		return nil, err
@@ -311,7 +314,7 @@ func (t *TrungTam) CacKy(chu []string) ([]MucKy, error) {
 	for r.Next() {
 		var k MucKy
 		var gio int64
-		if err := r.Scan(&k.ID, &k.Chu, &k.Ten, &k.Mon, &gio, &k.ThoiLuong, &k.DaTron, &k.SoCau, &k.SoEm, &k.SoTruong, &k.DaNhap); err != nil {
+		if err := r.Scan(&k.ID, &k.Chu, &k.Ten, &k.Mon, &gio, &k.ThoiLuong, &k.DaTron, &k.SoCau, &k.SoEm, &k.SoTruong, &k.DaNhap, &k.SoLop); err != nil {
 			return nil, err
 		}
 		k.GioDuKien = time.Unix(gio, 0)
@@ -385,7 +388,11 @@ func (t *TrungTam) Ky(id string) (*KyThi, error) {
 		}
 		k.Truong = append(k.Truong, x)
 	}
-	return k, r.Err()
+	if err := r.Err(); err != nil {
+		return nil, err
+	}
+	k.Lop, err = t.cacLop(id)
+	return k, err
 }
 
 func (t *TrungTam) coKetQua(tx *sql.Tx, id string) error {
@@ -618,8 +625,11 @@ func (t *TrungTam) XemDe(id, maDe string) (*DeThi, *DapAnDe, error) {
 }
 
 // canGiaoDien: trang học sinh trước bản 3.6 bỏ qua ba loại câu mới mà không báo gì, còn bản 3.6 không hiện các ý
-// và ô liên kết của câu thực hành, nên phải chặn từ lúc vào phòng.
+// và ô liên kết của câu thực hành, nên phải chặn từ lúc vào phòng. Trang trước bản 3.11 không có nút “Làm bài”.
 func (k *KyThi) canGiaoDien() int {
+	if !k.CaiDat.GioChung {
+		return GiaoDienGioRieng
+	}
 	if k.cauMoi {
 		return 370
 	}
@@ -629,7 +639,11 @@ func (k *KyThi) canGiaoDien() int {
 	return 0
 }
 
-func (t *TrungTam) Goi(id, truong string) ([]byte, error) {
+// GiaoDienGioRieng là số bản của trang học sinh có nút “Làm bài”.
+const GiaoDienGioRieng = 3110
+
+// Goi đóng gói đề cho một trường. Có ghi lớp thì gói chỉ có học sinh các lớp đó.
+func (t *TrungTam) Goi(id, truong string, lop ...string) ([]byte, error) {
 	k, err := t.Ky(id)
 	if err != nil {
 		return nil, err
@@ -654,10 +668,15 @@ func (t *TrungTam) Goi(id, truong string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(lop) > 0 {
+		ts = slices.DeleteFunc(ts, func(s ThiSinh) bool {
+			return !slices.ContainsFunc(lop, func(l string) bool { return KhoaLop(l) == KhoaLop(s.Lop) })
+		})
+	}
 	for i := range ts {
 		ts[i].Truong = ""
 	}
-	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong, CaiDat: k.CaiDat, GiaoDien: k.canGiaoDien()},
+	return goi.Dong(goi.ThongTin{KyThi: id, Ten: k.Ten, Mon: k.Mon, MaTruong: truong, TenTruong: k.Truong[i].Ten, GioDuKien: k.GioDuKien.UTC(), ThoiLuong: k.ThoiLuong, CaiDat: k.CaiDat, GiaoDien: k.canGiaoDien(), GioRieng: !k.CaiDat.GioChung},
 		de, da, ts, goi.Ma{Nap: ma.Nap[truong], MoDe: ma.MoDe, DapAn: ma.DapAn}, kt, cong)
 }
 
@@ -668,7 +687,8 @@ type TomTatNhap struct {
 	LechDiem int    `json:"lech_diem"`
 }
 
-// NhapKetQua kiểm chữ ký, tự chấm lại từng bài rồi ghi đè kết quả của trường đó.
+// NhapKetQua kiểm chữ ký, tự chấm lại từng bài rồi ghi đè kết quả của các em có trong file.
+// Gán theo lớp thì mỗi file chỉ có một lớp, nên không đụng tới điểm của lớp khác.
 func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 	ky, truong, err := goi.DocNhanKetQua(f)
 	if err != nil {
@@ -686,9 +706,6 @@ func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 	kq, err := goi.MoKetQua(f, cong, rieng)
 	if err != nil {
 		return nil, err
-	}
-	if kq.XuatLuc.UnixMilli() < xuatCu {
-		return nil, fmt.Errorf("file của %s cũ hơn file đã nhập trước đó", ten)
 	}
 	_, da, err := t.deDapAn(id)
 	if err != nil {
@@ -710,11 +727,11 @@ func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 	if err != nil {
 		return nil, err
 	}
+	if kq.XuatLuc.UnixMilli() < xuatCu && len(kq.Bai) >= len(ts) { // file từng lớp thì không so với file của lớp khác
+		return nil, fmt.Errorf("file của %s cũ hơn file đã nhập trước đó", ten)
+	}
 	r := &TomTatNhap{Truong: ten}
 	return r, t.doiKy(id, func(tx *sql.Tx) error {
-		if _, err := tx.Exec("DELETE FROM ket_qua WHERE ky=?1 AND sbd IN (SELECT sbd FROM thi_sinh WHERE ky=?1 AND truong=?2)", id, truong); err != nil {
-			return err
-		}
 		for _, b := range kq.Bai {
 			if maDe[b.SBD] == "" || maDe[b.SBD] != b.MaDe {
 				return fmt.Errorf("số báo danh %s trong file không khớp danh sách của trường", b.SBD)
@@ -729,7 +746,7 @@ func (t *TrungTam) NhapKetQua(id string, f []byte) (*TomTatNhap, error) {
 				r.LechDiem++
 			}
 			j, _ := json.Marshal(b)
-			if _, err := tx.Exec("INSERT INTO ket_qua VALUES (?,?,?,?)", id, b.SBD, string(j), diem); err != nil {
+			if _, err := tx.Exec("INSERT OR REPLACE INTO ket_qua VALUES (?,?,?,?)", id, b.SBD, string(j), diem); err != nil {
 				return err
 			}
 			r.SoBai++

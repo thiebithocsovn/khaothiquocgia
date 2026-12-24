@@ -181,6 +181,7 @@ func TestBoNaoTronVong(t *testing.T) {
 	f, loai = tepGui("ds.xlsx", excel.MauThiSinh(24), nil)
 	x.ok("POST", T+"/thi-sinh", f, loai)
 	x.ok("POST", T+"/tron", map[string]any{}, "")
+	x.gioChung(ky)
 	k, _ = x.ok("POST", T+"/mo-ca", map[string]any{"xac_nhan": true}, "")
 	maCa := k["ma"].(string)
 	p := map[int]string{}

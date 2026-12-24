@@ -77,6 +77,7 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	}
 	f, loai = tepGui("ds.xlsx", excel.MauThiSinh(6), nil)
 	x.ok("POST", T+"/thi-sinh", f, loai)
+	x.gioChung(strings.TrimPrefix(T, "/api/tt/ky/"))
 	if st, k, _ := x.goi("POST", T+"/mo-ca", map[string]any{"xac_nhan": true}, ""); st != 400 {
 		t.Error("mở được ca khi chưa trộn đề", k)
 	}

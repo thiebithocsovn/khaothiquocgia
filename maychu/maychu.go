@@ -75,18 +75,30 @@ type TrangChu struct {
 
 // TheCa là phần quản lý của một ca thi: mã để học sinh vào, ai làm chủ, và các mã mở nếu đề soạn ngay trên máy này.
 type TheCa struct {
-	Ma         string `json:"ma"`
-	Chu        string `json:"chu,omitempty"`        // người soạn đề
-	Truong     string `json:"truong,omitempty"`     // trường tổ chức ca này
-	Goc        string `json:"goc,omitempty"`        // đề chung nhiều trường: mã của kỳ thi gốc
-	PhuTrach   string `json:"phu_trach,omitempty"`  // giáo viên được trường giao trông coi ca của đề chung
-	TuBatDau   bool   `json:"tu_bat_dau,omitempty"` // trung tâm cho trường tự bắt đầu
-	CanMaRieng bool   `json:"can_ma_rieng,omitempty"`
-	VaoBangSBD bool   `json:"vao_bang_sbd,omitempty"` // ca mới không cần nhập lớp, ca cũ giữ cách xác nhận ban đầu
-	MoDe       string `json:"mo_de,omitempty"`
-	DapAn      string `json:"dap_an,omitempty"`
-	KhongTuKet bool   `json:"khong_tu_ket,omitempty"` // giáo viên tự bấm kết thúc và chấm, máy chủ không làm thay khi hết giờ
-	Cat        *CaCat `json:"cat,omitempty"`          // ca đã xong và đã cất: chỉ nằm trên đĩa, có người xem thì mở lại
+	Ma         string   `json:"ma"`
+	Chu        string   `json:"chu,omitempty"`        // người soạn đề
+	Truong     string   `json:"truong,omitempty"`     // trường tổ chức ca này
+	Goc        string   `json:"goc,omitempty"`        // đề chung nhiều trường: mã của kỳ thi gốc
+	CacLop     []string `json:"cac_lop,omitempty"`    // một đề nhiều lớp: ca này của những lớp nào
+	PhuTrach   string   `json:"phu_trach,omitempty"`  // giáo viên được trường giao trông coi ca của đề chung
+	TuBatDau   bool     `json:"tu_bat_dau,omitempty"` // trung tâm cho trường tự bắt đầu
+	CanMaRieng bool     `json:"can_ma_rieng,omitempty"`
+	VaoBangSBD bool     `json:"vao_bang_sbd,omitempty"` // ca mới không cần nhập lớp, ca cũ giữ cách xác nhận ban đầu
+	MoDe       string   `json:"mo_de,omitempty"`
+	DapAn      string   `json:"dap_an,omitempty"`
+	KhongTuKet bool     `json:"khong_tu_ket,omitempty"` // giáo viên tự bấm kết thúc và chấm, máy chủ không làm thay khi hết giờ
+	Cat        *CaCat   `json:"cat,omitempty"`          // ca đã xong và đã cất: chỉ nằm trên đĩa, có người xem thì mở lại
+}
+
+// deChung: ca của một trường trong đề thi chung nhiều trường, do nơi khác ra đề.
+func (t TheCa) deChung() bool { return t.Goc != "" && len(t.CacLop) == 0 }
+
+// tenLop là chữ ghi kèm tên ca khi một đề gán cho nhiều lớp.
+func (t TheCa) tenLop() string {
+	if len(t.CacLop) == 0 {
+		return ""
+	}
+	return "lớp " + strings.Join(t.CacLop, ", ")
 }
 
 type MayChu struct {

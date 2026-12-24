@@ -293,6 +293,7 @@ func TestDeChungNhieuTruong(t *testing.T) {
 	gv := sen.gvCua("THCS Hoa Sen", "gvsen")
 	k, _ := x.ok("POST", "/api/tt/mau", map[string]int{"so_em": 60}, "")
 	id := k["id"].(string)
+	x.gioChung(id)
 	k, _ = x.ok("GET", "/api/tt/ky/"+id, nil, "")
 	if k["de_chung"] != true || len(k["phan"].([]any)) != 2 || k["chua_co"] != nil {
 		t.Fatal(k)

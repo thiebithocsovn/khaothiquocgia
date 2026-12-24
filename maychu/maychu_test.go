@@ -128,11 +128,18 @@ func dungTruong(t *testing.T) *mayThu {
 	return x
 }
 
-// moCaMau tạo kỳ thi mẫu và mở ca, trả về kỳ thi và mã vào thi.
+// gioChung chọn cách cả ca bắt đầu và hết giờ cùng lúc, thay cho giờ riêng từng em.
+func (x *mayThu) gioChung(id string) {
+	x.t.Helper()
+	x.ok("PATCH", "/api/tt/ky/"+id, map[string]any{"cai_dat": map[string]bool{"gio_chung": true}}, "")
+}
+
+// moCaMau tạo kỳ thi mẫu tính giờ chung cả ca và mở ca, trả về kỳ thi và mã vào thi.
 func (x *mayThu) moCaMau() (id, ma string) {
 	x.t.Helper()
 	k, _ := x.ok("POST", "/api/tt/mau", map[string]string{}, "")
 	id = k["id"].(string)
+	x.gioChung(id)
 	k, _ = x.ok("POST", "/api/tt/ky/"+id+"/mo-ca", map[string]string{}, "")
 	return id, k["ma"].(string)
 }

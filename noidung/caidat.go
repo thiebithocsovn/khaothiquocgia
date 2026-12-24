@@ -12,6 +12,8 @@ type CaiDat struct {
 	LoaiHinh string   `json:"loai_hinh,omitempty"` // trống: cả đề trên một trang; TaiTruong: từng câu một
 	Thang10  bool     `json:"thang_10,omitempty"`  // quy tổng điểm của đề về thang 10
 	LamTron  bool     `json:"lam_tron,omitempty"`  // làm tròn điểm cuối về số nguyên
+	GioChung bool     `json:"gio_chung,omitempty"` // cả ca bắt đầu và hết giờ cùng lúc; trống: giờ mỗi em tính từ lúc em bấm “Làm bài”
+	TheoLop  bool     `json:"theo_lop,omitempty"`  // mỗi lớp trong danh sách là một ca riêng, có mã và giờ mở đề của mình
 	Phieu    PhieuNop `json:"phieu,omitzero"`
 }
 

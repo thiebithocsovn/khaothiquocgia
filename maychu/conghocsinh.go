@@ -20,10 +20,10 @@ type yeuCauVao struct {
 	GiaoDien int `json:"giao_dien"` // trang học sinh từ bản 3.6 tự khai số bản
 }
 
-// duGiaoDien chặn trang học sinh cũ (thường là trang GitHub chưa cập nhật) khi đề có câu mà trang đó không hiện được.
+// duGiaoDien chặn trang học sinh cũ (thường là trang GitHub chưa cập nhật) khi kỳ thi có phần mà trang đó không làm được.
 func (y yeuCauVao) duGiaoDien(c *truong.Ca) error {
 	if can := c.ThongTin().GiaoDien; y.GiaoDien < can {
-		return loiHTTP{ma: 409, loi: "Trang này là bản cũ, không hiện đủ câu hỏi của kỳ thi. Em báo thầy cô để lấy link trong mạng của trường.", them: map[string]any{"ly_do": "giao_dien_cu"}}
+		return loiHTTP{ma: 409, loi: "Trang này là bản cũ nên chưa thi được kỳ thi này. Em bấm Ctrl + F5 để tải lại trang. Nếu vẫn báo như vậy, em xin thầy cô link trong mạng của trường.", them: map[string]any{"ly_do": "giao_dien_cu"}}
 	}
 	return nil
 }

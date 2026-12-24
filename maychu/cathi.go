@@ -167,7 +167,8 @@ type tomTatCa struct {
 	SoEm      int      `json:"so_em"`
 	DaVao     int      `json:"da_vao"`
 	DaNop     int      `json:"da_nop"`
-	Ky        []string `json:"ky"` // các ca của việc này; đề chung thì mỗi trường một ca
+	Ky        []string `json:"ky"`            // các ca của việc này; đề chung thì mỗi trường một ca
+	Lop       []string `json:"lop,omitempty"` // một đề nhiều lớp: các lớp đã mở ca
 }
 
 type viecCuaToi struct {
@@ -222,7 +223,7 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 		}
 		for _, k := range ks {
 			v := &viecCuaToi{ID: k.ID, Ten: k.Ten, Mon: k.Mon, GioDuKien: k.GioDuKien, ThoiLuong: k.ThoiLuong, SoEm: k.SoEm, ChuTen: ten[k.Chu], Truong: cua[k.Chu], TenTruong: tenTruong[cua[k.Chu]],
-				Soan: map[string]any{"da_tron": k.DaTron, "so_cau": k.SoCau, "so_truong": k.SoTruong, "da_nhap": k.DaNhap}}
+				Soan: map[string]any{"da_tron": k.DaTron, "so_cau": k.SoCau, "so_truong": k.SoTruong, "da_nhap": k.DaNhap, "so_lop": k.SoLop}}
 			if p, co := ch.Duyet[k.ID]; co {
 				v.Duyet = &p
 			}
@@ -258,6 +259,7 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 			}
 		}
 		v.Ca.Ky = append(v.Ca.Ky, x.Ky)
+		v.Ca.Lop = append(v.Ca.Lop, x.CacLop...)
 		v.Ca.SoEm += x.SoEm
 		v.Ca.DaVao += x.DaVao
 		v.Ca.DaNop += x.DaNop
@@ -265,6 +267,12 @@ func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Reques
 	slices.SortStableFunc(ds, func(a, b *viecCuaToi) int {
 		return cmp.Or(b.GioDuKien.Compare(a.GioDuKien), strings.Compare(a.ID, b.ID))
 	})
+	for _, v := range ds {
+		if v.Ca != nil {
+			slices.Sort(v.Ca.Ky)
+			slices.Sort(v.Ca.Lop)
+		}
+	}
 	con := max(0, len(ds)-toiDa)
 	return map[string]any{"dang_mo": dangMo, "ds": ds[:len(ds)-con], "con": con, "gio": m.gio()}, nil
 }
@@ -283,7 +291,7 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 	}
 	chu := ch.laChuDe(n, t.Chu)
 	tr := ch.truongCuaCa(t)
-	quyen := map[string]bool{"bat_dau": chu || t.TuBatDau, "chu": chu, "giao": t.Goc != "" && n.quanLyTruong(tr)}
+	quyen := map[string]bool{"bat_dau": chu || t.TuBatDau, "chu": chu, "giao": t.deChung() && n.quanLyTruong(tr)}
 	var gv []map[string]string
 	phuTrach := ""
 	for i := range ch.TaiKhoan {
@@ -301,7 +309,7 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 		dc = []string{}
 	}
 	return map[string]any{
-		"quyen": quyen, "giao_vien": gv, "phu_trach": t.PhuTrach, "phu_trach_ten": phuTrach, "tu_bat_dau": t.TuBatDau, "de_chung": t.Goc != "", "dia_chi_ngoai": ngoai, "link": m.linkHocSinh(t.Ma),
+		"quyen": quyen, "giao_vien": gv, "phu_trach": t.PhuTrach, "phu_trach_ten": phuTrach, "tu_bat_dau": t.TuBatDau, "de_chung": t.deChung(), "goc": t.Goc, "cac_lop": t.CacLop, "han_vao": c.HanVao(), "dia_chi_ngoai": ngoai, "link": m.linkHocSinh(t.Ma),
 		"id": ky, "ten_truong": ch.tenTruongCua(t, c.ThongTin().TenTruong), "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng, "vao_bang_sbd": t.VaoBangSBD,
 		"tu_mo": t.MoDe != "" || t.Goc != "", "so_em": h.SoEm, "da_tai_de": h.DaTaiDe, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
 		"phong": ps, "bai_muon": h.BaiMuon, "xin_doi_may": h.XinDoiMay, "con_dang_lam": c.ConDangLam(), "vi_pham": h.ViPham, "tu_ket": !t.KhongTuKet, "tu_ket_luc": m.tuKetLuc(c, t),
@@ -414,6 +422,7 @@ func (m *MayChu) lenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Re
 		Ep    bool   `json:"ep"`
 		Bat   bool   `json:"bat"`
 		Nguoi string `json:"nguoi"`
+		Den   int64  `json:"den"` // giờ ngừng nhận học sinh vào làm
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
@@ -421,10 +430,10 @@ func (m *MayChu) lenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Re
 	if err := m.nhanBai(); err != nil {
 		return nil, loi(409, err.Error()+" Làm việc này trên máy đang nhận bài.")
 	}
-	return m.lamLenhCa(n, ky, c, t, y.Lenh, y.Ma, y.Ep, y.Bat, y.Nguoi)
+	return m.lamLenhCa(n, ky, c, t, y.Lenh, y.Ma, y.Ep, y.Bat, y.Nguoi, y.Den)
 }
 
-func (m *MayChu) lamLenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, ma string, ep, bat bool, nguoi string) (any, error) {
+func (m *MayChu) lamLenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, ma string, ep, bat bool, nguoi string, den int64) (any, error) {
 	ch := m.CauHinh()
 	chu, tr := ch.laChuDe(n, t.Chu), ch.truongCuaCa(t)
 	switch lenh { // đề chung: trường trông coi ca của mình, còn mở đề và bỏ ca là việc của nơi ra đề
@@ -441,14 +450,14 @@ func (m *MayChu) lamLenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, 
 			return nil, loi(403, "Chỉ quản trị trường giao ca thi cho giáo viên được.")
 		}
 	}
-	v, err := m.lenhCaDaDuyet(n, ky, c, t, lenh, ma, ep, bat, nguoi)
+	v, err := m.lenhCaDaDuyet(n, ky, c, t, lenh, ma, ep, bat, nguoi, den)
 	if err == nil {
-		m.ghiQT(n, tr, "ca_"+lenh, c.ThongTin().Ten)
+		m.ghiQT(n, tr, "ca_"+lenh, strings.TrimSuffix(c.ThongTin().Ten+", "+t.tenLop(), ", "))
 	}
 	return v, err
 }
 
-func (m *MayChu) lenhCaDaDuyet(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, ma string, ep, bat bool, nguoi string) (any, error) {
+func (m *MayChu) lenhCaDaDuyet(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, ma string, ep, bat bool, nguoi string, den int64) (any, error) {
 	suaThe := func(f func(t *TheCa) error) error {
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -469,7 +478,9 @@ func (m *MayChu) lenhCaDaDuyet(n nguoiDung, ky string, c *truong.Ca, t TheCa, le
 	}
 	switch lenh {
 	case "mo_de":
-		return nil, c.MoDe(ma, n.Ten)
+		return nil, c.MoDeDen(ma, n.Ten, den)
+	case "han_vao":
+		return nil, c.DatHanVao(den, n.Ten)
 	case "ket_thuc":
 		return nil, c.KetThuc(ep, n.Ten)
 	case "mo_dap_an":
@@ -612,7 +623,7 @@ func (m *MayChu) xemPhong(n nguoiDung, w http.ResponseWriter, r *http.Request) (
 	}
 	tt, bd := c.TrangThai()
 	t := c.ThongTin()
-	k := map[string]any{"ten": t.Ten, "mon": t.Mon, "thoi_luong": t.ThoiLuong, "trang_thai": tt, "bat_dau": bd, "gio": m.gio(), "phong": p, "moi_phong": moi}
+	k := map[string]any{"ten": t.Ten, "mon": t.Mon, "thoi_luong": t.ThoiLuong, "trang_thai": tt, "bat_dau": bd, "gio": m.gio(), "phong": p, "moi_phong": moi, "gio_rieng": t.GioRieng, "han_vao": c.HanVao()}
 	if moi {
 		k["cac_phong"] = c.CacPhong()
 	} else {

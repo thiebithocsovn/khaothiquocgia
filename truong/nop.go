@@ -203,7 +203,7 @@ func (c *Ca) ChamTieuChi(sbd string, cau int, diem *float64, dat []int, nhanXet,
 		d.Dat = nil
 	}
 	b.mu.Lock()
-	nop, vao := b.nopLuc != 0, b.phienSo > 0
+	nop, vao := b.nopLuc != 0, c.duThi(b)
 	b.mu.Unlock()
 	if !nop && !(vao && q.Nop == NopTrucTiep) { // chấm tại lớp thì chấm được ngay khi em đang làm
 		return errors.New("em này chưa nộp bài")
@@ -288,7 +288,7 @@ func (c *Ca) CauChamTay() ([]*CauTay, error) {
 	for _, s := range c.thuTu {
 		b := c.bai[s]
 		b.mu.Lock()
-		nop, vao := b.nopLuc != 0, b.phienSo > 0
+		nop, vao := b.nopLuc != 0, c.duThi(b)
 		tl, _ := b.baiLam(da[b.ts.MaDe])
 		tay, tep := maps.Clone(b.tay), maps.Clone(b.tep)
 		b.mu.Unlock()
@@ -529,7 +529,7 @@ func (c *Ca) demChoCham() {
 		return
 	}
 	for _, b := range c.bai {
-		if b.phienSo == 0 {
+		if !c.duThi(b) {
 			continue
 		}
 		da := c.dapAn[b.ts.MaDe]
