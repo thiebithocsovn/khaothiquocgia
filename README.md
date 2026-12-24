@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.16.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.16.1.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -268,6 +268,8 @@ Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) ch
 
 - **Gửi lên mạng:** tên trường, tài khoản giáo viên, tên và tình trạng ca thi, số em, điểm trung bình, tên đề. **Không gửi:** tên học sinh, bài làm, điểm từng em, câu hỏi, mật khẩu, mã mở đề.
 - Người quản trị trung tâm đặt lại được mật khẩu và đổi quyền trên máy của trường, nên chỉ nhập mã do người mình biết đưa. Trường ngắt kết nối lúc nào cũng được. Quản trị hệ thống cuối cùng của một máy chủ thì không khóa hay xóa từ xa được.
+- **Đổi máy chủ:** chép dữ liệu sang máy mới thì kết nối đi theo, không cần mã mới. Máy cũ còn bật thì trung tâm chỉ nhận số liệu của máy mở sau, và cả hai nơi đều báo có hai máy dùng chung kết nối.
+- Máy trường tắt giữa ca thi thì ca đó hiện *Chưa cập nhật* khi quá giờ kết thúc, tới lúc máy bật lại và gửi kết quả.
 - Mật khẩu tạm chỉ xem được một lần và chỉ giữ ba ngày, ở dạng khóa.
 - Máy chủ đang bật nhận lệnh trong vòng một phút, thường khoảng 15 giây khi trang trung tâm đang mở. Trang đang mở thì số liệu mới mỗi phút. Bình thường máy gửi số liệu 15 phút một lần (ban đêm mỗi giờ một lần) và gửi ngay khi có thay đổi, để không dùng hết lượt miễn phí của Vercel và Neon.
 
@@ -404,6 +406,8 @@ Những điều cần biết:
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
+
+**Đối chiếu số liệu, bản 3.16.1:** một đề, ba lớp, 24 em làm bài ngẫu nhiên, có em mất mạng gửi dồn, gửi trùng, đổi máy giữa chừng, vắng hoặc không bấm nộp. Từng câu trả lời và từng điểm khớp ở tệp ca thi, trang kết quả, bảng điểm Excel, bảng điểm gộp, tổng hợp nhiều ca, thư mục lưu trữ, trang trung tâm, và ở máy mới sau khi chép dữ liệu sang. Điểm được chấm lại độc lập từ đáp án.
 
 **Bản 3.16.0**, bằng kiểm thử tự động (cơ sở dữ liệu PostgreSQL thật) và Chrome trên máy Linux:
 
