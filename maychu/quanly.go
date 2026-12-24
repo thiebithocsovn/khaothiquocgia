@@ -167,6 +167,9 @@ func (m *MayChu) thietLap(w http.ResponseWriter, r *http.Request) (any, error) {
 		if m.ch.Vai != "" {
 			return loi(400, "Máy này đã được thiết lập rồi.")
 		}
+		if m.nhap.dangChay() {
+			return loi(409, "Đang chuyển dữ liệu cũ sang. Xong thì đăng nhập bằng tài khoản cũ, không phải tạo tài khoản mới.")
+		}
 		m.ch.Vai, m.ch.TaiKhoan, m.ch.TrangChu = y.Vai, []TaiKhoan{t}, tc
 		m.ch.Ban, m.ch.NhieuTruong, m.ch.Truong = banCauHinh, y.Nhieu && y.Vai == VaiTatCa, nil
 		if !m.ch.NhieuTruong {
@@ -219,7 +222,7 @@ func (m *MayChu) xemMayChu(_ nguoiDung, w http.ResponseWriter, r *http.Request) 
 	for _, c := range m.ca {
 		em += c.SoPhien()
 	}
-	k["so_phien"], k["so_ca"] = em, len(m.ch.Ca)
+	k["so_phien"], k["so_ca"], k["ca_hong"] = em, len(m.ch.Ca), m.caHong
 	if ch.Vai == VaiDuPhong {
 		k["dong_bo"] = m.dongBo
 	} else if ch.MayDuPhong != nil {

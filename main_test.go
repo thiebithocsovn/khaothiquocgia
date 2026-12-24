@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/thiebithocsovn/khaothiquocgia/may"
 )
 
 func TestNoiDuLieu(t *testing.T) {
@@ -43,7 +45,7 @@ func TestNoiDuLieu(t *testing.T) {
 // Đóng chương trình rồi mở lại ngay: bản cũ còn đang tắt thì bản mới phải chờ, không được tưởng là đang chạy sẵn mà thoát.
 func TestGiuThuMucChoBanCuTat(t *testing.T) {
 	d := t.TempDir()
-	cu, err := khoaThuMuc(d)
+	cu, err := may.KhoaThuMuc(d)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +61,7 @@ func TestGiuThuMucChoBanCuTat(t *testing.T) {
 // Lỡ mở lần hai khi máy chủ đang chạy tốt: trả về trang của bản đang chạy, không chờ.
 func TestGiuThuMucDangChay(t *testing.T) {
 	d := t.TempDir()
-	cu, err := khoaThuMuc(d)
+	cu, err := may.KhoaThuMuc(d)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -110,6 +110,7 @@ type MayChu struct {
 	ch     CauHinh
 	ca     map[string]*truong.Ca
 	banSao map[string]*truong.BanSao
+	caHong []string // tệp ca thi không mở được
 	caGoc  *may.CA
 	cert   *tls.Certificate
 	ip     []net.IP
@@ -129,7 +130,11 @@ type MayChu struct {
 	bamCho      chan struct{} // giới hạn số lần băm mật khẩu cùng lúc
 	tinh        khoTinh
 	nhip        atomic.Int64
+	nc          context.Context // hết khi chương trình tắt
 	dung        context.CancelFunc
+	nhap        viecNhap
+	tepLa       map[string]string // tệp ca thi lạ thấy ở lần soát trước, chỉ vòng nền dùng
+	lanChay     string            // đổi mỗi lần mở chương trình, để trình duyệt nhận ra thư mục đang dùng khi chọn dữ liệu cũ
 	nhatKyMu    sync.Mutex
 	dungLuc     sync.Map     // ca -> lần cuối có người mở, để biết ca nào cất được
 	mayKhac     atomic.Int64 // lần gần nhất một máy khác trong mạng nội bộ gọi tới
@@ -153,6 +158,7 @@ func Mo(thuMuc string) (*MayChu, error) {
 	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}, bamCho: make(chan struct{}, 2)}
 	m.nhip.Store(nhipItNhat)
 	m.batLuc = m.gio()
+	m.nc, m.dung = context.WithCancel(context.Background())
 	if b, err := os.ReadFile(m.tep("cau-hinh.json")); err == nil {
 		if err := json.Unmarshal(b, &m.ch); err != nil {
 			return nil, fmt.Errorf("file cấu hình hỏng: %w", err)
@@ -164,8 +170,17 @@ func Mo(thuMuc string) (*MayChu, error) {
 		m.ch.BiMat = matma.NgauNhien(32)
 		m.ch.NhiemKy = 1
 	}
-	if m.ch.MatKhau != "" && len(m.ch.TaiKhoan) == 0 {
-		m.ch.TaiKhoan, m.ch.MatKhau = []TaiKhoan{{ID: "qt", Ten: "Quản trị", DangNhap: "quantri", MatKhau: m.ch.MatKhau, Vai: QuanTri, TrangThai: HoatDong, TaoLuc: time.Now().UnixMilli()}}, ""
+	m.ch.doiMatKhauCu()
+	m.lanChay = fmt.Sprintf("%x", matma.NgauNhien(8))
+	if err := os.WriteFile(m.tep("lan-chay.txt"), []byte(m.lanChay), 0o600); err != nil {
+		log.Print(err)
+	}
+	if ds, err := os.ReadDir(thuMuc); err == nil {
+		for _, d := range ds {
+			if strings.HasPrefix(d.Name(), dauTamNhap) { // lượt nhập dữ liệu cũ bị tắt ngang
+				os.RemoveAll(m.tep(d.Name()))
+			}
+		}
 	}
 	if err := m.moCA(); err != nil {
 		return nil, err
@@ -179,14 +194,20 @@ func Mo(thuMuc string) (*MayChu, error) {
 			return nil, err
 		}
 	}
-	nc, dung := context.WithCancel(context.Background())
-	m.dung = dung
+	nc := m.nc
 	if m.laTruong() && m.ch.MayDuPhong != nil && m.ch.MayDuPhong.URL != "" && !m.ch.BiThayThe {
 		m.kiemTraBiThayThe(nc) // máy chính cũ bật lại: hỏi trước khi nhận bài
 	}
 	m.nen.Add(1)
 	go func() { defer m.nen.Done(); m.vongNen(nc) }()
 	return m, nil
+}
+
+// doiMatKhauCu: bản đầu chỉ có một mật khẩu quản trị, chuyển thành tài khoản quantri.
+func (ch *CauHinh) doiMatKhauCu() {
+	if ch.MatKhau != "" && len(ch.TaiKhoan) == 0 {
+		ch.TaiKhoan, ch.MatKhau = []TaiKhoan{{ID: "qt", Ten: "Quản trị", DangNhap: "quantri", MatKhau: ch.MatKhau, Vai: QuanTri, TrangThai: HoatDong, TaoLuc: time.Now().UnixMilli()}}, ""
+	}
 }
 
 func (m *MayChu) Dong() {
@@ -279,10 +300,9 @@ func (m *MayChu) khoiDongVai() error {
 	if m.ch.Vai == "" || m.ch.Vai == VaiTrungTam {
 		return nil
 	}
-	fs, _ := filepath.Glob(filepath.Join(m.thuMuc, "ca", "*.db"))
-	for _, f := range fs {
-		ky := strings.TrimSuffix(filepath.Base(f), ".db")
-		if !tenKy.MatchString(ky) || m.ch.Vai != VaiDuPhong && m.ch.Ca[ky].Cat != nil {
+	for _, ky := range cacTepCa(m.thuMuc) {
+		f := m.tepCa(ky)
+		if m.ch.Vai != VaiDuPhong && m.ch.Ca[ky].Cat != nil {
 			continue
 		}
 		if m.ch.Vai == VaiDuPhong {
@@ -294,30 +314,29 @@ func (m *MayChu) khoiDongVai() error {
 			}
 			continue
 		}
-		c, err := truong.MoCa(f, m.gio)
-		if err != nil {
-			log.Printf("KHÔNG MỞ ĐƯỢC ca thi %s: %v", ky, err)
-			continue
-		}
-		m.ca[ky] = c
-		c.DatNhip(m.nhip.Load())
-		if t := m.ch.Ca[ky]; t.Ma == "" { // ca nạp từ bản cũ: chưa có mã vào thi, các mã mở nằm bên phần soạn đề
-			if m.tt != nil {
-				if ma, err := m.tt.Ma(ky); err == nil {
-					t.MoDe, t.DapAn = ma.MoDe, ma.DapAn
-				}
-			}
-			if len(m.ch.Truong) > 0 && t.Truong == "" {
-				t.Truong = m.ch.Truong[0].ID
-			}
-			m.datTheCa(ky, t)
-			maMoi = true
-		}
+		maMoi = m.moTepCa(ky) || maMoi
 	}
 	if maMoi { // mã vừa sinh phải nằm trên đĩa trước khi ai đó đọc cho học sinh
 		return m.luuCH()
 	}
 	return nil
+}
+
+// moTepCa mở một ca có tệp trong thư mục dữ liệu, trả về true nếu cấu hình vừa có thêm ca này. Cần giữ m.mu.
+func (m *MayChu) moTepCa(ky string) (moi bool) {
+	c, err := truong.MoCa(m.tepCa(ky), m.gio)
+	if err != nil {
+		log.Printf("KHÔNG MỞ ĐƯỢC ca thi %s: %v", ky, err)
+		m.caHong = append(slices.Clone(m.caHong), ky)
+		return false
+	}
+	m.ca[ky] = c
+	c.DatNhip(m.nhip.Load())
+	if t := m.ch.Ca[ky]; t.Ma == "" { // ca của bản cũ, hoặc tệp ca thi vừa được chép tay vào đây
+		m.datTheCa(ky, m.lapTheCa(ky, c, t))
+		return true
+	}
+	return false
 }
 
 func (m *MayChu) CauHinh() CauHinh {
@@ -448,6 +467,7 @@ func (m *MayChu) Handler() http.Handler {
 	m.duongTaiKhoan(x)
 	m.duongTruong(x)
 	m.duongQuanLy(x)
+	m.duongNhapCu(x)
 	m.duongTongHop(x)
 	m.duongCaThi(x)
 	m.duongDuPhong(x)
@@ -635,6 +655,8 @@ func (m *MayChu) vongNen(nc context.Context) {
 		}
 		if i%30 == 29 {
 			m.catCaCu(6*time.Hour, 30*time.Minute)
+			m.gonDia()
+			m.nhanTepMoi()
 		}
 		if i%15 == 14 || len(m.ipHienTai()) == 0 { // chưa nối mạng thì dò liên tục để địa chỉ hiện ra ngay
 			if ip := may.DiaChi(); !slices.EqualFunc(ip, m.ipHienTai(), func(a, b net.IP) bool { return a.Equal(b) }) {

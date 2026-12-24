@@ -191,7 +191,10 @@ var uuTien = map[string]int{truong.DangThi: 0, truong.Cho: 1, truong.KetThuc: 2,
 
 // danhSachViec gộp kỳ thi đang soạn và ca thi trên máy này thành một danh sách, mới nhất trước.
 func (m *MayChu) danhSachViec(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
-	const toiDa = 400
+	toiDa := 400
+	if r.URL.Query().Has("het") {
+		toiDa = 20_000
+	}
 	ch := m.CauHinh()
 	loc := r.URL.Query().Get("truong")
 	ten, cua, trong := map[string]string{}, map[string]string{}, []string{}

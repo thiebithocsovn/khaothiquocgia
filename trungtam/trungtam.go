@@ -305,7 +305,7 @@ func (t *TrungTam) CacKy(chu []string) ([]MucKy, error) {
 	r, err := t.db.Query(`SELECT id, chu, ten, mon, gio_du_kien, thoi_luong, da_tron, coalesce(json_array_length(CAST(cau_hoi AS TEXT)), 0),
 		(SELECT count(*) FROM thi_sinh s WHERE s.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id), (SELECT count(*) FROM truong t WHERE t.ky=k.id AND nhap_luc>0),
 		CASE WHEN cai_dat LIKE '%"theo_lop":true%' THEN (SELECT count(DISTINCT upper(replace(coalesce(lop, ''), ' ', ''))) FROM thi_sinh s WHERE s.ky=k.id) ELSE 0 END
-		FROM ky_thi k WHERE ?1 IS NULL OR chu IN (SELECT value FROM json_each(?1)) ORDER BY tao_luc DESC, id DESC LIMIT 1000`, loc)
+		FROM ky_thi k WHERE ?1 IS NULL OR chu IN (SELECT value FROM json_each(?1)) ORDER BY tao_luc DESC, id DESC`, loc)
 	if err != nil {
 		return nil, err
 	}

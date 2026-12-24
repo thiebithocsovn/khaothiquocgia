@@ -25,7 +25,7 @@ import (
 	"github.com/thiebithocsovn/khaothiquocgia/maychu"
 )
 
-var phienBan = "3.11.0"
+var phienBan = "3.12.0"
 
 const bienCon = "KHAOTHI_CON"
 
@@ -238,7 +238,7 @@ func chay(thuMuc string, cs, ct int, im bool) error {
 func giuThuMuc(d string, toiDa time.Duration) (khoa *os.File, dangChay string, err error) {
 	c := http.Client{Timeout: time.Second}
 	for han := time.Now().Add(toiDa); ; time.Sleep(200 * time.Millisecond) {
-		if khoa, err = khoaThuMuc(d); err == nil {
+		if khoa, err = may.KhoaThuMuc(d); err == nil {
 			return khoa, "", nil
 		}
 		b, _ := os.ReadFile(filepath.Join(d, tepDiaChi))

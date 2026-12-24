@@ -5,7 +5,7 @@
 ## Bắt đầu trên máy giáo viên
 
 1. **Máy mới:** tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở. Muốn giữ dữ liệu ngay cạnh chương trình thì dùng bản [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng.
-   **Nâng cấp máy đang dùng:** số bản đang chạy hiện ở góc dưới bên trái trang giáo viên. Đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`, rồi chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Mở file mới ở thư mục khác thì chương trình bắt đầu với dữ liệu trống; dữ liệu cũ vẫn nằm ở thư mục cũ. Dùng cùng phiên bản cho máy dự phòng.
+   **Nâng cấp máy đang dùng:** số bản đang chạy hiện ở góc dưới bên trái trang giáo viên. Đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`, rồi chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Lỡ mở file mới ở thư mục khác, hoặc đổi sang máy khác, thì bấm **Dùng tiếp** ở trang đầu tiên để lấy lại dữ liệu cũ, xem mục *Chuyển dữ liệu cũ sang* bên dưới. Dùng cùng phiên bản cho máy dự phòng.
 2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** (có trong bản .zip) khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
 3. Mở **KhaoThi.exe**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
 4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
@@ -265,7 +265,7 @@ Trong Command Prompt, chạy thử một ca riêng trên máy giáo viên, khôn
 
 ## Dữ liệu nằm ở đâu
 
-Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải thẳng `KhaoThi.exe` thì dữ liệu nằm ở `%LOCALAPPDATA%\KhaoThi\KhaoThi-DuLieu`: tải bản mới về mở là gặp lại dữ liệu cũ, dọn thư mục Tải xuống không mất. Dùng bản giải nén từ [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), hoặc đang dùng từ bản 3.4 trở về trước, thì dữ liệu nằm trong thư mục `KhaoThi-DuLieu` cạnh chương trình; nâng cấp bằng cách chép file mới đè lên file cũ. Sao lưu thì tắt chương trình rồi chép cả thư mục. Ổ C sắp đầy thì dùng bản giải nén trên ổ khác.
+Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải thẳng `KhaoThi.exe` thì dữ liệu nằm ở `%LOCALAPPDATA%\KhaoThi\KhaoThi-DuLieu`: tải bản mới về mở là gặp lại dữ liệu cũ, dọn thư mục Tải xuống không mất. Dùng bản giải nén từ [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), hoặc đang dùng từ bản 3.4 trở về trước, thì dữ liệu nằm trong thư mục `KhaoThi-DuLieu` cạnh chương trình; nâng cấp bằng cách chép file mới đè lên file cũ. Sao lưu thì tắt chương trình rồi chép **cả thư mục**: mỗi loại dữ liệu nằm ở một file, thiếu file nào mất phần đó. Ổ C sắp đầy thì dùng bản giải nén trên ổ khác.
 
 | File | Nội dung |
 |---|---|
@@ -277,6 +277,26 @@ Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Tải th
 | `cau-hinh.json`, `chung-chi.pem` | Trường, tài khoản, mật khẩu đã băm, mã mở của các ca, khóa của máy chủ. Không gửi cho ai |
 
 Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đặt mật khẩu Windows và bật mã hóa ổ đĩa (BitLocker).
+
+## Chuyển dữ liệu cũ sang
+
+Dùng khi tải bản mới về một thư mục khác, đổi máy chủ, hoặc muốn gộp ca thi của nhiều máy về một nơi. Nhập xong thì thấy lại mọi ca thi cũ: đề, danh sách, bài làm, tệp nộp, điểm, nhật ký, và tài khoản giáo viên.
+
+1. Đóng chương trình KhaoThi cũ. Dữ liệu ở máy khác thì chép **cả thư mục** `KhaoThi-DuLieu` sang USB, hoặc sang thư mục Tải xuống của máy mới.
+2. Mở bản mới.
+   - **Máy mới, chưa tạo tài khoản:** trang đầu tiên hiện các dữ liệu cũ tìm thấy. Bấm **Dùng tiếp**, rồi đăng nhập bằng tài khoản cũ.
+   - **Máy đã dùng, có sẵn tài khoản:** danh sách ca thi hiện lời nhắc *Tìm thấy … ca thi cũ chưa có ở đây*. Bấm **Nhập vào đây**. Hoặc vào **Máy chủ**, mục **Dữ liệu cũ**.
+3. Không thấy trong danh sách thì bấm **Chọn thư mục khác** (trang đầu tiên: **Chọn thư mục dữ liệu cũ**) rồi chọn thư mục `KhaoThi-DuLieu` cũ.
+
+Những điều cần biết:
+
+- Chỉ thêm, không xóa và không sửa gì trong thư mục cũ. Ca đang có ở máy này được giữ nguyên. Nhập lại lần nữa thì không sinh ra bản trùng.
+- Chép dữ liệu sang rồi vẫn thi tiếp ở máy cũ thì nhập thêm lần nữa: ca đã thi ở máy cũ thay cho bản chưa thi ở máy mới.
+- Trùng tên đăng nhập được coi là một người, giữ mật khẩu ở máy mới. Quản trị hệ thống của máy cũ không tự thành quản trị ở máy mới; ca của họ thuộc về người đang nhập.
+- Đang có ca thi thì chương trình không nhập, để không làm chậm bài của học sinh.
+- Khóa AI của Bộ não đề thi chỉ được mang sang khi bấm **Dùng tiếp** trên máy chưa có tài khoản. Máy dự phòng phải ghép lại.
+- Chép tay riêng các file `ca/*.db` vào thư mục `ca` của máy mới cũng được: sau khoảng 2 phút, hoặc khi mở lại chương trình, các ca đó hiện ra cho quản trị kèm danh sách, bài làm và điểm. Cách này không mang theo ngân hàng câu, đề đang soạn và tài khoản giáo viên.
+- File nào không mở được thì trang Máy chủ ghi rõ tên file.
 
 ## Đã kiểm tra và chưa kiểm tra
 
@@ -296,6 +316,12 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
+
+**Bản 3.12.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
+
+- Tạo dữ liệu thật bằng năm bản cũ 3.8.0, 3.9.0, 3.9.1, 3.10.0 và 3.11.0, trong đó có một bản bị tắt ngang, rồi nhập cả năm vào bản mới: đủ 15 ca, điểm khớp từng em, giáo viên cũ đăng nhập được và chỉ thấy ca của mình.
+- Nhập 123 ca trong dưới 3 giây. Nhập lại lần nữa không sinh ca trùng, thư mục cũ không đổi một byte.
+- Một file ca thi bị hỏng, thiếu file tài khoản, chép tay riêng thư mục `ca`: phần còn lại vẫn nhập được và báo rõ phần hỏng.
 
 **Bản 3.11.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
 
@@ -325,7 +351,7 @@ Máy chủ giữ đề và đáp án ở dạng đọc được, nên cần đ�
 Chưa kiểm tra, phải làm trước kỳ thi chính thức:
 
 - **Đường hầm Internet thật** (Tailscale, Cloudflare) với đủ số em. Tốc độ và giới hạn của các dịch vụ này không nằm trong tay phần mềm.
-- Chạy `KhaoThi.exe` trên máy Windows thật, mạng và Wi-Fi của trường, điện thoại thật.
+- Chạy `KhaoThi.exe` trên máy Windows thật, mạng và Wi-Fi của trường, điện thoại thật. Phần tự tìm dữ liệu cũ trên các ổ đĩa của Windows cũng chưa chạy thử trên máy thật; nếu không tìm thấy thì dùng nút chọn thư mục.
 - Rút điện máy chủ thật giữa giờ thi thử, và thi thử với học sinh thật tại một phòng máy.
 
 ## Giới hạn

@@ -1,6 +1,7 @@
 // Trang máy chủ: trang đầu tiên hiện ra khi mở KhaoThi.exe. Địa chỉ cho học sinh luôn nằm trên cùng; lần đầu thì ngay
 // bên dưới là chỗ tạo tài khoản quản trị.
 import { $, h, thay, api, chep, lam, gioPhut } from './chung.js';
+import { dungTiepDuLieuCu } from './du-lieu-cu.js';
 const VAI = [
   ['nhieu', 'Máy chủ chung cho nhiều trường', 'Mỗi trường một khu riêng, có quản trị và giáo viên của mình. Bạn là quản trị hệ thống: duyệt trường, ra đề chung, theo dõi tất cả.'],
   ['tat_ca', 'Máy chủ của một trường', 'Giáo viên soạn đề và tổ chức thi ngay trên máy này. Chọn mục này nếu trường tự ra đề, hoặc để dùng thử.'],
@@ -45,7 +46,7 @@ function veRieng() {
     : [h('label.o', 'Họ và tên người quản trị', h('input', { name: 'ho_ten', required: true, maxlength: 60, autocomplete: 'name' })), h('label.o', 'Tên đăng nhập', h('input', { name: 'dang_nhap', required: true, maxlength: 60, autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }), h('small', 'Email, số điện thoại, hoặc chữ không dấu viết liền')), h('label.o', 'Mật khẩu', h('input', { name: 'mat_khau', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }), h('small', 'Ít nhất 8 ký tự. Ghi lại và cất kỹ: quên thì không lấy lại được.')), h('label.o', 'Gõ lại mật khẩu', h('input', { name: 'lai', type: 'password', required: true, autocomplete: 'new-password' })), vai !== 'trung_tam' && h('label.o', vai === 'nhieu' ? 'Tên hệ thống (không bắt buộc)' : 'Tên trường (không bắt buộc)', h('input', { name: 'ten_truong', maxlength: 80, autocomplete: 'organization' }), h('small', 'Hiện ở web học sinh và web giáo viên. Đặt sau ở mục Máy chủ cũng được.'))]);
 }
 
-function bieuMau() {
+function bieuMau(chan) {
   const nut = () => vai === 'du_phong' ? 'Ghép với máy chính' : 'Bắt đầu dùng', n = h('button.nut.chinh.lon', nut());
   const chon = v => { const cu = Object.fromEntries(new FormData(f)); vai = v; dangChon.textContent = tenVai(); n.textContent = nut(); veRieng(); for (const i of rieng.querySelectorAll('input')) i.value = cu[i.name] || ''; };
   const f = h('form.to.xep', { onsubmit: async ev => {
@@ -57,7 +58,7 @@ function bieuMau() {
     catch (e) { loi.textContent = e.message; loi.hidden = false; n.disabled = false; n.textContent = nut(); }
   } }, h('h2', 'Tạo tài khoản quản trị'), h('p.mo', 'Chỉ làm một lần. Tài khoản này dùng để duyệt giáo viên và tổ chức thi.'), rieng,
     h('details', h('summary', 'Kiểu máy: ', dangChon), h('div', { role: 'radiogroup', 'aria-label': 'Vai trò của máy' }, VAI.map(([v, ten, y]) => h('label.kieu-may', h('input', { type: 'radio', name: 'vai', value: v, checked: v === vai, onchange: () => chon(v) }), h('span', h('b', ten), h('span.mo', y)))))),
-    loi, n, h('p.mo.nho', 'Đã dùng KhaoThi trước đây? Đóng chương trình, chép file mới đè lên file cũ rồi mở lại, dữ liệu cũ còn nguyên.'));
+    loi, n, chan);
   veRieng();
   return f;
 }
@@ -73,7 +74,8 @@ try {
   if (d.vai && location.pathname === '/thiet-lap') location.replace('/giao-vien');
   else {
     veDiaChi(d);
-    thay(goc, h('main.trang-may-chu', the, d.vai ? daXong(d) : bieuMau()));
+    const cu = !d.vai && dungTiepDuLieuCu(hien => { mau.hidden = !hien; }), mau = d.vai ? daXong(d) : bieuMau(cu.chan);
+    thay(goc, h('main.trang-may-chu', the, cu ? h('div.cot-mc', cu.khung, mau) : mau));
     document.title = d.vai ? 'Máy chủ thi' : 'Thiết lập lần đầu';
     const lap = async () => { try { veDiaChi(await layMay()); } catch { thay(the, h('p.bao.loi', 'Chương trình đã tắt. Mở lại KhaoThi.exe.')); truoc = ''; } setTimeout(lap, 4000); };
     setTimeout(lap, 4000);

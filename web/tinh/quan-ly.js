@@ -1,6 +1,7 @@
 // Phần của quản trị: tài khoản giáo viên và máy chủ.
 import { h, thay, api, mach, lam, hop, gioGiay, ngay, chep } from './chung.js';
 import { VAI } from './he-thong.js';
+import { mucDuLieuCu } from './du-lieu-cu.js';
 
 export function doiMatKhau() {
   hop({ ten: 'Đổi mật khẩu', nut: 'Đổi mật khẩu', noiDung: [h('label.o', 'Mật khẩu hiện tại', h('input', { name: 'cu', type: 'password', required: true, autocomplete: 'current-password' })), h('label.o', 'Mật khẩu mới', h('input', { name: 'moi', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }), h('small', 'Ít nhất 8 ký tự. Các máy khác đang đăng nhập tài khoản này sẽ phải đăng nhập lại.'))], luu: async f => { await api('/api/gv/doi-mat-khau', { cu: f.cu.value, moi: f.moi.value }); mach('Đã đổi mật khẩu'); } });
@@ -33,8 +34,9 @@ export async function veTaiKhoan(khung, taiLai, toi, truong = '') {
       h('section.to.xep', h('h2', 'Quyền mở ca thi'), h('label', { style: 'display:flex;gap:10px' }, h('input', { type: 'checkbox', checked: !!t0.duyet_ca, style: 'width:18px;height:18px;flex:none;margin-top:2px', onchange: ev => { const bat = ev.target.checked; lam(ev.target, async () => { await api('/api/qt/truong', { id: t0.id, lenh: 'duyet_ca', bat }); taiLai(); }, 'Đã lưu'); } }), h('span', 'Giáo viên phải xin duyệt từng ca thi', h('span.mo.nho', { style: 'display:block' }, 'Quản trị trường xem đề và danh sách rồi mới cho mở. Người nào tin cậy thì bấm “Sửa” ở tên người đó và cho tự mở.'))))])));
 }
 
-export async function veMayChu(khung, lap) {
+export async function veMayChu(khung, lap, toi) {
   let d = await api('/api/qt/may-chu'), chuKy = '';
+  const cu = d.vai !== 'du_phong' && mucDuLieuCu(toi);
   const noi = h('div');
   const lenh = (l, xong, them = {}) => api('/api/qt/lenh', { lenh: l, ...them }).then(async r => { if (xong) mach(xong); chuKy = ''; await tai(); return r; });
   const tai = async () => { d = await api('/api/qt/may-chu'); ve(); };
@@ -42,11 +44,12 @@ export async function veMayChu(khung, lap) {
     const k = JSON.stringify([d.vai, d.dia_chi, d.cho_http, d.chi_https, d.nhieu_truong, d.internet, d.so_phien, d.so_ca, d.trang_chu, d.du_phong && [d.du_phong.con_thieu > 0, d.du_phong.thay_truoc > 10, d.du_phong.url], d.dong_bo && [d.dong_bo.loi, d.dong_bo.ca]]);
     if (k === chuKy || document.querySelector('dialog[open]')) return;
     chuKy = k;
-    thay(noi, d.vai === 'du_phong' ? h('div.cot', h('div', veDuPhong()), h('div', veDiaChi())) : h('div.cot', h('div', veTai(), veInternet(), veTrangChu(), veMayDuPhong()), h('div', veDiaChi(), veNhieuTruong())));
+    thay(noi, d.vai === 'du_phong' ? h('div.cot', h('div', veDuPhong()), h('div', veDiaChi())) : h('div.cot', h('div', veTai(), cu, veInternet(), veTrangChu(), veMayDuPhong()), h('div', veDiaChi(), veNhieuTruong())));
   };
 
   function veTai() {
     return h('section.to.xep', h('h2', 'Đang phục vụ'), h('p.dem-lon', h('b', d.so_phien), ' em trong ', h('b', d.so_ca), ' ca thi'),
+      d.ca_hong?.length > 0 && h('p.bao.loi', `Không mở được ${d.ca_hong.length} tệp ca thi trong thư mục dữ liệu: ${d.ca_hong.map(x => x + '.db').join(', ')}. Tệp bị hỏng hoặc chép chưa trọn. Nhập lại từ thư mục cũ ở mục Dữ liệu cũ bên dưới.`),
       h('p.mo', d.vai === 'trung_tam' ? 'Máy này chỉ soạn đề.' : `Mỗi máy học sinh báo có mặt ${Math.round(d.nhip_ms / 1000)} giây một lần; câu vừa làm được gửi sau khoảng 3 giây. Khi đông em, máy chủ tự giãn nhịp báo có mặt để không bị nghẽn.`));
   }
   function veTrangChu() {
