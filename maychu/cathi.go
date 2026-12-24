@@ -146,6 +146,7 @@ func (m *MayChu) duongCaThi(x *http.ServeMux) {
 		return tepTra{fmt.Sprintf("KetQua_%s_%s.ketqua", tenTep(c.ThongTin().MaTruong), c.ThongTin().KyThi), "application/octet-stream", b}, err
 	})
 	ca("GET /api/ca/{ky}/bang-diem.xlsx", m.bangDiem)
+	ca("POST /api/ca/{ky}/mo-thu-muc", m.moThuMucCa)
 	ca("GET /api/ca/{ky}/nhat-ky", func(_ nguoiDung, _ string, c *truong.Ca, _ TheCa, w http.ResponseWriter, r *http.Request) (any, error) {
 		return c.NhatKy(500), nil
 	})
@@ -320,7 +321,7 @@ func (m *MayChu) xemCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, w http.Res
 		"id": ky, "ten_truong": ch.tenTruongCua(t, c.ThongTin().TenTruong), "thong_tin": c.ThongTin(), "trang_thai": s, "bat_dau": bd, "gio": m.gio(), "ma": t.Ma, "can_ma_rieng": t.CanMaRieng, "vao_bang_sbd": t.VaoBangSBD,
 		"tu_mo": t.MoDe != "" || t.Goc != "", "so_em": h.SoEm, "da_tai_de": h.DaTaiDe, "da_vao": h.DaVao, "da_nop": h.DaNop, "thieu_lop": c.SoEmThieuLop(),
 		"phong": ps, "bai_muon": h.BaiMuon, "xin_doi_may": h.XinDoiMay, "con_dang_lam": c.ConDangLam(), "vi_pham": h.ViPham, "tu_ket": !t.KhongTuKet, "tu_ket_luc": m.tuKetLuc(c, t),
-		"dia_chi": dc, "bi_thay_the": ch.BiThayThe,
+		"dia_chi": dc, "bi_thay_the": ch.BiThayThe, "luu_tru": m.ttLuuTru(n, ky, c, t, r),
 	}, nil
 }
 
@@ -399,6 +400,7 @@ func (m *MayChu) napGoi(n nguoiDung, w http.ResponseWriter, r *http.Request) (an
 
 // xoaCa bỏ ca khỏi máy này và máy dự phòng. giuMa: để dành mã vào thi cho lần mở lại.
 func (m *MayChu) xoaCa(ky string, giuMa bool) error {
+	m.luuTruTruocKhiXoa(ky)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	c := m.ca[ky]
@@ -552,19 +554,27 @@ func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, the TheCa, w http
 	if tt, _ := c.TrangThai(); tt != truong.DaCham {
 		return nil, loi(400, "Chưa chấm bài.")
 	}
+	return tepTra{"BangDiem_" + c.ThongTin().KyThi + ".xlsx", loaiXLSX, excel.Viet(m.trangBangDiem(c, the))}, nil
+}
+
+// trangBangDiem là bảng điểm của một ca. Ca chưa chấm thì cột điểm ghi rõ là chưa chấm.
+func (m *MayChu) trangBangDiem(c *truong.Ca, the TheCa) excel.Trang {
 	t, ch := c.ThongTin(), m.CauHinh()
+	tt, _ := c.TrangThai()
 	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Câu chờ chấm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cảnh báo gian lận", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 13, 18, 14, 16, 17, 15}}
 	for _, d := range c.DanhSach("") {
 		var diem, cho any = d.Diem, ""
 		nop := tenNop[d.NopKieu]
 		if d.TrangThai == "vang" {
 			diem, nop = "Vắng", "Vắng"
+		} else if tt != truong.DaCham {
+			diem = "Chưa chấm"
 		} else if d.ChoCham > 0 {
 			cho = d.ChoCham
 		}
 		tr.Hang = append(tr.Hang, []any{d.SBD, d.HoTen, d.NgaySinh, d.Lop, d.Phong, d.MaDe, diem, cho, nop, d.SoLuu, d.RoiManHinh, d.ViPham, d.CongGio / 60000})
 	}
-	return tepTra{"BangDiem_" + t.KyThi + ".xlsx", loaiXLSX, excel.Viet(tr)}, nil
+	return tr
 }
 
 func (m *MayChu) phieu(t goi.ThongTin, ts []ThiSinh, the TheCa, tenTruong string) any {

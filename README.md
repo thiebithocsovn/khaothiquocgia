@@ -141,6 +141,30 @@ Giờ làm bài không dừng khi mất mạng. Nhật ký ghi em mất kết n�
 - Máy chủ mất điện giữa ca thì sau khi bật lại chờ ít nhất 10 phút mới tự thu bài, để giáo viên kịp cộng giờ bù.
 - Đề chung nhiều trường chỉ được chấm khi trường cuối cùng thi xong. Gói đề của trung tâm khác thì máy chủ kết thúc ca, còn chấm phải chờ mã mở đáp án.
 
+## Tự lưu ca thi vào thư mục
+
+Ca thi kết thúc, dù giáo viên bấm hay hết giờ máy chủ tự kết thúc, thì vài giây sau máy chủ tự lưu ca đó thành một thư mục trong thư mục dữ liệu, xếp theo năm, tháng, ngày, giờ và lớp:
+
+```
+KhaoThi-DuLieu\luu-tru\
+  Năm 2026\Tháng 12\Ngày 24\
+    07h30 - Lớp 6A - Kiểm tra giữa kì I\
+      Thông tin ca thi.txt     tên ca, lớp, giờ bắt đầu và kết thúc, số em nộp, số em vắng
+      Kết quả.xlsx             bảng điểm, bảng riêng từng lớp nếu ca có nhiều lớp, và bài làm từng câu
+      Đáp án.xlsx              có sau khi chấm, khi đề soạn trên máy này
+      Bài thực hành\           tệp học sinh nộp, mỗi em một thư mục
+      ca\                      cơ sở dữ liệu của ca, để nhập lại vào chương trình
+```
+
+- Giờ và ngày là lúc ca **bắt đầu**. Một đề thi ở nhiều lớp thì ca của mỗi lớp có thư mục riêng. Hai ca trùng cả giờ, lớp và tên thì thư mục sau thêm số `(2)`. Nhiều trường dùng chung máy chủ thì có thêm một lớp thư mục theo tên trường.
+- Chấm bài, chấm thêm câu tự luận hay nhận câu gửi muộn thì chính thư mục đó được cập nhật sau vài giây. Đang mở `Kết quả.xlsx` trong Excel thì Windows không cho ghi đè: trang kết quả báo rõ, đóng tệp lại là máy chủ tự ghi tiếp.
+- Bước **Kết quả** hiện đường dẫn thư mục. Ngồi tại máy chủ thì có nút **Mở thư mục**.
+- Xóa ca thi trong chương trình **không** xóa thư mục này. Muốn bỏ hẳn bài làm và điểm của học sinh thì xóa cả thư mục.
+- Xem lại ca đã xóa, hoặc xem trên máy khác: vào **Máy chủ**, mục **Dữ liệu cũ**, bấm **Chọn thư mục khác** rồi chọn đúng thư mục của ca đó.
+- Tệp thực hành trên 20 MB không chép thêm lần nữa mà dùng chung nội dung với bản gốc, để khỏi đầy ổ đĩa. Đừng sửa trực tiếp các tệp này; cần sửa thì chép ra chỗ khác.
+- Ca thi xong từ bản trước chưa có thư mục. Mở ca đó ra xem thì máy chủ lưu luôn.
+- Thư mục nằm cùng ổ đĩa với dữ liệu gốc nên không thay cho sao lưu. Thỉnh thoảng chép `luu-tru` sang USB hoặc ổ khác.
+
 ## Chuẩn bị cho ca đông
 
 - Cắm nguồn, dùng ổ SSD và nối máy giáo viên bằng dây mạng. Giữ chương trình mở và tránh chế độ ngủ. Kiểm tra địa chỉ máy chủ có thể truy cập từ từng phòng. Chuẩn bị máy dự phòng, nguồn điện dự phòng và người phụ trách xử lý gián đoạn.
@@ -312,6 +336,7 @@ Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Dùng b�
 |---|---|
 | `ca/*.db` | Mỗi ca thi một file: bài làm, nhật ký, điểm |
 | `ca/*.db.tep/` | Tệp thực hành học sinh đã nộp trong ca đó. Sao lưu phải chép cả thư mục này |
+| `luu-tru/` | Các ca đã thi xong, tự lưu theo năm, tháng, ngày, giờ và lớp. Có **đáp án, bài làm và điểm** đọc được |
 | `trung-tam.db` | Đề, **đáp án chưa mã hóa**, danh sách, kết quả |
 | `bo-nao.db` | Bản đồ chương trình, kho câu hỏi đã duyệt, **khóa AI**. Máy dự phòng không chép file này |
 | `nhat-ky-quan-tri.jsonl` | Ai đã duyệt, cấp quyền, mở ca, chấm bài, lúc nào |
@@ -362,6 +387,8 @@ Những điều cần biết:
 
 - Hệ thống 7 trường, 56 tài khoản: thêm, sửa, chuyển trường, cấp quyền, khóa, mở khóa, đặt lại mật khẩu từng người và nhiều người, xóa. Quản trị trường không đụng được tới người trường khác và không tự nâng quyền. Mật khẩu tạm chỉ dùng được để đặt mật khẩu mới.
 - Chia đề cho một người, một trường, mọi người; xem, lấy bản riêng, thu hồi. Người không được chia thì không đọc được đề; người được chia không vào được danh sách học sinh và điểm của đề gốc.
+- Ca thi tự lưu thành thư mục khi bấm kết thúc, khi hết giờ, khi tắt chương trình ngay sau đó và khi xóa ca ngay sau đó; chấm xong thì thư mục được cập nhật; sửa tệp trong thư mục không làm hỏng bài gốc; nhập lại thư mục trên máy khác còn đủ bài và tệp nộp. Không ghi được thư mục thì ca vẫn kết thúc và chấm bình thường.
+- Bản Windows chạy thử bằng Wine: cài đè lên dữ liệu cũ, thi một ca, thư mục có tên tiếng Việt đúng dấu, nút **Mở thư mục** mở đúng chỗ; `Kết quả.xlsx` bị khóa như khi đang mở trong Excel thì có báo và tự ghi lại sau khi đóng. **Chưa chạy trên máy Windows thật.**
 
 **Bản 3.14.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
 

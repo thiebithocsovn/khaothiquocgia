@@ -9,6 +9,11 @@ const TT = [['da_nop', 'Đã nộp'], ['dang_lam', 'Đang làm'], ['san_sang', '
 const maDep = m => m.slice(0, 3) + ' ' + m.slice(3);
 const oMa = nhan => h('label.o', nhan, h('input.o-ma', { name: 'ma', required: true, inputmode: 'numeric', autocomplete: 'off', placeholder: '0000 0000 0000 0000 0000' }), h('small', '20 chữ số, chia 5 nhóm'));
 
+// Máy chủ tự lưu ca đã thi xong thành một thư mục theo năm, tháng, ngày, giờ và lớp. Mở thư mục thì phải ngồi tại máy chủ.
+const oLuuTru = (id, l) => l && h('div.luu-tru', l.loi && h('p.bao.canh', l.loi),
+  l.duong && [h('div', h('b', 'Đã tự lưu vào thư mục trên máy chủ'), l.luc > 0 && h('span.mo', ` lúc ${gioGon(l.luc)}`)), h('div.hang', h('span.link-thi', l.hien),
+    l.mo && h('button.nut.gon', { onclick: ev => lam(ev.target, () => api(`/api/ca/${id}/mo-thu-muc`, {})) }, 'Mở thư mục'))]);
+
 // Hộp hỏi trước khi mở đề. Giờ riêng từng em thì hỏi thêm nhận học sinh vào làm đến lúc nào.
 // lech: giờ máy chủ trừ giờ máy này, làm tròn tới phút. luu(them) gửi lệnh; them.den là giờ ngừng nhận, tính theo máy chủ.
 const tronPhut = ms => Math.round(ms / 6e4) * 6e4;
@@ -50,7 +55,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
   thay(noi, canh, con);
 
   const ve = () => {
-    const ky = JSON.stringify([d.trang_thai, d.ma, d.can_ma_rieng, d.phong, d.da_vao, d.da_tai_de, d.da_nop, d.con_dang_lam, d.bai_muon, d.xin_doi_may, d.vi_pham, d.tu_ket, d.tu_ket_luc, d.han_vao, rieng && d.gio > d.han_vao, d.dia_chi, d.dia_chi_ngoai, d.quyen, d.phu_trach, d.tu_bat_dau]);
+    const ky = JSON.stringify([d.trang_thai, d.ma, d.can_ma_rieng, d.phong, d.da_vao, d.da_tai_de, d.da_nop, d.con_dang_lam, d.bai_muon, d.xin_doi_may, d.vi_pham, d.tu_ket, d.tu_ket_luc, d.han_vao, rieng && d.gio > d.han_vao, d.dia_chi, d.dia_chi_ngoai, d.quyen, d.phu_trach, d.tu_bat_dau, d.luu_tru]);
     if (ky === chuKy || $('dialog[open]') || document.activeElement?.matches('#noi-dung input:not([type=checkbox])')) return;
     chuKy = ky;
     const cuon = $('.ds-phong .cuon', con), x = cuon?.scrollLeft, y = cuon?.scrollTop;
@@ -143,8 +148,8 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
       h('div.hang', giamSat('.chinh'), h('button.nut.nguy', { onclick: () => hop({ ten: 'Kết thúc ca thi?', nut: 'Kết thúc ca thi', noiDung: [d.con_dang_lam > 0 ? h('p.bao.loi', `Còn ${d.con_dang_lam} em chưa nộp và chưa hết giờ. Kết thúc bây giờ thì bài của các em bị khóa ngay.`) : h('p', 'Mọi em đã nộp hoặc đã hết giờ.'), h('p', 'Sau khi kết thúc sẽ không mở lại được.')], luu: async () => { await lenh('ket_thuc', 'Đã kết thúc ca thi', { ep: d.con_dang_lam > 0 }); chuKy = ''; setTimeout(tai, 50); } }) }, 'Kết thúc ca thi')));
     if (d.trang_thai === 'ket_thuc') return h('section.to.xep', h('h2', 'Ca thi đã kết thúc'), h('p', `${d.da_vao} em dự thi, ${d.so_em - d.da_vao} em vắng.`), muon, canhBao,
       d.tu_mo ? h('div', h('button.nut.chinh', { onclick: ev => lam(ev.target, async () => { await lenh('mo_dap_an', 'Đã chấm xong'); moLai(); }) }, 'Chấm bài'))
-        : [bieuMa('Mã mở đáp án do trung tâm cấp', 'Chấm bài', 'mo_dap_an', 'Đã chấm xong'), h('p.mo', 'Không cần xem điểm ngay thì gửi luôn file kết quả, trung tâm sẽ chấm.'), h('div', h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'))]);
-    return h('section.to.xep', h('h2', 'Đã chấm xong'), muon, canhBao, h('p', `${d.da_vao} em dự thi, ${d.so_em - d.da_vao} em vắng. Điểm ở bước Kết quả.`));
+        : [bieuMa('Mã mở đáp án do trung tâm cấp', 'Chấm bài', 'mo_dap_an', 'Đã chấm xong'), h('p.mo', 'Không cần xem điểm ngay thì gửi luôn file kết quả, trung tâm sẽ chấm.'), h('div', h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'))], oLuuTru(id, d.luu_tru));
+    return h('section.to.xep', h('h2', 'Đã chấm xong'), muon, canhBao, h('p', `${d.da_vao} em dự thi, ${d.so_em - d.da_vao} em vắng. Điểm ở bước Kết quả.`), oLuuTru(id, d.luu_tru));
   }
 
   function vePhong() {
@@ -179,6 +184,8 @@ const CT = { tu_nop: 'tự nộp', het_gio: 'hết giờ', tu_thu: 'hết giờ,
 export async function veKetQuaCa(noi, { id, k, c, moLai, lap }) {
   let nhan;
   if (!c || c.trang_thai === 'cho') return thay(noi, h('section.to', h('p.bao', !c ? 'Chưa mở ca thi.' : 'Có phiếu nộp bài khi học sinh nộp, và có điểm sau khi ca thi kết thúc và được chấm.')));
+  const luu = h('div'), veLuu = x => { const s = JSON.stringify(x.luu_tru); if (s !== luu.dataset.dau) { luu.dataset.dau = s; thay(luu, oLuuTru(id, x.luu_tru)); } };
+  veLuu(c);
   const tay = h('div.cach'), than = h('div'), muon = h('div'), docDS = async () => (nhan = await api(`/api/ca/${id}/ket-qua`)).bai.map(x => ({ ...x, vang: x.trang_thai === 'vang' }));
   let ds = await docDS(), lopChon = '', hen, veLai = () => {};
   // Chấm tay xong một bài thì bảng điểm bên dưới tính lại.
@@ -186,7 +193,8 @@ export async function veKetQuaCa(noi, { id, k, c, moLai, lap }) {
   const chamTay = c.quyen.chu ? veChamTay(tay, { id, doi, lap: c.trang_thai === 'dang_thi' ? lap : null }).catch(() => -1) : -1; // gói đề từ nơi khác: chưa mở được đáp án thì chưa chấm tay
   if (c.trang_thai !== 'da_cham') {
     const ve1 = () => thay(than, h('p.bao', c.trang_thai === 'ket_thuc' ? 'Ca thi đã kết thúc. Bấm “Chấm bài” ở bước Tổ chức thi để có bảng điểm.' : 'Có bảng điểm sau khi ca thi kết thúc và được chấm.'), h('div.cach', bangPhieu(id, ds)));
-    veLai = ve1; ve1(); thay(noi, tay, h('div.cach', than));
+    veLai = ve1; ve1(); thay(noi, luu, tay, h('div.cach', than));
+    if (c.trang_thai === 'ket_thuc') lap(async () => veLuu(await api('/api/ca/' + id)), 5000);
     if (c.trang_thai === 'dang_thi') lap(async () => { ds = await docDS(); if (nhan.trang_thai === 'da_cham' && !$('dialog[open]')) return moLai(); ve1(); }, 5000);
     await chamTay; return;
   }
@@ -198,7 +206,7 @@ export async function veKetQuaCa(noi, { id, k, c, moLai, lap }) {
   lap(async () => {
     const m = await api('/api/ca/' + id), moi = await docDS();
     if (!noi.isConnected) return;
-    veMuon(m.bai_muon);
+    veMuon(m.bai_muon); veLuu(m);
     if (dauDS(moi) !== dau && !$('dialog[open]')) { dau = dauDS(moi); ds = moi; veLai(); }
   }, 10000);
   const lop = [...new Set(ds.map(x => x.lop))].sort();
@@ -209,7 +217,7 @@ export async function veKetQuaCa(noi, { id, k, c, moLai, lap }) {
     hop({ ten: 'Nhật ký ca thi (500 dòng mới nhất)', nut: null, huy: 'Đóng', rong: true, noiDung: [h('div.cuon', h('table.b', h('thead', h('tr', ['Lúc', 'SBD', 'Việc', 'Chi tiết', 'Người làm'].map(x => h('th', x)))), h('tbody', d.map(x => h('tr', h('td.so', gioGiay(x.luc)), h('td.so', x.sbd), h('td', VIEC[x.loai] || x.loai), h('td', CT[x.chi_tiet] || x.chi_tiet), h('td', x.nguoi))))))] });
   };
   thay(noi, muon, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: k ? `/api/tt/ky/${id}/file-bang-diem.xlsx` : `/api/ca/${id}/bang-diem.xlsx` }, 'Tải bảng điểm Excel'), !k && !c.cac_lop?.length && h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'), h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, 'In mọi phiếu nộp bài'), h('button.nut', { onclick: nhatKy }, 'Nhật ký'),
-    lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp')))))), tay, h('div', { style: 'margin-top:16px' }, than));
+    lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp'))))), luu), tay, h('div', { style: 'margin-top:16px' }, than));
   const theoYC = h('div.cach');
   if (k) thay(noi, ...noi.childNodes, theoYC);
   let henYC;

@@ -36,7 +36,9 @@ export function xepTep(ds) {
     if (!nhom.has(g)) nhom.set(g, []);
     nhom.get(g).push([m[2], f]);
   }
-  return [...nhom].filter(([, g]) => g.some(([t]) => t.startsWith('ca/') || t === 'trung-tam.db'));
+  // Ca tự lưu trong luu-tru là bản chép của ca ở ngoài: chỉ nhập khi người dùng chọn riêng chúng.
+  const ds1 = [...nhom].filter(([, g]) => g.some(([t]) => t.startsWith('ca/') || t === 'trung-tam.db')), ngoai = ds1.filter(([g]) => !/(^|\/)luu-tru(\/|$)/.test(g));
+  return ngoai.length ? ngoai : ds1;
 }
 
 const chonThuMuc = () => new Promise(r => {

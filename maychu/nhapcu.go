@@ -289,7 +289,7 @@ func timDuLieuCu(thuMuc string) (ds []nguonCu) {
 
 func boTim(ten string) bool {
 	ten = strings.ToLower(ten)
-	return ten == "ca" || strings.HasPrefix(ten, ".") || strings.HasPrefix(ten, "$") || strings.HasPrefix(ten, dauTamNhap) || strings.HasPrefix(ten, "program") ||
+	return ten == "ca" || ten == goLuuTru || strings.HasPrefix(ten, ".") || strings.HasPrefix(ten, "$") || strings.HasPrefix(ten, dauTamNhap) || strings.HasPrefix(ten, "program") ||
 		slices.Contains([]string{"windows", "appdata", "node_modules", "system volume information", "recovery"}, ten)
 }
 
@@ -516,6 +516,9 @@ const chuaDiaNhap = 200 << 20 // luôn chừa lại chừng này trên ổ đĩa
 
 func coThuMuc(d string) (n int64) {
 	filepath.WalkDir(d, func(p string, e fs.DirEntry, err error) error {
+		if err == nil && e.IsDir() && e.Name() == goLuuTru { // ca đã lưu ra thư mục không được nhập
+			return filepath.SkipDir
+		}
 		if err == nil && !e.IsDir() {
 			if i, err := e.Info(); err == nil {
 				n += i.Size()
@@ -732,6 +735,7 @@ func (m *MayChu) nhanCaCu(x caNhap, t TheCa, coThe, gop, luu bool) error {
 		}
 	}
 	t.Cat = nil
+	t.LuuTru, t.LuuRev, t.LuuLuc = "", 0, 0                     // thư mục đã lưu nằm ở máy cũ
 	if gop && x.gon.TrangThai == truong.DaCham && m.tt != nil { // đề đã có sẵn ở đây nhưng chưa có điểm của ca này
 		if _, err := m.tt.Chu(x.goc); err == nil {
 			if b, err := c.XuatKetQua(); err == nil {

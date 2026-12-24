@@ -560,6 +560,7 @@ func (m *MayChu) tiepQuan() error {
 	cu := m.ch
 	m.ch.Vai, m.ch.NhiemKy, m.ch.MayChinh = VaiChinh, m.ch.NhiemKy+1, nil
 	m.nangCap()
+	m.quenLuuTru()
 	if err := m.luuCH(); err != nil {
 		m.ch = cu
 		return err

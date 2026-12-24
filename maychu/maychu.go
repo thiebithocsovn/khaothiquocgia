@@ -88,6 +88,9 @@ type TheCa struct {
 	DapAn      string   `json:"dap_an,omitempty"`
 	KhongTuKet bool     `json:"khong_tu_ket,omitempty"` // giáo viên tự bấm kết thúc và chấm, máy chủ không làm thay khi hết giờ
 	Cat        *CaCat   `json:"cat,omitempty"`          // ca đã xong và đã cất: chỉ nằm trên đĩa, có người xem thì mở lại
+	LuuTru     string   `json:"luu_tru,omitempty"`      // thư mục đã tự lưu, tính từ thư mục dữ liệu
+	LuuRev     int64    `json:"luu_rev,omitempty"`      // số lần ghi của ca ở lần lưu gần nhất
+	LuuLuc     int64    `json:"luu_luc,omitempty"`
 }
 
 // deChung: ca của một trường trong đề thi chung nhiều trường, do nơi khác ra đề.
@@ -128,6 +131,9 @@ type MayChu struct {
 	dongBo      trangThaiDongBo
 	duPhongThay time.Time // lần cuối máy dự phòng liên lạc
 	duPhongRev  map[string]int64
+	motLuu      sync.Mutex // mỗi lúc chỉ lưu một ca ra thư mục
+	khoLuu      sync.Mutex
+	dangLuu     map[string]*dangLuu
 	bamCho      chan struct{} // giới hạn số lần băm mật khẩu cùng lúc
 	tinh        khoTinh
 	nhip        atomic.Int64
@@ -156,7 +162,7 @@ func Mo(thuMuc string) (*MayChu, error) {
 	if err := os.MkdirAll(filepath.Join(thuMuc, "ca"), 0o700); err != nil {
 		return nil, err
 	}
-	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}, bamCho: make(chan struct{}, 2)}
+	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}, dangLuu: map[string]*dangLuu{}, bamCho: make(chan struct{}, 2)}
 	m.nhip.Store(nhipItNhat)
 	m.batLuc = m.gio()
 	m.nc, m.dung = context.WithCancel(context.Background())
@@ -199,8 +205,9 @@ func Mo(thuMuc string) (*MayChu, error) {
 	if m.laTruong() && m.ch.MayDuPhong != nil && m.ch.MayDuPhong.URL != "" && !m.ch.BiThayThe {
 		m.kiemTraBiThayThe(nc) // máy chính cũ bật lại: hỏi trước khi nhận bài
 	}
-	m.nen.Add(1)
+	m.nen.Add(2)
 	go func() { defer m.nen.Done(); m.vongNen(nc) }()
+	go func() { defer m.nen.Done(); m.vongLuuTru() }()
 	return m, nil
 }
 
