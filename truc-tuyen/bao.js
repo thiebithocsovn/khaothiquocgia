@@ -3,9 +3,10 @@
 const KHOA = 'khao-thi-bao', XEM = 150_000;
 
 export function taoBao(dem, gio) {
-  let nho = { xem: 0, lenh: {} }, xemLuc = 0;
-  const doc = async () => { try { return dem ? await dem.get(KHOA) || { xem: 0, lenh: {} } : nho; } catch { return { xem: 0, lenh: {} }; } };
-  const ghi = async v => { nho = v; try { await dem?.set(KHOA, v, { ttl: 3600 }); } catch { /* xem chú thích đầu tệp */ } };
+  let nho = { luc: 0, xem: 0, lenh: {} }, xemLuc = 0;
+  // Lấy bản mới hơn giữa bộ nhớ đệm chung và bộ nhớ của chính hàm này.
+  const doc = async () => { let v; try { v = await dem?.get(KHOA); } catch { /* dùng bản trong bộ nhớ */ } return v?.luc >= nho.luc ? v : nho; };
+  const ghi = async v => { v = nho = { ...v, luc: gio() }; try { await dem?.set(KHOA, v, { ttl: 3600 }); } catch { /* xem chú thích đầu tệp */ } };
   return {
     async hoi(may) { const v = await doc(); return { co: !!v.lenh[may], xem: v.xem > gio() }; },
     async coLenh(ds) { const v = await doc(); await ghi({ ...v, lenh: { ...v.lenh, ...Object.fromEntries(ds.map(m => [m, 1])) } }); },

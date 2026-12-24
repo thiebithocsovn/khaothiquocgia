@@ -16,5 +16,5 @@ if (noi) {
 let dem = null;
 try { dem = getCache({ namespace: 'khao-thi' }); } catch (e) { console.error('Không có bộ nhớ đệm:', e.message); }
 
-const { xuLy } = taoUngDung({ pool, dem, maThietLap: process.env.MA_THIET_LAP || '', biMat: process.env.KHOA_BI_MAT || noi });
+const { xuLy } = taoUngDung({ pool, khu: process.env.VERCEL_ENV === 'production' ? 'kt' : 'kt_thu', dem, maThietLap: process.env.MA_THIET_LAP || '', biMat: process.env.KHOA_BI_MAT || noi });
 export default { fetch: xuLy };

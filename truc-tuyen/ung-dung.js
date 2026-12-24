@@ -9,8 +9,8 @@ import { Loi, loi } from './loi.js';
 
 const giai = promisify(zlib.gunzip), CO_THAN = 4_400_000, CO_GIAI = 24_000_000;
 
-export function taoUngDung({ pool, dem, maThietLap, biMat, gio = Date.now }) {
-  const csdl = pool && taoCSDL(pool), bao = taoBao(dem, gio), moi = { csdl, bao, gio, maThietLap, biMat };
+export function taoUngDung({ pool, khu, dem, maThietLap, biMat, gio = Date.now }) {
+  const csdl = pool && taoCSDL(pool, khu), bao = taoBao(dem, gio), moi = { csdl, bao, gio, maThietLap, biMat };
   const duong = [];
   for (const [goc, ds] of [['/api/qt', duongQuanTri(moi)], ['/api/may', duongMay(moi)]])
     for (const [k, f] of Object.entries(ds)) {

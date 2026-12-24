@@ -25,18 +25,21 @@ CREATE TABLE IF NOT EXISTS kt.nhat_ky (id bigserial PRIMARY KEY, luc bigint NOT 
 ` + BANG.map(b => `ALTER TABLE kt.${b} ENABLE ROW LEVEL SECURITY;`).join('\n');
 
 // taoCSDL bọc một nhóm kết nối PostgreSQL. Bảng được lập ở lần dùng đầu tiên của mỗi phiên bản đang chạy.
-export function taoCSDL(pool) {
+// khu: tên khu dữ liệu. Bản thử trên Vercel dùng khu riêng để không đụng vào dữ liệu thật.
+export function taoCSDL(pool, khu = 'kt') {
+  if (!/^[a-z_]{2,20}$/.test(khu)) throw new Error('Tên khu dữ liệu không hợp lệ');
+  const doi = sql => khu === 'kt' ? sql : sql.replace(/\bkt\b/g, khu);
   let san;
   const lap = () => (san ||= (async () => {
     const c = await pool.connect();
     try { // hai bản cùng khởi động một lúc thì chờ nhau
-      await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(481516)'); await c.query(LUOC_DO); await c.query('COMMIT');
+      await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(481516)'); await c.query(doi(LUOC_DO)); await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   })().catch(e => { san = null; throw e; }));
   const boc = q => ({
-    hoi: async (sql, ...ts) => (await q.query(sql, ts)).rows,
-    mot: async (sql, ...ts) => (await q.query(sql, ts)).rows[0],
-    lam: async (sql, ...ts) => (await q.query(sql, ts)).rowCount,
+    hoi: async (sql, ...ts) => (await q.query(doi(sql), ts)).rows,
+    mot: async (sql, ...ts) => (await q.query(doi(sql), ts)).rows[0],
+    lam: async (sql, ...ts) => (await q.query(doi(sql), ts)).rowCount,
   });
   return {
     async dung() { await lap(); return boc(pool); },

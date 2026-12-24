@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import pg from 'pg';
 import { taoUngDung } from './ung-dung.js';
+import { taoBao } from './bao.js';
 
 const CSDL = process.env.CSDL_THU || 'postgres://postgres@localhost:5499/postgres';
 const MA = 'ma-thiet-lap-de-thu', MK = 'matkhau-rat-dai-1';
@@ -257,6 +258,35 @@ test('bảng nằm ngoài khu public và người lạ trong cơ sở dữ liệ
     await c.query("BEGIN; DROP ROLE IF EXISTS nguoi_la; CREATE ROLE nguoi_la; SET LOCAL ROLE nguoi_la");
     await assert.rejects(c.query('SELECT * FROM kt.quan_tri'), /permission denied/);
   } finally { await c.query('ROLLBACK'); c.release(); }
+});
+
+test('bản thử dùng khu dữ liệu riêng, không đụng dữ liệu thật', async () => {
+  await chuHe();
+  await pool.query('DROP SCHEMA IF EXISTS kt_thu CASCADE');
+  app = taoUngDung({ pool, khu: 'kt_thu', maThietLap: 'ma-thu', biMat: 'x', gio: () => gio });
+  const q = khach();
+  assert.equal((await q.ok('/api/qt/tinh-trang')).da_thiet_lap, false);
+  await q.ok('/api/qt/thiet-lap', { ma: 'ma-thu', ho_ten: 'Người Thử', dang_nhap: 'thu', mat_khau: MK });
+  const m = await noiMay(q); await dongBo(m);
+  assert.equal((await pool.query('SELECT count(*)::int n FROM kt.quan_tri')).rows[0].n, 1);
+  assert.equal((await pool.query('SELECT count(*)::int n FROM kt.may')).rows[0].n, 0);
+  assert.equal((await pool.query('SELECT count(*)::int n FROM kt_thu.may')).rows[0].n, 1);
+});
+
+test('bộ nhớ đệm của Vercel hỏng hay trống thì máy vẫn biết có lệnh', async () => {
+  for (const dem of [{ get: async () => { throw new Error('hỏng'); }, set: async () => { throw new Error('hỏng'); } }, { get: async () => null, set: async () => {} }]) {
+    const b = taoBao(dem, () => gio);
+    await b.coLenh(['m1']); await b.dangXem();
+    assert.deepEqual(await b.hoi('m1'), { co: true, xem: true });
+    await b.het('m1');
+    assert.deepEqual(await b.hoi('m1'), { co: false, xem: true });
+  }
+  let kho = null; const chung = { get: async () => kho, set: async (k, v) => { kho = JSON.parse(JSON.stringify(v)); } };
+  const a = taoBao(chung, () => gio), b = taoBao(chung, () => gio); // hai hàm chạy song song
+  await a.coLenh(['m1']);
+  assert.equal((await b.hoi('m1')).co, true);
+  gio += 10; await b.het('m1');
+  assert.equal((await a.hoi('m1')).co, false);
 });
 
 test('chưa nối cơ sở dữ liệu thì báo rõ, không sập', async () => {
