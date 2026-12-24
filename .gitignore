@@ -10,3 +10,7 @@ KhaoThi-DuLieu/
 /khaothiquocgia
 _trang/
 *.syso
+
+# Phần chạy trên Vercel
+node_modules/
+.vercel/

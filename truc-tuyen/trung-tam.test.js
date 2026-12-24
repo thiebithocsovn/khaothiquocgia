@@ -1,0 +1,266 @@
+// Kiểm thử trên PostgreSQL thật. Chạy: CSDL_THU=postgres://… npm test
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+import pg from 'pg';
+import { taoUngDung } from './ung-dung.js';
+
+const CSDL = process.env.CSDL_THU || 'postgres://postgres@localhost:5499/postgres';
+const MA = 'ma-thiet-lap-de-thu', MK = 'matkhau-rat-dai-1';
+let pool, uid, gio, app;
+
+before(() => { pool = new pg.Pool({ connectionString: CSDL, max: 5 }); });
+after(() => pool.end());
+beforeEach(async () => {
+  await pool.query('DROP SCHEMA IF EXISTS kt CASCADE');
+  gio = 1_800_000_000_000;
+  app = taoUngDung({ pool, maThietLap: MA, biMat: 'bi-mat-de-thu', gio: () => gio });
+});
+
+// khach là một trình duyệt hoặc một máy chủ trường, tự giữ cookie.
+function khach(dau = {}) {
+  let cookie = '';
+  const goi = async (duong, than, them = {}) => {
+    const nhiPhan = than instanceof Uint8Array;
+    const r = await app.xuLy(new Request('https://trungtam.test' + duong, {
+      method: them.pt || (than === undefined ? 'GET' : 'POST'), body: than === undefined ? undefined : nhiPhan ? than : JSON.stringify(than),
+      headers: { ...(than !== undefined && !nhiPhan && { 'Content-Type': 'application/json' }), 'x-real-ip': '1.2.3.4', ...(cookie && { cookie }), ...dau, ...them.dau },
+    }));
+    const c = r.headers.get('set-cookie');
+    if (c) cookie = c.split(';')[0];
+    const b = Buffer.from(await r.arrayBuffer());
+    return { ma: r.status, k: r.headers.get('content-type')?.includes('json') ? JSON.parse(b) : b, cookie: c };
+  };
+  goi.ok = async (...a) => { const r = await goi(...a); assert.equal(r.ma, 200, a[0] + ' ' + JSON.stringify(r.k)); return r.k; };
+  return goi;
+}
+async function chuHe() {
+  const q = khach();
+  await q.ok('/api/qt/thiet-lap', { ma: MA, ho_ten: 'Trần Quản Trị', dang_nhap: 'tong', mat_khau: MK });
+  return q;
+}
+async function noiMay(q, ten = 'Máy Na Rì') {
+  const { ma } = await q.ok('/api/qt/ma-ket-noi', { ten });
+  const { publicKey } = crypto.generateKeyPairSync('x25519');
+  const r = await khach().ok('/api/may/ket-noi', { ma, ten, khoa_cong: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64'), phien_ban: '3.16.0' });
+  const m = khach({ Authorization: `Bearer ${r.id}.${r.khoa}` });
+  m.id = r.id;
+  return m;
+}
+const PHAN = {
+  truong: [{ id: 't1', ten: 'Trường Na Rì', tinh: 'Thái Nguyên', trang_thai: 'hoat_dong', giao_vien: 2 }],
+  tai_khoan: [{ id: 'a1', ten: 'Nông Lam', dang_nhap: 'lam', truong: 't1', ten_truong: 'Trường Na Rì', vai: 'giao_vien', trang_thai: 'hoat_dong' }],
+  ca: [{ ky: 'k1', ten: 'Giữa kì', trang_thai: 'dang_thi', so_em: 30, da_nop: 4 }], de: [{ id: 'd1', ten: 'Đề Tin 6', so_cau: 20 }],
+};
+const bam = v => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
+const dongBo = (m, them = {}, phan = PHAN) => m.ok('/api/may/dong-bo', { phien_ban: '3.16.0', ten_he_thong: 'THCS Na Rì', tt: { vai: 'tat_ca', nhieu_truong: true, dia_chi: 'thi.nari.edu.vn' }, bam: Object.fromEntries(Object.entries(phan).map(([k, v]) => [k, bam(v)])), phan, ket_qua: [], ...them });
+
+test('thiết lập chỉ làm được một lần, phải có đúng mã', async () => {
+  const q = khach();
+  assert.deepEqual(await q.ok('/api/qt/tinh-trang'), { csdl: true, da_thiet_lap: false, dang_nhap: false });
+  const tk = { ho_ten: 'Trần Quản Trị', dang_nhap: 'tong', mat_khau: MK };
+  assert.equal((await q('/api/qt/thiet-lap', { ...tk, ma: 'sai' })).ma, 403);
+  assert.equal((await q('/api/qt/thiet-lap', { ...tk, ma: MA, mat_khau: 'ngan' })).ma, 400);
+  const r = await q('/api/qt/thiet-lap', { ...tk, ma: MA });
+  assert.equal(r.ma, 200);
+  assert.match(r.cookie, /HttpOnly/); assert.match(r.cookie, /Secure/); assert.match(r.cookie, /SameSite=Strict/);
+  assert.equal((await q.ok('/api/qt/toi')).ten, 'Trần Quản Trị');
+  const la = khach();
+  assert.equal((await la('/api/qt/thiet-lap', { ...tk, dang_nhap: 'keXau', ma: MA })).ma, 403, 'mã đã dùng thì hết hiệu lực');
+  const { rows } = await pool.query('SELECT mat_khau FROM kt.quan_tri');
+  assert.ok(!rows[0].mat_khau.includes(MK));
+});
+
+test('chưa đặt mã trên Vercel thì không ai thiết lập được', async () => {
+  app = taoUngDung({ pool, maThietLap: '', biMat: 'x', gio: () => gio });
+  assert.equal((await khach()('/api/qt/thiet-lap', { ma: '', ho_ten: 'Kẻ Xấu', dang_nhap: 'xau', mat_khau: MK })).ma, 403);
+});
+
+test('đăng nhập: sai nhiều lần bị chặn, đăng xuất và đổi mật khẩu làm phiên cũ hết hiệu lực', async () => {
+  const q = await chuHe(), khac = khach();
+  await khac.ok('/api/qt/dang-nhap', { dang_nhap: 'TONG ', mat_khau: MK });
+  await khac.ok('/api/qt/toi');
+  assert.equal((await q('/api/qt/doi-mat-khau', { cu: 'sai', moi: MK + 'x' })).ma, 400);
+  await q.ok('/api/qt/doi-mat-khau', { cu: MK, moi: MK + 'x' });
+  await q.ok('/api/qt/toi');
+  assert.equal((await khac('/api/qt/toi')).ma, 401, 'máy khác phải đăng nhập lại');
+  await q.ok('/api/qt/dang-xuat', {});
+  assert.equal((await q('/api/qt/toi')).ma, 401);
+  let r;
+  for (let i = 0; i < 6; i++) r = await khac('/api/qt/dang-nhap', { dang_nhap: 'tong', mat_khau: 'sai' + i });
+  assert.equal(r.ma, 429);
+  assert.equal((await khac('/api/qt/dang-nhap', { dang_nhap: 'tong', mat_khau: MK + 'x' })).ma, 429, 'đang bị chặn thì mật khẩu đúng cũng phải chờ');
+  gio += 16 * 60_000;
+  await khac.ok('/api/qt/dang-nhap', { dang_nhap: 'tong', mat_khau: MK + 'x' });
+  gio += 13 * 3600_000;
+  assert.equal((await khac('/api/qt/toi')).ma, 401, 'bỏ đó nửa ngày thì phải đăng nhập lại');
+});
+
+test('mọi đường của quản trị đều cần đăng nhập và đúng nguồn', async () => {
+  const q = await chuHe();
+  for (const [d, t] of [['/api/qt/toi'], ['/api/qt/tong'], ['/api/qt/lenh'], ['/api/qt/lenh', { may: ['x'], loai: 'tai_khoan', y: {} }], ['/api/qt/ma-ket-noi', { ten: 'x' }], ['/api/qt/may', { id: 'x', viec: 'go' }], ['/api/qt/quan-tri'], ['/api/qt/quan-tri', { viec: 'them' }], ['/api/qt/nhat-ky'], ['/api/qt/chia-de', {}]])
+    assert.equal((await khach()(d, t)).ma, 401, d);
+  assert.equal((await q('/api/qt/ma-ket-noi', { ten: 'x' }, { dau: { Origin: 'https://trang-la.test' } })).ma, 403);
+  assert.equal((await q('/api/qt/ma-ket-noi', { ten: 'x' }, { dau: { 'Content-Type': 'text/plain' } })).ma, 415);
+  assert.equal((await q('/api/qt/khong-co')).ma, 404);
+});
+
+test('ghép máy chủ bằng mã một lần, mã hết hạn sau một ngày', async () => {
+  const q = await chuHe();
+  const { ma } = await q.ok('/api/qt/ma-ket-noi', { ten: 'Trường A' });
+  assert.match(ma, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const y = { ma: ma.toLowerCase().replaceAll('-', ' '), ten: 'Máy A', khoa_cong: Buffer.alloc(32, 7).toString('base64'), phien_ban: '3.16.0' };
+  const r = await khach().ok('/api/may/ket-noi', y);
+  assert.ok(r.id && r.khoa.length > 30);
+  assert.equal((await khach()('/api/may/ket-noi', y)).ma, 400, 'mã đã dùng');
+  const hai = await q.ok('/api/qt/ma-ket-noi', { ten: 'Trường B' });
+  gio += 25 * 3600_000;
+  assert.equal((await khach()('/api/may/ket-noi', { ...y, ma: hai.ma })).ma, 400, 'mã quá hạn');
+  const { rows } = await pool.query('SELECT bam_khoa FROM kt.may');
+  assert.ok(!rows[0].bam_khoa.includes(r.khoa), 'không lưu khóa ở dạng đọc được');
+});
+
+test('máy chủ gửi số liệu, chỉ phải gửi lại phần đã đổi; quản trị thấy đủ', async () => {
+  const q = await chuHe(), m = await noiMay(q);
+  assert.equal((await khach({ Authorization: `Bearer ${m.id}.saikhoa` })('/api/may/dong-bo', {})).ma, 401);
+  let r = await dongBo(m, {}, PHAN);
+  assert.deepEqual(r.can, []); assert.deepEqual(r.lenh, []);
+  const than = { phien_ban: '3.16.0', bam: { truong: bam(PHAN.truong), tai_khoan: 'khac', ca: bam(PHAN.ca), de: bam(PHAN.de) }, phan: {}, ket_qua: [] };
+  r = await m.ok('/api/may/dong-bo', zlib.gzipSync(JSON.stringify(than)), { dau: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' } });
+  assert.deepEqual(r.can, ['tai_khoan']);
+  const k = await q.ok('/api/qt/tong?phan=truong,tai_khoan,ca,de');
+  assert.equal(k.may.length, 1);
+  assert.equal(k.may[0].ten, 'Máy Na Rì'); assert.equal(k.may[0].phien_ban, '3.16.0'); assert.equal(k.may[0].lan_cuoi, gio);
+  assert.deepEqual(k.may[0].tt, { vai: '', nhieu_truong: false, dia_chi: '' }); assert.equal(k.may[0].khoa_cong, undefined); assert.equal(k.may[0].bam_khoa, undefined);
+  assert.equal(k.phan.tai_khoan[m.id][0].ten, 'Nông Lam'); assert.equal(k.phan.ca[m.id][0].da_nop, 4);
+  const lai = await q.ok('/api/qt/tong?phan=truong,tai_khoan,ca,de&bam=' + k.bam);
+  assert.equal(lai.phan, undefined, 'không đổi thì không gửi lại'); assert.equal(lai.may.length, 1);
+});
+
+test('lệnh chờ máy chủ bật lên, làm đúng một lượt, mật khẩu tạm chỉ xem được một lần', async () => {
+  const q = await chuHe(), m = await noiMay(q);
+  await dongBo(m);
+  assert.deepEqual(await khach().ok('/api/may/goi?may=' + m.id), { co: false, xem: false });
+  const { lenh: [id] } = await q.ok('/api/qt/lenh', { may: [m.id], loai: 'tai_khoan', y: { id: 'a1', lenh: 'dat_lai' } });
+  assert.equal((await khach().ok('/api/may/goi?may=' + m.id)).co, true, 'máy hỏi nhanh thì biết có lệnh');
+  let r = await dongBo(m);
+  assert.deepEqual(r.lenh.map(l => [l.id, l.loai, l.y.lenh, l.nguoi]), [[id, 'tai_khoan', 'dat_lai', 'Trần Quản Trị']]);
+  assert.equal((await khach().ok('/api/may/goi?may=' + m.id)).co, false);
+  assert.deepEqual((await dongBo(m)).lenh, [], 'vừa giao xong thì chưa giao lại');
+  gio += 3 * 60_000;
+  assert.equal((await dongBo(m)).lenh.length, 1, 'chưa thấy báo kết quả thì giao lại, máy tự nhận ra lệnh cũ');
+  r = await dongBo(m, { ket_qua: [{ id, ok: true, kq: { mat_khau: '55667788' } }] });
+  assert.deepEqual(r.nhan, [id]);
+  const { ds } = await q.ok('/api/qt/lenh');
+  assert.equal(ds[0].trang_thai, 'xong'); assert.equal(ds[0].co_mk, true); assert.match(ds[0].mo_ta, /Nông Lam/);
+  assert.ok(!JSON.stringify(ds).includes('55667788'));
+  assert.ok(!JSON.stringify((await pool.query('SELECT * FROM kt.lenh')).rows).includes('55667788'), 'cơ sở dữ liệu không giữ mật khẩu đọc được');
+  assert.deepEqual((await q.ok('/api/qt/lenh/mat-khau', { id })).mat_khaus, [{ ten: 'Nông Lam', dang_nhap: 'lam', mat_khau: '55667788' }]);
+  assert.equal((await q('/api/qt/lenh/mat-khau', { id })).ma, 404);
+});
+
+test('lệnh lạ bị từ chối; lệnh chưa giao thì hủy được; lệnh hỏng báo lý do', async () => {
+  const q = await chuHe(), m = await noiMay(q);
+  await dongBo(m);
+  for (const y of [{ may: [m.id], loai: 'xoa_het', y: {} }, { may: [m.id], loai: 'tai_khoan', y: { lenh: 'ma_dang_ky' } }, { may: ['la'], loai: 'tai_khoan', y: { id: 'a1', lenh: 'khoa' } }, { may: [], loai: 'tai_khoan', y: { lenh: 'khoa' } }])
+    assert.notEqual((await q('/api/qt/lenh', y)).ma, 200, JSON.stringify(y));
+  const { lenh: [a] } = await q.ok('/api/qt/lenh', { may: [m.id], loai: 'tai_khoan', y: { id: 'a1', lenh: 'khoa', ly_do: 'Nghỉ' } });
+  await q.ok('/api/qt/lenh/huy', { id: a });
+  assert.deepEqual((await dongBo(m)).lenh, []);
+  const { lenh: [b] } = await q.ok('/api/qt/lenh', { may: [m.id], loai: 'truong', y: { id: 't1', lenh: 'khoa' } });
+  await dongBo(m);
+  assert.equal((await q('/api/qt/lenh/huy', { id: b })).ma, 400, 'đã giao thì không hủy được nữa');
+  await dongBo(m, { ket_qua: [{ id: b, ok: false, loi: 'Không có trường này.' }] });
+  const { ds } = await q.ok('/api/qt/lenh');
+  assert.deepEqual(ds.map(l => [l.trang_thai, l.loi || '']), [['hong', 'Không có trường này.'], ['huy', '']]);
+});
+
+test('một máy không đụng được tới lệnh và số liệu của máy khác', async () => {
+  const q = await chuHe(), a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B');
+  await dongBo(a); await dongBo(b);
+  const { lenh: [id] } = await q.ok('/api/qt/lenh', { may: [a.id], loai: 'tai_khoan', y: { id: 'a1', lenh: 'dat_lai' } });
+  await dongBo(a);
+  const r = await dongBo(b, { ket_qua: [{ id, ok: true, kq: { mat_khau: 'gia-mao' } }] });
+  assert.deepEqual(r.lenh, []);
+  assert.equal((await q.ok('/api/qt/lenh')).ds[0].trang_thai, 'da_gui');
+});
+
+test('khóa thì máy tạm ngừng, gỡ thì máy bị ngắt hẳn và số liệu biến mất', async () => {
+  const q = await chuHe(), m = await noiMay(q);
+  await dongBo(m);
+  await q.ok('/api/qt/may', { id: m.id, viec: 'doi_ten', ten: 'Trường Na Rì 1' });
+  await q.ok('/api/qt/may', { id: m.id, viec: 'khoa' });
+  let r = await m('/api/may/dong-bo', {});
+  assert.deepEqual([r.ma, r.k.ly_do], [403, 'khoa']);
+  await q.ok('/api/qt/may', { id: m.id, viec: 'mo' });
+  await dongBo(m);
+  assert.equal((await q.ok('/api/qt/tong')).may[0].ten, 'Trường Na Rì 1', 'tên do quản trị đặt thì máy không đè');
+  await q.ok('/api/qt/may', { id: m.id, viec: 'go' });
+  r = await m('/api/may/dong-bo', {});
+  assert.deepEqual([r.ma, r.k.ly_do], [401, 'da_go']);
+  assert.equal((await pool.query('SELECT count(*)::int n FROM kt.phan')).rows[0].n, 0);
+  const hai = await noiMay(q);
+  await hai.ok('/api/may/ngat', {});
+  assert.equal((await q.ok('/api/qt/tong')).may.length, 0, 'máy tự ngắt thì cũng biến khỏi danh sách');
+});
+
+test('chia đề từ máy này sang máy khác, nội dung đi qua ở dạng khóa', async () => {
+  const q = await chuHe(), a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B'), c = await noiMay(q, 'Máy C');
+  await dongBo(a); await dongBo(b); await dongBo(c);
+  assert.equal((await q('/api/qt/chia-de', { may: a.id, de: 'khong-co', nhan: [{ may: b.id }] })).ma, 404);
+  await q.ok('/api/qt/chia-de', { may: a.id, de: 'd1', loi_nhan: 'Dùng cho lớp 6', nhan: [{ may: b.id, truong: 't1' }, { may: a.id }] });
+  let r = await dongBo(a);
+  assert.deepEqual(r.lenh.map(l => l.loai).sort(), ['chia_de', 'gui_de']);
+  const gui = r.lenh.find(l => l.loai === 'gui_de').y;
+  assert.equal(gui.de, 'd1'); assert.deepEqual(gui.nhan.map(n => n.may), [b.id]); assert.equal(Buffer.from(gui.nhan[0].khoa_cong, 'base64').length, 32);
+  const p = [crypto.randomBytes(200_000), crypto.randomBytes(5000)], d = '/api/may/chuyen/' + gui.chuyen;
+  assert.equal((await b(d + '/0', p[0], { pt: 'PUT' })).ma, 403, 'chỉ máy có đề được gửi');
+  await a.ok(d + '/0', p[0], { pt: 'PUT' }); await a.ok(d + '/1', p[1], { pt: 'PUT' });
+  assert.equal((await b(d + '/0')).ma, 403, 'gửi chưa xong thì chưa tải được');
+  await a.ok(d + '/xong', { so_phan: 2, khoa: { [b.id]: 'khoa-kin-cua-b' } });
+  r = await dongBo(b);
+  assert.equal(r.lenh.length, 1);
+  const nhan = r.lenh[0];
+  assert.equal(nhan.loai, 'nhan_de');
+  assert.deepEqual([nhan.y.chuyen, nhan.y.so_phan, nhan.y.khoa, nhan.y.den, nhan.y.loi_nhan, nhan.y.ten, nhan.y.tu], [gui.chuyen, 2, 'khoa-kin-cua-b', [{ loai: 'truong', id: 't1' }], 'Dùng cho lớp 6', 'Đề Tin 6', 'Máy A']);
+  assert.equal((await c(d + '/0')).ma, 403, 'máy không được chia thì không tải được');
+  assert.ok((await b.ok(d + '/0')).equals(p[0])); assert.ok((await b.ok(d + '/1')).equals(p[1]));
+  await dongBo(b, { ket_qua: [{ id: nhan.id, ok: true }] });
+  assert.equal((await pool.query('SELECT count(*)::int n FROM kt.chuyen_phan')).rows[0].n, 0, 'giao xong thì dọn');
+});
+
+test('nhiều quản trị: thêm, khóa, không tự khóa mình, mật khẩu tạm phải đổi', async () => {
+  const q = await chuHe(), hai = khach();
+  const { id, mat_khau } = await q.ok('/api/qt/quan-tri', { viec: 'them', ho_ten: 'Lê Thứ Hai', dang_nhap: 'hai' });
+  await hai.ok('/api/qt/dang-nhap', { dang_nhap: 'hai', mat_khau });
+  assert.equal((await hai.ok('/api/qt/toi')).phai_doi, true);
+  assert.equal((await hai('/api/qt/tong')).k.ly_do, 'doi_mat_khau');
+  await hai.ok('/api/qt/doi-mat-khau', { moi: MK + '2' });
+  await hai.ok('/api/qt/tong');
+  const { ds } = await q.ok('/api/qt/quan-tri');
+  assert.equal(ds.length, 2); assert.ok(!JSON.stringify(ds).includes('mat_khau'));
+  assert.equal((await q('/api/qt/quan-tri', { viec: 'khoa', id: ds.find(x => x.dang_nhap === 'tong').id })).ma, 400);
+  await q.ok('/api/qt/quan-tri', { viec: 'khoa', id });
+  assert.equal((await hai('/api/qt/tong')).ma, 401);
+  assert.equal((await hai('/api/qt/dang-nhap', { dang_nhap: 'hai', mat_khau: MK + '2' })).ma, 403);
+  const nk = await q.ok('/api/qt/nhat-ky');
+  assert.ok(nk.ds.some(x => x.viec === 'qt_khoa' && x.nguoi_ten === 'Trần Quản Trị' && x.ct.includes('Lê Thứ Hai')));
+});
+
+test('bảng nằm ngoài khu public và người lạ trong cơ sở dữ liệu không đọc được', async () => {
+  await chuHe();
+  const { rows } = await pool.query("SELECT schemaname, tablename, rowsecurity FROM pg_tables WHERE tablename IN ('quan_tri','may','phien','lenh','chuyen_phan')");
+  assert.equal(rows.length, 5); assert.ok(rows.every(r => r.schemaname === 'kt' && r.rowsecurity));
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN; DROP ROLE IF EXISTS nguoi_la; CREATE ROLE nguoi_la; SET LOCAL ROLE nguoi_la");
+    await assert.rejects(c.query('SELECT * FROM kt.quan_tri'), /permission denied/);
+  } finally { await c.query('ROLLBACK'); c.release(); }
+});
+
+test('chưa nối cơ sở dữ liệu thì báo rõ, không sập', async () => {
+  app = taoUngDung({ pool: null, maThietLap: MA, biMat: 'x' });
+  assert.deepEqual(await khach().ok('/api/qt/tinh-trang'), { csdl: false, da_thiet_lap: false, dang_nhap: false });
+  assert.equal((await khach()('/api/qt/dang-nhap', { dang_nhap: 'a', mat_khau: 'b' })).ma, 503);
+});

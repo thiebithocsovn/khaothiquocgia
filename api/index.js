@@ -1,0 +1,17 @@
+// Điểm vào trên Vercel: mọi đường /api/… đi qua đây (xem vercel.json).
+import pg from 'pg';
+import { attachDatabasePool, getCache } from '@vercel/functions';
+import { taoUngDung } from '../truc-tuyen/ung-dung.js';
+
+const noi = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+let pool = null;
+if (noi) {
+  pool = new pg.Pool({ connectionString: noi, max: 5, idleTimeoutMillis: 5000, connectionTimeoutMillis: 15_000 });
+  pool.on('error', e => console.error('Kết nối cơ sở dữ liệu bị ngắt:', e.message));
+  attachDatabasePool(pool);
+}
+let dem = null;
+try { dem = getCache({ namespace: 'khao-thi' }); } catch (e) { console.error('Không có bộ nhớ đệm:', e.message); }
+
+const { xuLy } = taoUngDung({ pool, dem, maThietLap: process.env.MA_THIET_LAP || '', biMat: process.env.KHOA_BI_MAT || noi });
+export default { fetch: xuLy };

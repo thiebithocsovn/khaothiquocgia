@@ -64,6 +64,7 @@ type CauHinh struct {
 	Duyet       map[string]PhieuDuyet `json:"duyet,omitempty"`
 	ChiHTTPS    bool                  `json:"chi_https,omitempty"`     // bắt máy học sinh cài chứng chỉ; mặc định học sinh vào thẳng, không cài gì
 	DiaChiNgoai string                `json:"dia_chi_ngoai,omitempty"` // tên miền Internet trỏ về máy này qua đường hầm
+	TrucTuyen   *TrucTuyen            `json:"truc_tuyen,omitempty"`    // kết nối tới trang quản trị trung tâm
 }
 
 // TrangChu là tên, thông báo và dòng hỗ trợ do quản trị đặt, hiện ở web học sinh và trang đăng nhập của giáo viên.
@@ -134,6 +135,7 @@ type MayChu struct {
 	motLuu      sync.Mutex // mỗi lúc chỉ lưu một ca ra thư mục
 	khoLuu      sync.Mutex
 	dangLuu     map[string]*dangLuu
+	trucTuyen   trucTuyenNho
 	bamCho      chan struct{} // giới hạn số lần băm mật khẩu cùng lúc
 	tinh        khoTinh
 	nhip        atomic.Int64
@@ -205,7 +207,8 @@ func Mo(thuMuc string) (*MayChu, error) {
 	if m.laTruong() && m.ch.MayDuPhong != nil && m.ch.MayDuPhong.URL != "" && !m.ch.BiThayThe {
 		m.kiemTraBiThayThe(nc) // máy chính cũ bật lại: hỏi trước khi nhận bài
 	}
-	m.nen.Add(2)
+	m.nen.Add(3)
+	go func() { defer m.nen.Done(); m.vongTrucTuyen() }()
 	go func() { defer m.nen.Done(); m.vongNen(nc) }()
 	go func() { defer m.nen.Done(); m.vongLuuTru() }()
 	return m, nil
@@ -474,6 +477,7 @@ func (m *MayChu) Handler() http.Handler {
 	m.duongHocSinh(x)
 	m.duongTaiKhoan(x)
 	m.duongTruong(x)
+	m.duongTrucTuyen(x)
 	m.duongQuanLy(x)
 	m.duongNhapCu(x)
 	m.duongTongHop(x)

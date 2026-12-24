@@ -2,7 +2,8 @@
 // sửa bản riêng không đụng tới đề gốc. Danh sách học sinh và điểm không đi theo.
 import { h, thay, api, mach, lam, hop, ngay, diem, congThuc } from './chung.js';
 import { hinh } from './cong.js';
-import { chonDe, khongDau } from './de-cu.js';
+import { chonDe } from './de-cu.js';
+import { khongDau } from './bang.js';
 import { cauXem } from './de-thi.js';
 import { LOAI } from './soan-cau.js';
 

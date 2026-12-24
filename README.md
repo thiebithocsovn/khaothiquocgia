@@ -1,6 +1,6 @@
 # Khảo thí
 
-**Bản 3.15.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.16.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -252,6 +252,27 @@ Tích ô đầu dòng để duyệt, khóa, mở khóa, đặt lại mật khẩ
 - Bấm **Sửa** ở bảng *Đề đang chia* để thu hồi. Bản riêng người khác đã lấy thì vẫn còn.
 - Chia đề là đưa cả đáp án. Đề đang có ca thi chưa xong thì chương trình nhắc trước khi chia.
 
+## Quản trị trung tâm trên mạng
+
+Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) cho một người theo dõi và quản lý **mọi máy chủ Khảo Thí** đã kết nối, mở được cả khi máy của trường đang tắt. Việc thi vẫn chạy trên máy chủ của trường. Mất Internet thì ca thi trong mạng trường không bị ảnh hưởng.
+
+**Nối một máy chủ:** ở trang trung tâm, mục *Máy chủ*, bấm **Kết nối máy chủ** để lấy mã. Trên máy chủ của trường (bản 3.16.0 trở lên), đăng nhập quản trị hệ thống, vào *Máy chủ*, khung *Quản trị trung tâm*, bấm **Nhập mã kết nối**. Mã dùng một lần, hết hạn sau một ngày.
+
+| Việc | Cách chạy |
+|---|---|
+| Theo dõi | Máy nào đang bật, bản nào, ca nào đang thi, bao nhiêu em đã vào và đã nộp, điểm trung bình từng ca |
+| Trường, giáo viên | Thêm, duyệt, sửa, cấp quyền, khóa, đặt lại mật khẩu, đăng xuất, xóa; làm cho nhiều người một lúc |
+| Chia đề | Chọn một đề ở máy này, chia cho trường ở máy khác. Đề đi qua mạng ở dạng khóa, chỉ máy nhận mở được |
+| Máy đang tắt | Lệnh nằm chờ tối đa 30 ngày, máy bật lên là làm. Chưa giao thì hủy được |
+| Nhiều người quản trị | Mỗi người một tài khoản, có nhật ký ai làm gì |
+
+- **Gửi lên mạng:** tên trường, tài khoản giáo viên, tên và tình trạng ca thi, số em, điểm trung bình, tên đề. **Không gửi:** tên học sinh, bài làm, điểm từng em, câu hỏi, mật khẩu, mã mở đề.
+- Người quản trị trung tâm đặt lại được mật khẩu và đổi quyền trên máy của trường, nên chỉ nhập mã do người mình biết đưa. Trường ngắt kết nối lúc nào cũng được. Quản trị hệ thống cuối cùng của một máy chủ thì không khóa hay xóa từ xa được.
+- Mật khẩu tạm chỉ xem được một lần và chỉ giữ ba ngày, ở dạng khóa.
+- Có người đang mở trang thì máy chủ nhận lệnh sau khoảng 15 giây, số liệu mới mỗi phút. Bình thường máy gửi số liệu 15 phút một lần (ban đêm mỗi giờ một lần) và gửi ngay khi có thay đổi, để không dùng hết lượt miễn phí của Vercel và Neon.
+
+**Dựng riêng một trung tâm khác:** nối kho mã nguồn vào một dự án Vercel, thêm cơ sở dữ liệu Neon trong mục Storage, đặt biến `MA_THIET_LAP` là một chuỗi ngẫu nhiên dài, triển khai, rồi mở `/quan-tri/#ma=<chuỗi đó>` để tạo tài khoản đầu tiên. Mã chỉ dùng được một lần. Quên mật khẩu tổng thì đổi `MA_THIET_LAP` sang chuỗi khác, triển khai lại và tạo lại với cùng tên đăng nhập. Mã nguồn phần này nằm ở `truc-tuyen/`, chạy thử bằng `npm run chay`.
+
 ## Một đề cho nhiều lớp
 
 1. Soạn một đề. Ở bước **Học sinh**, nhập danh sách lớp đầu tiên, rồi bấm **Thêm lớp** cho từng lớp sau: chọn lớp đã nhập ở ca thi trước, hoặc chọn file Excel. Một file có nhiều lớp (cột *Lớp*) cũng được.
@@ -337,6 +358,7 @@ Cửa sổ chương trình ghi rõ chỗ cất ở dòng *Dữ liệu*. Dùng b�
 | `ca/*.db` | Mỗi ca thi một file: bài làm, nhật ký, điểm |
 | `ca/*.db.tep/` | Tệp thực hành học sinh đã nộp trong ca đó. Sao lưu phải chép cả thư mục này |
 | `luu-tru/` | Các ca đã thi xong, tự lưu theo năm, tháng, ngày, giờ và lớp. Có **đáp án, bài làm và điểm** đọc được |
+| `lenh-tu-xa.json` | Các lệnh từ quản trị trung tâm đã làm, để không làm lại lần hai |
 | `trung-tam.db` | Đề, **đáp án chưa mã hóa**, danh sách, kết quả |
 | `bo-nao.db` | Bản đồ chương trình, kho câu hỏi đã duyệt, **khóa AI**. Máy dự phòng không chép file này |
 | `nhat-ky-quan-tri.jsonl` | Ai đã duyệt, cấp quyền, mở ca, chấm bài, lúc nào |
@@ -382,6 +404,11 @@ Những điều cần biết:
 - 5.000 em trong 50 ca cùng lúc trong mạng nội bộ, và 3.000 em trong 30 ca qua đường hầm giả lập: không lượt lỗi, 99% lượt lưu xong trong khoảng 0,1 giây.
 - Tắt ngang máy chủ giữa giờ, máy dự phòng tiếp quản: đủ bài, chấm được trên máy đó.
 - Nâng cấp từ dữ liệu của bản 1 và bản 2.
+
+**Bản 3.16.0**, bằng kiểm thử tự động (cơ sở dữ liệu PostgreSQL thật) và Chrome trên máy Linux:
+
+- Một trung tâm nối hai máy chủ, 8 trường, 59 tài khoản: thêm giáo viên, đặt lại mật khẩu rồi đăng nhập được ngay ở máy trường, khóa 10 người một lúc, chia đề từ máy này sang máy kia, giao lệnh lúc máy tắt, hủy lệnh, gỡ máy.
+- Rớt mạng đúng lúc báo kết quả rồi tắt chương trình: lệnh không bị làm hai lần. Máy này không đọc được lệnh, đề của máy khác. Tên học sinh, mật khẩu và đáp án không rời máy trường.
 
 **Bản 3.15.0**, bằng kiểm thử tự động và Chrome trên máy Linux:
 

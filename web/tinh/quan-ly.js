@@ -1,6 +1,7 @@
 // Phần của quản trị: máy chủ. Mật khẩu của chính người đang đăng nhập cũng ở đây.
 import { h, thay, api, mach, lam, hop, gioGiay, chep } from './chung.js';
 import { mucDuLieuCu } from './du-lieu-cu.js';
+import { mucTrungTam } from './truc-tuyen.js';
 
 export function doiMatKhau() {
   hop({ ten: 'Đổi mật khẩu', nut: 'Đổi mật khẩu', noiDung: [h('label.o', 'Mật khẩu hiện tại', h('input', { name: 'cu', type: 'password', required: true, autocomplete: 'current-password' })), h('label.o', 'Mật khẩu mới', h('input', { name: 'moi', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }), h('small', 'Ít nhất 8 ký tự. Các máy khác đang đăng nhập tài khoản này sẽ phải đăng nhập lại.'))], luu: async f => { await api('/api/gv/doi-mat-khau', { cu: f.cu.value, moi: f.moi.value }); mach('Đã đổi mật khẩu'); } });
@@ -8,7 +9,7 @@ export function doiMatKhau() {
 
 export async function veMayChu(khung, lap, toi) {
   let d = await api('/api/qt/may-chu'), chuKy = '';
-  const cu = d.vai !== 'du_phong' && mucDuLieuCu(toi);
+  const cu = d.vai !== 'du_phong' && mucDuLieuCu(toi), trungTam = d.vai !== 'du_phong' && mucTrungTam();
   const noi = h('div');
   const lenh = (l, xong, them = {}) => api('/api/qt/lenh', { lenh: l, ...them }).then(async r => { if (xong) mach(xong); chuKy = ''; await tai(); return r; });
   const tai = async () => { d = await api('/api/qt/may-chu'); ve(); };
@@ -16,7 +17,7 @@ export async function veMayChu(khung, lap, toi) {
     const k = JSON.stringify([d.vai, d.dia_chi, d.cho_http, d.chi_https, d.nhieu_truong, d.internet, d.so_phien, d.so_ca, d.trang_chu, d.du_phong && [d.du_phong.con_thieu > 0, d.du_phong.thay_truoc > 10, d.du_phong.url], d.dong_bo && [d.dong_bo.loi, d.dong_bo.ca]]);
     if (k === chuKy || document.querySelector('dialog[open]')) return;
     chuKy = k;
-    thay(noi, d.vai === 'du_phong' ? h('div.cot', h('div', veDuPhong()), h('div', veDiaChi())) : h('div.cot', h('div', veTai(), cu, veInternet(), veTrangChu(), veMayDuPhong()), h('div', veDiaChi(), veNhieuTruong())));
+    thay(noi, d.vai === 'du_phong' ? h('div.cot', h('div', veDuPhong()), h('div', veDiaChi())) : h('div.cot', h('div', veTai(), cu, veInternet(), veTrangChu(), veMayDuPhong()), h('div', veDiaChi(), trungTam, veNhieuTruong())));
   };
 
   function veTai() {

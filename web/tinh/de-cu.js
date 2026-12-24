@@ -4,9 +4,9 @@ import { $, h, thay, api, mach, hop, ngay, gioO, chonFile } from './chung.js';
 import { moCaThi, guiLop } from './soan.js';
 import { lopChuaMo } from './ca-thi.js';
 import { hinh } from './cong.js';
+import { khongDau } from './bang.js';
 
 const gon = s => s.toUpperCase().replace(/\s+/g, '');
-export const khongDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const daThi = x => x.soan.da_nhap > 0 || x.ca?.da_nop > 0 || ['dang_thi', 'ket_thuc', 'da_cham'].includes(x.ca?.trang_thai);
 
 // chonDe trả về đề người dùng bấm, hoặc null. moi: lấy cả đề thi chung nhiều trường.

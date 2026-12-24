@@ -59,7 +59,7 @@ const loiDan = [
 ];
 
 export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, dangNhap, dangMoKy = false,
-  trenGitHub = false, docTen = true, doiVai = true, chonMay }) {
+  trenGitHub = false, docTen = true, doiVai = true, chonMay, themMuc }) {
   const ten = h('b', 'Khảo thí'), bao = h('section.tin-truong', { hidden: true }, h('h2', 'Thông báo'), h('p')),
     hoTro = h('p.ho-tro', { hidden: true });
   const dat = t => {
@@ -88,7 +88,8 @@ export function cong({ than, tieuDe, moTa, huongDan, hocSinh = false, dangKy, da
       h('nav', { 'aria-label': 'Trợ giúp' },
         chonMay && bam('Đổi máy chủ', chonMay),
         bam('Hướng dẫn', troGiup),
-        h('a', { href: dia('gioi-thieu.html') }, 'Giới thiệu'))));
+        h('a', { href: dia('gioi-thieu.html') }, 'Giới thiệu'),
+        themMuc)));
   }
   const gioiThieu = () => xem('Giới thiệu', [h('p', loiDan[0]), h('p', 'Nhà trường quản lý tài khoản, duyệt kỳ thi và tổng hợp điểm. Dữ liệu thi được lưu trên máy chủ của trường.')]);
   const nutHocSinh = (noiDung, lop = '') => h('a' + lop, { href: '/hoc-sinh' }, noiDung);

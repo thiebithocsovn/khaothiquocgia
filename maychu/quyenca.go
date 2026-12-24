@@ -295,6 +295,8 @@ type CaCat struct {
 	DaNop     int       `json:"da_nop"`
 	Rev       int64     `json:"rev"`
 	GioRieng  bool      `json:"gio_rieng,omitempty"`
+	CoDiem    int       `json:"co_diem,omitempty"` // số em có điểm; ca cất từ bản trước không có
+	DiemTB    float64   `json:"diem_tb,omitempty"`
 }
 
 type mucCa struct {
@@ -310,7 +312,11 @@ type mucCa struct {
 func gonCa(c *truong.Ca) (CaCat, truong.TongHop) {
 	t, h := c.ThongTin(), c.TongHop()
 	tt, bd := c.TrangThai()
-	return CaCat{t.Ten, t.Mon, t.GioDuKien, t.ThoiLuong, tt, bd, h.SoEm, h.DaVao, h.DaNop, c.Rev(), t.GioRieng}, h
+	x := CaCat{Ten: t.Ten, Mon: t.Mon, GioDuKien: t.GioDuKien, ThoiLuong: t.ThoiLuong, TrangThai: tt, BatDau: bd, SoEm: h.SoEm, DaVao: h.DaVao, DaNop: h.DaNop, Rev: c.Rev(), GioRieng: t.GioRieng}
+	if tt == truong.DaCham {
+		x.CoDiem, x.DiemTB = tinhDiemTB(c)
+	}
+	return x, h
 }
 
 // cacCa liệt kê các ca thỏa điều kiện, kể cả ca đã cất.

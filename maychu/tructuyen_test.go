@@ -1,0 +1,404 @@
+package maychu
+
+import (
+	"compress/gzip"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/thiebithocsovn/khaothiquocgia/truong"
+)
+
+// trungTamGia đóng vai trang quản trị trung tâm trên Vercel, giữ đúng cách nói chuyện của truc-tuyen/may.js.
+type trungTamGia struct {
+	mu   sync.Mutex
+	url  string
+	ma   string
+	phan map[string]map[string]json.RawMessage // máy → phần → nội dung
+	bam  map[string]map[string]string
+	lenh map[string][]map[string]any // lệnh chờ của từng máy
+	kq   map[string]map[string]any   // mã lệnh → kết quả
+	khoa map[string]string           // khóa công khai của từng máy
+	goi  []map[string]any            // mọi lần đồng bộ, đã giải nén
+	tep  map[string][]byte
+	so   int
+	daGo bool
+	hong bool // giả như mất mạng
+	co   bool
+}
+
+func dungTrungTam(t *testing.T) *trungTamGia {
+	g := &trungTamGia{ma: "ABCD-EFGH-JKMN", phan: map[string]map[string]json.RawMessage{}, bam: map[string]map[string]string{}, lenh: map[string][]map[string]any{}, kq: map[string]map[string]any{}, khoa: map[string]string{}, tep: map[string][]byte{}}
+	s := httptest.NewServer(g)
+	t.Cleanup(s.Close)
+	g.url = s.URL
+	return g
+}
+
+func (g *trungTamGia) giao(may, id, loai string, y any) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.lenh[may] = append(g.lenh[may], map[string]any{"id": id, "loai": loai, "y": y, "nguoi": "Trần Tổng"})
+}
+
+func (g *trungTamGia) ketQua(id string) map[string]any {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.kq[id]
+}
+
+func (g *trungTamGia) doc(may, phan string) string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return string(g.phan[may][phan])
+}
+
+func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	tra := func(ma int, v any) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(ma)
+		json.NewEncoder(w).Encode(v)
+	}
+	if g.hong {
+		http.Error(w, "bảo trì", 502)
+		return
+	}
+	d := strings.TrimSuffix(r.URL.Path, "/")
+	than := func() (y map[string]any) {
+		var b io.Reader = r.Body
+		if r.Header.Get("Content-Encoding") == "gzip" {
+			b, _ = gzip.NewReader(r.Body)
+		}
+		json.NewDecoder(b).Decode(&y)
+		return
+	}
+	switch d {
+	case "/api/may/ket-noi":
+		y := than()
+		if y["ma"] != g.ma {
+			tra(400, map[string]string{"loi": "Mã kết nối không đúng."})
+			return
+		}
+		g.so++
+		id := fmt.Sprintf("may%d-abc", g.so)
+		g.khoa[id], g.phan[id], g.bam[id] = y["khoa_cong"].(string), map[string]json.RawMessage{}, map[string]string{}
+		tra(200, map[string]string{"id": id, "khoa": "khoa-cua-" + id, "ten": "Trường số " + fmt.Sprint(g.so)})
+		return
+	case "/api/may/goi":
+		tra(200, map[string]bool{"co": g.co, "xem": false})
+		return
+	}
+	id, khoa, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), ".")
+	if khoa != "khoa-cua-"+id || g.khoa[id] == "" || g.daGo {
+		tra(401, map[string]string{"loi": "Đã gỡ.", "ly_do": "da_go"})
+		return
+	}
+	if c, co := strings.CutPrefix(d, "/api/may/chuyen/"); co {
+		switch {
+		case r.Method == "PUT":
+			g.tep[c], _ = io.ReadAll(r.Body)
+			tra(200, map[string]bool{"ok": true})
+		case strings.HasSuffix(c, "/xong"):
+			g.tep[c], _ = json.Marshal(than())
+			tra(200, map[string]bool{"ok": true})
+		default:
+			w.Write(g.tep[c])
+		}
+		return
+	}
+	switch d {
+	case "/api/may/ngat":
+		delete(g.khoa, id)
+		tra(200, map[string]bool{"ok": true})
+	case "/api/may/dong-bo":
+		y := than()
+		g.goi = append(g.goi, y)
+		nhan := []any{}
+		for _, x := range y["ket_qua"].([]any) {
+			x := x.(map[string]any)
+			g.kq[x["id"].(string)] = x
+			nhan = append(nhan, x["id"])
+		}
+		can := []string{}
+		for ten, b := range y["bam"].(map[string]any) {
+			if v, co := y["phan"].(map[string]any)[ten]; co {
+				g.phan[id][ten], _ = json.Marshal(v)
+				g.bam[id][ten] = b.(string)
+			}
+			if g.bam[id][ten] != b {
+				can = append(can, ten)
+			}
+		}
+		lenh := []map[string]any{}
+		for _, l := range g.lenh[id] {
+			if g.kq[l["id"].(string)] == nil {
+				lenh = append(lenh, l)
+			}
+		}
+		tra(200, map[string]any{"ten": "Trường số 1", "nhan": nhan, "can": can, "lenh": lenh, "xem": false})
+	default:
+		tra(404, map[string]string{"loi": "Không có đường dẫn này."})
+	}
+}
+
+func (x *mayThu) noiTrungTam(g *trungTamGia) string {
+	x.t.Helper()
+	x.ok("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "noi", "ma": "ABCD-EFGH-JKMN", "dia_chi": g.url}, "")
+	id := x.m.CauHinh().TrucTuyen.ID
+	x.cho(10*time.Second, func() bool { return g.doc(id, "tai_khoan") != "" })
+	return id
+}
+
+func (x *mayThu) dongBoNgay() {
+	x.t.Helper()
+	x.ok("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "dong_bo"}, "")
+}
+
+func TestNoiTrungTamVaGuiSoLieu(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	gv := x.truongMoi("THCS Hoa Sen", "sen")
+	id, ma := x.moCaMau()
+	x.thiXong(id, ma, "000001")
+	if st, _, _ := gv.goi("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "noi", "ma": g.ma, "dia_chi": g.url}, ""); st != 403 {
+		t.Fatal("quản trị trường nối được máy chủ:", st)
+	}
+	if st, k, _ := x.goi("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "noi", "ma": "SAI", "dia_chi": g.url}, ""); st != 400 || k["loi"] != "Mã kết nối không đúng." {
+		t.Fatal(st, k)
+	}
+	if st, _, _ := x.goi("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "noi", "ma": g.ma, "dia_chi": "http://trang-la.vn"}, ""); st != 400 {
+		t.Fatal("nối qua đường không mã hóa")
+	}
+	may := x.noiTrungTam(g)
+	k, raw := x.ok("GET", "/api/qt/truc-tuyen", nil, "")
+	if k["noi"] != true || k["ten"] != "Trường số 1" || strings.Contains(string(raw), "khoa-cua") {
+		t.Fatal(string(raw))
+	}
+	if s := g.doc(may, "truong"); !strings.Contains(s, "THCS Hoa Sen") || strings.Contains(s, "ma_dang_ky") {
+		t.Fatal(s)
+	}
+	var ca []map[string]any
+	json.Unmarshal([]byte(g.doc(may, "ca")), &ca)
+	if len(ca) != 1 || ca[0]["ky"] != id || ca[0]["trang_thai"] != truong.DaCham || ca[0]["da_nop"].(float64) < 1 || ca[0]["co_diem"].(float64) < 1 {
+		t.Fatal(ca)
+	}
+	tong, so := 0.0, 0.0
+	kq, _ := x.ok("GET", "/api/ca/"+id+"/ket-qua", nil, "")
+	for _, b := range kq["bai"].([]any) {
+		if b := b.(map[string]any); b["trang_thai"] != "vang" {
+			tong, so = tong+b["diem"].(float64), so+1
+		}
+	}
+	if so != ca[0]["co_diem"] || math.Abs(tong/so-ca[0]["diem_tb"].(float64)) > 0.006 {
+		t.Fatal("điểm trung bình sai:", tong/so, ca[0]["diem_tb"])
+	}
+	if s := g.doc(may, "de"); !strings.Contains(s, id) {
+		t.Fatal(s)
+	}
+	// Những gì không được rời máy trường.
+	all, _ := json.Marshal(g.goi)
+	for _, s := range []string{"Nguyễn Văn An", "000001", "argon2", "ma_dang_ky", "mo_de", "dap_an"} {
+		if strings.Contains(string(all), s) {
+			t.Error("gửi lên mạng cả", s)
+		}
+	}
+	// Không đổi gì thì lần sau không gửi lại nội dung.
+	n := len(g.goi)
+	x.dongBoNgay()
+	if y := g.goi[len(g.goi)-1]; len(g.goi) != n+1 || len(y["phan"].(map[string]any)) != 0 {
+		t.Fatal("gửi lại phần không đổi", len(g.goi)-n, y["phan"])
+	}
+}
+
+func TestLenhTuTrungTam(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	x.truongMoi("THCS Hoa Sen", "sen")
+	may := x.noiTrungTam(g)
+	sen, tr := x.idTK("sen"), x.idTruong("THCS Hoa Sen")
+	g.giao(may, "l1", "tai_khoan", map[string]any{"lenh": "them", "ho_ten": "Nông Thị Lam", "dang_nhap": "lam", "truong": tr, "cap_hoc": "thcs"})
+	g.giao(may, "l2", "tai_khoan", map[string]any{"lenh": "khoa", "id": sen, "ly_do": "Chuyển công tác"})
+	g.giao(may, "l3", "truong", map[string]any{"lenh": "khoa", "id": "khong-co"})
+	g.giao(may, "l4", "tai_khoan", map[string]any{"lenh": "khoa", "id": x.idTK("quantri")})
+	g.giao(may, "l5", "tai_khoan", map[string]any{"lenh": "ma_dang_ky", "truong": tr})
+	g.giao(may, "l6", "format", map[string]any{})
+	x.dongBoNgay()
+	tam := g.ketQua("l1")["kq"].(map[string]any)["mat_khau"].(string)
+	if g.ketQua("l1")["ok"] != true || len(tam) != 8 || g.ketQua("l2")["ok"] != true {
+		t.Fatal(g.kq)
+	}
+	for id, chu := range map[string]string{"l3": "Không có trường này", "l4": "quản trị hệ thống cuối cùng", "l5": "không nhận", "l6": "chưa biết"} {
+		if k := g.ketQua(id); k["ok"] != false || !strings.Contains(k["loi"].(string), chu) {
+			t.Errorf("%s: %v", id, k)
+		}
+	}
+	y := x.trinhDuyetMoi()
+	y.ok("POST", "/api/gv/dang-nhap", map[string]string{"dang_nhap": "lam", "mat_khau": tam}, "")
+	if st, _, raw := y.goi("POST", "/api/gv/dang-nhap", map[string]string{"dang_nhap": "sen", "mat_khau": mk}, ""); st == 200 || !strings.Contains(string(raw), "Chuyển công tác") {
+		t.Fatal(st, string(raw))
+	}
+	if s := g.doc(may, "tai_khoan"); !strings.Contains(s, "Nông Thị Lam") || !strings.Contains(s, "Chuyển công tác") {
+		t.Fatal("làm xong lệnh mà số liệu trên trung tâm chưa đổi:", s)
+	}
+	if _, raw := x.ok("GET", "/api/qt/nhat-ky", nil, ""); !strings.Contains(string(raw), "Trần Tổng (quản trị trung tâm)") {
+		t.Fatal("nhật ký không ghi ai ra lệnh từ xa")
+	}
+	if strings.Contains(tepTrucTuyen(t, x), tam) {
+		t.Fatal("báo xong rồi mà còn giữ mật khẩu tạm trên đĩa")
+	}
+}
+
+func tepTrucTuyen(t *testing.T, x *mayThu) string {
+	t.Helper()
+	b, err := os.ReadFile(x.m.tep(tepLenhXa))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// Mất mạng đúng lúc báo kết quả, rồi tắt chương trình: lệnh không được làm lại lần nữa, kết quả vẫn báo được.
+func TestLenhKhongLamHaiLan(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	x.truongMoi("THCS Hoa Sen", "sen")
+	may := x.noiTrungTam(g)
+	g.giao(may, "l1", "tai_khoan", map[string]any{"lenh": "dat_lai", "id": x.idTK("sen")})
+	x.m.trucTuyen.saoLam = func() { g.mu.Lock(); g.hong = true; g.mu.Unlock() } // vừa làm xong thì rớt mạng
+	x.goi("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "dong_bo"}, "")
+	if g.ketQua("l1") != nil {
+		t.Fatal("chưa thử được tình huống mất mạng")
+	}
+	if k, _ := x.ok("GET", "/api/qt/truc-tuyen", nil, ""); k["loi"] == "" {
+		t.Fatal("mất liên lạc mà không báo")
+	}
+	doi := x.m.CauHinh().TaiKhoan
+	x.tat()
+	g.mu.Lock()
+	g.hong = false
+	g.mu.Unlock()
+	y := bat(t, x.dir)
+	y.cho(15*time.Second, func() bool { return g.ketQua("l1") != nil })
+	mkMoi := g.ketQua("l1")["kq"].(map[string]any)["mat_khau"].(string)
+	for i, a := range y.m.CauHinh().TaiKhoan {
+		if a.MatKhau != doi[i].MatKhau {
+			t.Fatal("đặt lại mật khẩu hai lần")
+		}
+	}
+	y.trinhDuyetMoi().ok("POST", "/api/gv/dang-nhap", map[string]string{"dang_nhap": "sen", "mat_khau": mkMoi}, "")
+}
+
+func TestChuyenDeQuaTrungTam(t *testing.T) {
+	a, b, g := dungHeThong(t), dungHeThong(t), dungTrungTam(t)
+	a.truongMoi("THCS Hoa Lan", "lan")
+	b.truongMoi("THCS Hoa Mai", "mai")
+	gv := b.dangNhap("mai")
+	mayA, mayB := a.noiTrungTam(g), b.noiTrungTam(g)
+	k, _ := a.ok("POST", "/api/tt/mau", map[string]string{}, "")
+	de, tr := k["id"].(string), b.idTruong("THCS Hoa Mai")
+	g.giao(mayA, "g1", "gui_de", map[string]any{"chuyen": "c1", "de": de, "nhan": []map[string]string{{"may": mayB, "khoa_cong": g.khoa[mayB]}}})
+	a.dongBoNgay()
+	if g.ketQua("g1")["ok"] != true {
+		t.Fatal(g.ketQua("g1"))
+	}
+	if s := string(g.tep["c1/0"]); len(s) == 0 || strings.Contains(s, "cau_hoi") || strings.Contains(s, "phương trình") {
+		t.Fatal("đề đi qua mạng mà đọc được")
+	}
+	var xong struct {
+		SoPhan int               `json:"so_phan"`
+		Khoa   map[string]string `json:"khoa"`
+	}
+	json.Unmarshal(g.tep["c1/xong"], &xong)
+	nhan := func(id string, y map[string]any) map[string]any {
+		z := map[string]any{"chuyen": "c1", "so_phan": xong.SoPhan, "khoa": xong.Khoa[mayB], "den": []map[string]string{{"loai": "truong", "id": tr}}, "loi_nhan": "Dùng cho lớp 9", "ten": "Đề", "tu": "Trường A"}
+		for k, v := range y {
+			z[k] = v
+		}
+		g.giao(mayB, id, "nhan_de", z)
+		b.dongBoNgay()
+		return g.ketQua(id)
+	}
+	if r := nhan("n0", map[string]any{"den": []map[string]string{{"loai": "truong", "id": "la"}}}); r["ok"] != false {
+		t.Fatal(r)
+	}
+	if r := nhan("n1", map[string]any{"khoa": xong.Khoa[mayB][:20] + "AAAA" + xong.Khoa[mayB][24:]}); r["ok"] != false {
+		t.Fatal("khóa bị sửa mà vẫn mở được đề")
+	}
+	if k, _ := b.ok("GET", "/api/gv/viec", nil, ""); len(k["ds"].([]any)) != 0 {
+		t.Fatal("nhận hỏng mà để lại đề dở dang")
+	}
+	if r := nhan("n2", nil); r["ok"] != true {
+		t.Fatal(r)
+	}
+	_, raw := gv.ok("GET", "/api/tt/duoc-chia", nil, "")
+	if !strings.Contains(string(raw), "Dùng cho lớp 9") || !strings.Contains(string(raw), "Trường A") {
+		t.Fatal("giáo viên trường nhận chưa thấy đề:", string(raw))
+	}
+}
+
+func TestBiGoVaTuNgat(t *testing.T) {
+	x, g := dungTruong(t), dungTrungTam(t)
+	x.noiTrungTam(g)
+	x.ok("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "ngat"}, "")
+	if x.m.CauHinh().TrucTuyen != nil || len(g.khoa) != 0 {
+		t.Fatal("ngắt mà còn giữ kết nối")
+	}
+	x.noiTrungTam(g)
+	g.mu.Lock()
+	g.daGo = true
+	g.mu.Unlock()
+	x.goi("POST", "/api/qt/truc-tuyen", map[string]any{"viec": "dong_bo"}, "")
+	if k, _ := x.ok("GET", "/api/qt/truc-tuyen", nil, ""); k["noi"] != false || !strings.Contains(k["loi"].(string), "gỡ") {
+		t.Fatal(k)
+	}
+}
+
+// Máy dự phòng giữ kết nối để tiếp quản xong thì trung tâm vẫn thấy, nhưng khi chưa tiếp quản thì không tự gửi gì.
+func TestMayDuPhongGiuKetNoi(t *testing.T) {
+	x, g := dungTruong(t), dungTrungTam(t)
+	x.noiTrungTam(g)
+	ch := x.m.CauHinh()
+	var y CauHinh
+	y.nhanChung(ch.phanChung())
+	if y.TrucTuyen == nil || y.TrucTuyen.ID != ch.TrucTuyen.ID || y.TrucTuyen.Khoa != ch.TrucTuyen.Khoa {
+		t.Fatal("tiếp quản xong thì mất kết nối trung tâm")
+	}
+	y.Vai = VaiDuPhong
+	if y.trucTuyenDuoc() {
+		t.Fatal("máy dự phòng tự gửi số liệu")
+	}
+}
+
+func TestMocDongBo(t *testing.T) {
+	luc := func(g, p int) time.Time { return time.Date(2027, 1, 5, g, p, 30, 0, time.Local) }
+	for _, y := range []struct {
+		truoc, nay time.Time
+		muon       bool
+	}{
+		{luc(9, 1), luc(9, 14), false}, {luc(9, 14), luc(9, 15), true}, {luc(9, 0), luc(9, 31), true},
+		{luc(23, 1), luc(23, 46), false}, {luc(23, 46), luc(23, 59).Add(time.Minute), true}, {luc(2, 0), luc(2, 59), false}, {luc(5, 59), luc(6, 0), true},
+		{time.Time{}, luc(3, 20), true},
+	} {
+		if co := toiMocDeu(y.truoc, y.nay); co != y.muon {
+			t.Errorf("%s → %s: %v", y.truoc.Format("15:04"), y.nay.Format("15:04"), co)
+		}
+	}
+}
+
+// Danh sách tỉnh trên trang trung tâm phải khớp với danh sách mà máy chủ nhận.
+func TestTinhTrenTrangTrungTam(t *testing.T) {
+	b, err := os.ReadFile("../trang/quan-tri/quan-tri.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "const TINH = ['"+strings.Join(cacTinh, "', '")+"'];") {
+		t.Fatal("hai danh sách tỉnh khác nhau")
+	}
+}

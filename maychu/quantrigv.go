@@ -445,6 +445,9 @@ func (m *MayChu) motLenhTK(n nguoiDung, y lenhTK) (map[string]string, error) {
 			}
 			ch.boTaiKhoan(y.ID)
 		}
+		if ch.quanTriDau() == "" { // người ra lệnh từ trang trung tâm không có tài khoản ở máy này
+			return loi(400, "Đây là quản trị hệ thống cuối cùng của máy chủ này nên phải giữ lại.")
+		}
 		return nil
 	})
 	if err != nil {

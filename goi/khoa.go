@@ -10,3 +10,6 @@ func congTu(rieng *[32]byte) *[32]byte {
 	}
 	return (*[32]byte)(b)
 }
+
+// CongTu tính khóa công khai từ khóa riêng 32 byte.
+func CongTu(rieng []byte) *[32]byte { return congTu((*[32]byte)(rieng)) }

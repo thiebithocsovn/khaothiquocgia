@@ -41,3 +41,5 @@ h1,h2 { letter-spacing:-.025em; }
 .trang-may-chu .ky > :first-child { flex: 1; min-width: 200px; }
 .nhac-cu { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin-bottom: 16px; }
 .nhac-cu > p { flex: 1; min-width: 200px; }
+
+.ds-gon { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--chi-nhat); }

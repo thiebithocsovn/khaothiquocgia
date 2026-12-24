@@ -1,0 +1,36 @@
+/* Riêng của trang quản trị trung tâm. Phần bảng, thẻ số và khung trang dùng chung với trang giáo viên. */
+.than > .tieu { align-items: center; }
+.than > .tieu p { margin: 2px 0 0; }
+.den { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.den::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #9aa9a7; }
+.den.bat { color: #17693f; } .den.bat::before { background: #1aa36a; }
+.den.hoi { color: #8a4f04; } .den.hoi::before { background: #e2a33a; }
+.den.khoa { color: #ad1f1f; } .den.khoa::before { background: #d64545; }
+.den.tat { color: var(--chi-nhat); }
+.dong-ca-tt { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(150px, 1fr) auto; align-items: center; gap: 6px 22px; padding: 13px 0; border-bottom: 1px solid #e3e8ed; }
+.dong-ca-tt:last-child { border-bottom: 0; }
+.thanh-nop { height: 8px; border-radius: 6px; background: #e4ebe9; overflow: hidden; }
+.thanh-nop i { display: block; height: 100%; background: var(--but); }
+.ma-ghep { display: block; margin: 4px 0; padding: 14px; border: 1.5px dashed var(--but); border-radius: 11px; background: var(--but-nhat); text-align: center; font-size: clamp(21px, 6vw, 28px); font-weight: 700; letter-spacing: .06em; user-select: all; overflow-wrap: anywhere; }
+.cac-buoc { margin: 12px 0 0; padding-left: 21px; display: grid; gap: 7px; }
+.bang-qt .b { min-width: 820px; }
+.bang-qt td, .bang-qt th { vertical-align: middle; }
+.bang-qt td small { display: block; font-size: 13px; }
+.tim-gv + div:not(.hang-loc) { margin-top: 14px; }
+.s-cho, .s-da_gui { background: #fff0d6; color: #8a4f04; } .s-xong, .s-da_cham { background: #e1f5e8; color: #17693f; } .s-hong { background: #fdeaea; color: #ad1f1f; } .s-huy, .s-ket_thuc { background: #ecf0ef; color: #56686a; } .s-dang_thi { background: #e2ecfa; color: #24548f; } .s-cho_thi { background: #fff0d6; color: #8a4f04; }
+.dang-doi { display: flex; align-items: center; gap: 14px; }
+.xoay { flex: none; width: 24px; height: 24px; border: 3px solid #cfe3dc; border-top-color: var(--but); border-radius: 50%; animation: xoay 1s linear infinite; }
+@keyframes xoay { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .xoay { animation-duration: 4s; } }
+.chon-noi { max-height: 46vh; overflow: auto; display: grid; gap: 10px; }
+.chon-noi fieldset { margin: 0; padding: 10px 13px; border: 1px solid var(--ke); border-radius: 11px; display: grid; gap: 7px; }
+.chon-noi .danh, .quyen-rieng .danh { display: flex; gap: 9px; align-items: flex-start; }
+.bang-qt .o-viec { width: 42%; }
+.chon-noi legend { padding: 0 6px; font-weight: 600; }
+.nghi { position: sticky; bottom: 0; margin-top: 16px; }
+@media (max-width: 640px) { .dong-ca-tt { grid-template-columns: minmax(0, 1fr); } .than > .tieu .nut { width: 100%; } }
+@media (max-width: 720px) {
+  .bang-qt .b { min-width: 0; }
+  .bang-qt td, .bang-qt td.p { padding-left: 0; text-align: left; } .bang-qt td[data-trong] { display: none; }
+  .bang-qt td.mot-dong { white-space: normal; }
+}
