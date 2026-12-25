@@ -164,7 +164,7 @@ function khung(muc, ...con) {
 function moTaiKhoan() {
   const nut = (chu, viec) => h('button.nut', { type: 'button', onclick: ev => { ev.target.closest('dialog').close(); viec(); } }, chu);
   if (toi.tong) return hop({ ten: toi.ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', 'Quản trị tổng, vào máy này qua trang trung tâm. Đổi tên hay mật khẩu thì làm ở trang đó.'), h('div.hang', nut('Đăng xuất khỏi máy này', async () => { await api('/api/dang-xuat', {}); location.hash = ''; batDau(); }))] });
-  hop({ ten: toi.ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', [`Tên đăng nhập ${toi.ten_dang_nhap}`, VAI[toi.vai_tro].toLowerCase(), toi.ten_truong].filter(Boolean).join(', ')), h('div.hang', nut('Sửa hồ sơ', suaHoSo), nut('Đổi mật khẩu', doiMatKhau), nut('Đăng xuất', async () => { await api('/api/dang-xuat', {}); location.hash = ''; batDau(); }))] });
+  hop({ ten: toi.ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', [`Tên đăng nhập ${toi.ten_dang_nhap}`, VAI[toi.vai_tro].toLowerCase(), toi.ten_truong, toi.ma_truong && (toi.nhieu_truong || toi.tt?.noi) && 'mã trường ' + toi.ma_truong].filter(Boolean).join(', ')), h('div.hang', nut('Sửa hồ sơ', suaHoSo), nut('Đổi mật khẩu', doiMatKhau), nut('Đăng xuất', async () => { await api('/api/dang-xuat', {}); location.hash = ''; batDau(); }))] });
 }
 
 const suaHoSo = () => hop({ ten: 'Hồ sơ của bạn', nut: 'Lưu', noiDung: [o('Họ và tên', 'ho_ten', { maxlength: 60, value: toi.ten }), oCapHoc(toi.cap_hoc), o('Tổ chuyên môn', 'don_vi', { required: false, maxlength: 80, value: toi.don_vi })],

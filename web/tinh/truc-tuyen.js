@@ -30,7 +30,7 @@ export function mucTrungTam(toi) {
     : toi.tong ? h('div.xep', h('p', 'Máy này còn tài khoản quản trị hệ thống riêng.'), h('div', h('button.nut.chinh', { onclick: ev => lam(ev.target, motQuanTri) }, 'Chỉ dùng tài khoản quản trị tổng')))
       : h('p.mo.nho', 'Muốn cả hệ thống chỉ có một tài khoản quản trị: đăng xuất, bấm “Đăng nhập qua ' + k.dia_chi.replace(/^https?:\/\//, '') + '” ở trang đăng nhập, rồi quay lại mục này.');
   function ve() {
-    const s = JSON.stringify([k.noi, k.cho, k.mot, k.doi_chieu, k.loi, k.ten, k.lan_cuoi && gioGon(k.lan_cuoi)]);
+    const s = JSON.stringify([k.noi, k.cho, k.mot, k.doi_chieu, k.loi, k.ten, k.ma_truong, k.lan_cuoi && gioGon(k.lan_cuoi)]);
     if (s === dau) return;
     dau = s;
     const nutNgat = chu => h('button.nut.gon', { onclick: ngat }, chu);
@@ -40,7 +40,7 @@ export function mucTrungTam(toi) {
           h('div.hang', h('button.nut.chinh', { onclick: xin }, 'Gửi yêu cầu kết nối'), h('button.nut', { onclick: nhapMa }, 'Nhập mã kết nối')),
           k.mot && !toi.quan_tri && h('p', 'Máy này đang không có quản trị hệ thống. ', h('button.nut-chu', { onclick: ev => lam(ev.target, async () => { await api(D, { viec: 'dung_rieng' }); location.reload(); }) }, 'Dùng riêng máy này'))]
           : [k.loi ? h('p.bao.canh', `${k.loi}${k.lan_cuoi ? ` Lần gửi gần nhất lúc ${gioGon(k.lan_cuoi)}.` : ''}`) : h('p.bao.duoc', 'Đang nối với trung tâm, tên máy này là ', h('b', k.ten), k.lan_cuoi > 0 && `. Gửi số liệu gần nhất lúc ${gioGon(k.lan_cuoi)}.`),
-            h('div.mo.nho', { style: 'overflow-wrap:anywhere' }, k.dia_chi + '/quan-tri/'), phanMot(), cGui(),
+            k.ma_truong && h('p', 'Mã trường: ', h('b.ma', k.ma_truong)), h('div.mo.nho', { style: 'overflow-wrap:anywhere' }, k.dia_chi + '/quan-tri/'), phanMot(), cGui(),
             h('div.hang', h('button.nut.gon', { onclick: ev => lam(ev.target, () => viec({ viec: 'dong_bo' }, 'Đã gửi số liệu và nhận lệnh')) }, 'Gửi ngay'), nutNgat('Ngắt kết nối'))]);
   }
   const tai = async () => { k = await api(D); ve(); };

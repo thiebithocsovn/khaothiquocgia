@@ -2,6 +2,7 @@
 import { loi, gon, chu } from './loi.js';
 import { bam, bangNhau, chuSo, gonMa, khoaKin, ngauNhien } from './mat-ma.js';
 import { PHAN } from './quan-tri.js';
+import { CAP_MA, chuMa } from './csdl.js';
 import { HAN_VAO, hetHanLenh } from './don.js';
 
 const GIAO_LAI = 2 * 60_000, NHO_LAN_CHAY = 30;
@@ -117,6 +118,8 @@ export function duongMay({ csdl, bao, don, gio, biMat }) {
           if (!Array.isArray(v)) continue;
           await q.lam('INSERT INTO kt.phan VALUES ($1,$2,$3,$4,$5) ON CONFLICT (may, ten) DO UPDATE SET bam=$3, noi_dung=$4, luc=$5', m.id, ten, String(y.bam?.[ten] ?? '').slice(0, 64), JSON.stringify(v), luc);
         }
+        if (Array.isArray(y.phan?.truong)) await q.lam(CAP_MA + ' AND p.may = $1 ORDER BY x.thu ON CONFLICT DO NOTHING', m.id);
+        const maTruong = Object.fromEntries((await q.hoi("SELECT c.truong, c.so FROM kt.phan p, jsonb_array_elements(p.noi_dung) t JOIN kt.ma_truong c ON c.truong = t->>'id' WHERE p.may=$1 AND p.ten='truong'", m.id)).map(x => [x.truong, chuMa(x.so)]));
         const co = Object.fromEntries((await q.hoi('SELECT ten, bam FROM kt.phan WHERE may=$1', m.id)).map(x => [x.ten, x.bam]));
         const can = PHAN.filter(t => y.bam && t in y.bam && co[t] !== y.bam[t]);
 
@@ -124,7 +127,7 @@ export function duongMay({ csdl, bao, don, gio, biMat }) {
         const lenh = await q.hoi(`UPDATE kt.lenh SET trang_thai='da_gui', gui_luc=$2 WHERE id IN (SELECT id FROM kt.lenh WHERE may=$1 AND (trang_thai='cho' OR trang_thai='da_gui' AND gui_luc < $3) ORDER BY so LIMIT 50)
           RETURNING id, so, loai, y, nguoi_ten AS nguoi`, m.id, luc, luc - GIAO_LAI);
         const quanTri = (await q.hoi('SELECT id FROM kt.quan_tri WHERE NOT khoa')).map(x => x.id);
-        return { m, k: { gio: luc, quan_tri: quanTri, ten: m.ten, nhan, can, lenh: lenh.sort((a, b) => a.so - b.so).map(({ so, ...l }) => l) } };
+        return { m, k: { gio: luc, quan_tri: quanTri, ma_truong: maTruong, ten: m.ten, nhan, can, lenh: lenh.sort((a, b) => a.so - b.so).map(({ so, ...l }) => l) } };
       });
       if (!m) throw loi(409, 'Có máy khác mở sau đang dùng chính kết nối này, vì dữ liệu đã được chép sang đó. Máy này ngừng gửi số liệu. Muốn quản lý cả hai máy thì ngắt kết nối ở máy này rồi nhập một mã kết nối mới.', { ly_do: 'trung' });
       await bao.het(m.id);

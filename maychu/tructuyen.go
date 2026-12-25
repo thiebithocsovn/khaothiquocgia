@@ -477,12 +477,13 @@ func (m *MayChu) dongBoXa() error {
 		}
 		v.mu.Unlock()
 		var k struct {
-			Ten  string   `json:"ten"`
-			Nhan []string `json:"nhan"`
-			Can  []string `json:"can"`
-			Lenh []lenhXa `json:"lenh"`
-			Xem  bool     `json:"xem"`
-			QT   []string `json:"quan_tri"`
+			Ten  string            `json:"ten"`
+			Nhan []string          `json:"nhan"`
+			Can  []string          `json:"can"`
+			Lenh []lenhXa          `json:"lenh"`
+			Xem  bool              `json:"xem"`
+			QT   []string          `json:"quan_tri"`
+			MaTr map[string]string `json:"ma_truong"`
 		}
 		err := m.goiTrungTam(ch.TrucTuyen, "POST", "/api/may/dong-bo/", map[string]any{"phien_ban": PhienBan, "chay": m.lanChay, "ten_he_thong": ch.tenMay(), "bam": s.bam, "phan": phan, "ket_qua": kq,
 			"tt": map[string]any{"vai": ch.Vai, "nhieu_truong": ch.NhieuTruong, "mot_quan_tri": ch.MotQuanTri, "dia_chi": ch.DiaChiNgoai}}, &k)
@@ -522,6 +523,9 @@ func (m *MayChu) dongBoXa() error {
 		}
 		if k.Ten != "" && k.Ten != ch.TrucTuyen.Ten {
 			m.suaTrucTuyen(func(t *TrucTuyen) { t.Ten = k.Ten })
+		}
+		if err := m.nhanMaTruong(k.MaTr); err != nil {
+			return err
 		}
 		lam := false
 		for _, l := range k.Lenh {
@@ -813,6 +817,9 @@ func (m *MayChu) ttTrucTuyen() any {
 	}
 	if t := ch.TrucTuyen; t != nil {
 		k["dia_chi"], k["ten"], k["noi_luc"], k["cho"], k["doi_chieu"] = t.DiaChi, t.Ten, t.NoiLuc, t.Cho, t.DoiChieu
+	}
+	if tr := timTruong(ch.Truong, ch.truongDuyNhat()); tr != nil && ch.noiXong() {
+		k["ma_truong"] = tr.MaChung
 	}
 	return k
 }

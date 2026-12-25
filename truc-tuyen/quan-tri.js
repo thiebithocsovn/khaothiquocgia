@@ -1,6 +1,7 @@
 // Phần của quản trị trung tâm: đăng nhập, xem số liệu của mọi máy chủ, giao lệnh, chia đề.
 import { loi, gon, chu } from './loi.js';
 import { HAN_VAO } from './don.js';
+import { chuMa } from './csdl.js';
 import { bam, bangNhau, bamMatKhau, chuSo, dungMatKhau, moKin, ngauNhien, taoMaGhep } from './mat-ma.js';
 
 const PHIEN_IM = 12 * 3600_000, PHIEN_DAI = 14 * 86400_000, CHAN = 15 * 60_000, SAI_NHIEU = 5, SAI_MOT_IP = 40;
@@ -133,6 +134,10 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       if (r.hoi.get('bam') === vt) return k;
       k.phan = Object.fromEntries(phan.map(p => [p, {}]));
       for (const x of await q.hoi('SELECT may, ten, noi_dung FROM kt.phan WHERE ten=ANY($1)', phan)) k.phan[x.ten][x.may] = x.noi_dung;
+      if (k.phan.truong) {
+        const so = new Map((await q.hoi('SELECT truong, so FROM kt.ma_truong')).map(x => [x.truong, x.so]));
+        for (const ds of Object.values(k.phan.truong)) for (const t of ds) t.ma_chung = t.trang_thai !== 'cho_duyet' && so.has(t.id) ? chuMa(so.get(t.id)) : '';
+      }
       return k;
     }),
 

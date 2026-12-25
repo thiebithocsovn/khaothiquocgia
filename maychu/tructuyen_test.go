@@ -36,7 +36,8 @@ type trungTamGia struct {
 	cho     map[string]map[string]any // yêu cầu kết nối chưa duyệt
 	vao     map[string]string         // lượt đăng nhập: mã lượt và nơi quay lại
 	quanTri []string
-	luot    int // số lần gọi đồng bộ, kể cả lần bị từ chối
+	maTr    map[string]string // mã trường do trung tâm cấp; nil là trung tâm bản cũ
+	luot    int               // số lần gọi đồng bộ, kể cả lần bị từ chối
 	co      bool
 }
 
@@ -188,7 +189,11 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				lenh = append(lenh, l)
 			}
 		}
-		tra(200, map[string]any{"ten": "Trường số 1", "nhan": nhan, "can": can, "lenh": lenh, "xem": false, "quan_tri": g.quanTri})
+		k := map[string]any{"ten": "Trường số 1", "nhan": nhan, "can": can, "lenh": lenh, "xem": false, "quan_tri": g.quanTri}
+		if g.maTr != nil {
+			k["ma_truong"] = g.maTr
+		}
+		tra(200, k)
 	default:
 		tra(404, map[string]string{"loi": "Không có đường dẫn này."})
 	}

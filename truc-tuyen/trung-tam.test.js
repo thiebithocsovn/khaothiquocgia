@@ -381,6 +381,32 @@ test('nâng cấp từ bảng dữ liệu của bản 3.16.0 đang chạy, khôn
   assert.equal((await q.ok('/api/qt/tong?phan=ca')).may.length, 1);
 });
 
+// Mỗi máy tự đánh T001, T002 nên các máy trùng nhau. Trang trung tâm cấp mã riêng cho từng trường trên toàn hệ thống.
+test('mỗi trường một mã không trùng, cấp khi được duyệt, giữ nguyên khi nối lại', async () => {
+  const q = await chuHe(), tr = (id, tt = 'hoat_dong') => ({ id, ma: 'T001', ten: 'Trường ' + id, trang_thai: tt, giao_vien: 1 });
+  const ma = async () => Object.fromEntries(Object.values((await q.ok('/api/qt/tong?phan=truong')).phan.truong).flat().map(x => [x.id, x.ma_chung]));
+  const a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B');
+  const r = await dongBo(a, {}, { ...PHAN, truong: [tr('a1'), tr('a2', 'cho_duyet')] });
+  assert.deepEqual(r.ma_truong, { a1: 'KT0001' }, 'máy trường nhận đúng mã để hiện cùng một mã');
+  assert.deepEqual((await dongBo(b, {}, { ...PHAN, truong: [tr('b1')] })).ma_truong, { b1: 'KT0002' });
+  for (let i = 0; i < 3; i++) await dongBo(b, {}, { ...PHAN, truong: [{ ...tr('b1'), giao_vien: i }] });
+  assert.deepEqual(await ma(), { a1: 'KT0001', a2: '', b1: 'KT0002' }, 'chưa duyệt thì chưa cấp');
+  await dongBo(a, {}, { ...PHAN, truong: [tr('a1', 'khoa'), tr('a2')] });
+  assert.deepEqual(await ma(), { a1: 'KT0001', a2: 'KT0003', b1: 'KT0002' }, 'gửi nhiều lần không nhảy số');
+  // chỉ gửi phần khác, không gửi lại danh sách trường: máy vẫn nhận mã
+  assert.deepEqual((await a.ok('/api/may/dong-bo', { phien_ban: '3.18.0', bam: {}, phan: {}, ket_qua: [] })).ma_truong, { a1: 'KT0001', a2: 'KT0003' });
+  await q.ok('/api/qt/may', { id: a.id, viec: 'go' });
+  const c = await noiMay(q, 'Máy A nối lại');
+  assert.deepEqual((await dongBo(c, {}, { ...PHAN, truong: [tr('a1'), tr('a2')] })).ma_truong, { a1: 'KT0001', a2: 'KT0003' });
+});
+
+test('trường đã gửi lên từ bản 3.17.0 có mã ngay sau khi nâng cấp', async () => {
+  const q = await chuHe(), a = await noiMay(q); await dongBo(a);
+  await pool.query("UPDATE kt.cai_dat SET gia_tri='ban-cu' WHERE ten='luoc_do'; DROP TABLE kt.ma_truong");
+  app = taoUngDung({ pool, maThietLap: MA, biMat: 'bi-mat-de-thu', gio: () => gio });
+  assert.equal((await q.ok('/api/qt/tong?phan=truong')).phan.truong[a.id][0].ma_chung, 'KT0001');
+});
+
 test('nhiều quản trị: thêm, khóa, không tự khóa mình, mật khẩu tạm phải đổi', async () => {
   const q = await chuHe(), hai = khach();
   const { id, mat_khau } = await q.ok('/api/qt/quan-tri', { viec: 'them', ho_ten: 'Lê Thứ Hai', dang_nhap: 'hai' });

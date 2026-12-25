@@ -2,7 +2,12 @@
 // Bảng nằm trong khu riêng tên kt, không nằm ở khu public: Neon có cổng đọc dữ liệu qua web (Data API) nhìn vào khu public.
 import { bam } from './mat-ma.js';
 
-const BANG = ['cai_dat', 'quan_tri', 'phien', 'dem_sai', 'ma_ghep', 'may', 'phan', 'lenh', 'chuyen', 'chuyen_phan', 'nhat_ky', 'vao'];
+const BANG = ['cai_dat', 'quan_tri', 'phien', 'dem_sai', 'ma_ghep', 'may', 'phan', 'lenh', 'chuyen', 'chuyen_phan', 'nhat_ky', 'vao', 'ma_truong'];
+export const chuMa = so => 'KT' + String(so).padStart(4, '0');
+// Mỗi máy tự đánh T001, T002 nên mã ở các máy trùng nhau. Mã trường ở đây là một số riêng trên toàn hệ thống, theo trường chứ không theo máy.
+// Cấp số cho những trường đã duyệt mà chưa có. Trường gửi lại bao nhiêu lần cũng chỉ dùng một số.
+export const CAP_MA = `INSERT INTO kt.ma_truong (truong) SELECT t->>'id' FROM kt.phan p JOIN kt.may m ON m.id = p.may, jsonb_array_elements(p.noi_dung) WITH ORDINALITY x(t, thu)
+  WHERE p.ten = 'truong' AND coalesce(t->>'id','') <> '' AND t->>'trang_thai' <> 'cho_duyet' AND NOT EXISTS (SELECT 1 FROM kt.ma_truong c WHERE c.truong = t->>'id')`;
 const LUOC_DO = `
 CREATE SCHEMA IF NOT EXISTS kt;
 REVOKE ALL ON SCHEMA kt FROM PUBLIC;
@@ -27,6 +32,8 @@ CREATE TABLE IF NOT EXISTS kt.chuyen (id text PRIMARY KEY, tu_may text NOT NULL,
 CREATE TABLE IF NOT EXISTS kt.chuyen_phan (chuyen text NOT NULL REFERENCES kt.chuyen ON DELETE CASCADE, so int NOT NULL, noi_dung bytea NOT NULL, PRIMARY KEY (chuyen, so));
 CREATE TABLE IF NOT EXISTS kt.vao (id text PRIMARY KEY, may text NOT NULL REFERENCES kt.may ON DELETE CASCADE, ve text NOT NULL, tao_luc bigint NOT NULL,
   ma_bam text NOT NULL DEFAULT '', nguoi text NOT NULL DEFAULT '', nguoi_ten text NOT NULL DEFAULT '', het_luc bigint NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS kt.ma_truong (truong text PRIMARY KEY, so serial UNIQUE);
+${CAP_MA} ORDER BY m.noi_luc, x.thu ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS kt.nhat_ky (id bigserial PRIMARY KEY, luc bigint NOT NULL, nguoi text NOT NULL, nguoi_ten text NOT NULL, viec text NOT NULL, ct text NOT NULL);
 ` + BANG.map(b => `ALTER TABLE kt.${b} ENABLE ROW LEVEL SECURITY;`).join('\n');
 

@@ -1,6 +1,6 @@
 # Khảo Thí Số EDU
 
-**Bản 3.17.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.18.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -279,6 +279,7 @@ Vẫn nối được bằng mã một lần: ở trang trung tâm bấm **Lấy 
 | Máy đang tắt | Lệnh nằm chờ tối đa 30 ngày, máy bật lên là làm. Chưa giao thì hủy được |
 | Nhiều người quản trị | Mỗi người một tài khoản, có nhật ký ai làm gì |
 
+- **Mã trường:** trang trung tâm cấp cho mỗi trường đã duyệt một mã riêng, dạng `KT0001`, không trùng với trường ở máy khác. Mã hiện ở mục *Trường*, *Giáo viên*, *Ca thi*, bấm vào để chép, và tìm theo mã được. Máy của trường (bản 3.18.0 trở lên) hiện đúng mã đó. Gỡ máy rồi nối lại thì mã giữ nguyên.
 - **Gửi lên mạng:** tên trường, tài khoản giáo viên, tên và tình trạng ca thi, số em, điểm trung bình, tên đề. **Không gửi:** tên học sinh, bài làm, điểm từng em, câu hỏi, mật khẩu, mã mở đề.
 - Người quản trị trung tâm đặt lại được mật khẩu và đổi quyền trên máy của trường, và khi vào máy đó thì xem được cả bài làm, điểm. Trường chỉ nên nối khi biết người đó là ai. Trường ngắt kết nối lúc nào cũng được. Quản trị hệ thống cuối cùng của một máy chủ thì không khóa hay xóa từ xa được.
 - **Đổi máy chủ:** chép dữ liệu sang máy mới thì kết nối đi theo, không cần mã mới. Máy cũ còn bật thì trung tâm chỉ nhận số liệu của máy mở sau, và cả hai nơi đều báo có hai máy dùng chung kết nối.
@@ -302,7 +303,7 @@ Thêm lớp được cả khi lớp khác đang thi hoặc đã có điểm. M�
 
 ## Một đề cho nhiều trường
 
-Quản trị hệ thống tạo ca thi, nhập danh sách học sinh có cột **Mã trường** (mã ở mục *Các trường*), trộn đề rồi mở ca. Mỗi trường nhận một ca riêng: cùng đề, khác mã vào thi. Trường trông coi học sinh của mình, giao ca cho giáo viên phụ trách, và không xem được đề hay đáp án. Nơi ra đề bắt đầu cho mọi trường cùng lúc, hoặc cấp quyền cho trường tự bắt đầu. Chấm xong thì điểm các trường gộp về một bảng.
+Quản trị hệ thống tạo ca thi, nhập danh sách học sinh có cột **Mã trường** (mã ở mục *Các trường*; máy đã nối trang trung tâm thì ghi mã dạng KT0001 hay mã cũ T001 đều được), trộn đề rồi mở ca. Mỗi trường nhận một ca riêng: cùng đề, khác mã vào thi. Trường trông coi học sinh của mình, giao ca cho giáo viên phụ trách, và không xem được đề hay đáp án. Nơi ra đề bắt đầu cho mọi trường cùng lúc, hoặc cấp quyền cho trường tự bắt đầu. Chấm xong thì điểm các trường gộp về một bảng.
 
 ## Địa chỉ Internet cho học sinh ở xa
 

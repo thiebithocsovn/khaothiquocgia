@@ -133,7 +133,7 @@ func (ch *CauHinh) khopTruong(x trungtam.Truong) *Truong {
 		if t.TrangThai != HoatDong {
 			continue
 		}
-		if soTen(x.Ma) == soTen(t.Ma) {
+		if ma := soTen(x.Ma); ma == soTen(t.Ma) || t.MaChung != "" && ma == soTen(t.MaChung) {
 			return t
 		}
 		if soTen(x.Ten) == soTen(t.Ten) || soTen(x.Ma) == soTen(t.Ten) {

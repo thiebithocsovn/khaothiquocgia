@@ -1,6 +1,7 @@
 package maychu
 
 import (
+	"cmp"
 	"crypto/hmac"
 	"fmt"
 	"maps"
@@ -26,7 +27,8 @@ Mọi kiểm tra quyền đi qua các hàm quanLyTruong, laChu và dieuHanh ở 
 // Truong là một nhà trường dùng hệ thống.
 type Truong struct {
 	ID        string `json:"id"`
-	Ma        string `json:"ma"` // mã ngắn để ghi trong file Excel khi nhiều trường thi chung đề
+	Ma        string `json:"ma"`                 // mã ngắn để ghi trong file Excel khi nhiều trường thi chung đề
+	MaChung   string `json:"ma_chung,omitempty"` // mã do trang trung tâm cấp, không trùng với trường ở máy khác
 	Ten       string `json:"ten"`
 	Noi       string `json:"noi,omitempty"`
 	LienHe    string `json:"lien_he,omitempty"`
@@ -55,6 +57,22 @@ func (ch *CauHinh) tenTruongCua(t TheCa, trongDe string) string {
 		return x.Ten
 	}
 	return trongDe
+}
+
+// maHien là mã hiện cho người dùng: mã của trang trung tâm, chưa nối thì mã của máy này.
+func (t *Truong) maHien() string { return cmp.Or(t.MaChung, t.Ma) }
+
+// nhanMaTruong ghi mã trang trung tâm cấp. Mã cũ vẫn giữ, vì có thể đã ghi trong danh sách học sinh.
+func (m *MayChu) nhanMaTruong(ma map[string]string) error {
+	if ma == nil || !slices.ContainsFunc(m.CauHinh().Truong, func(t Truong) bool { return t.MaChung != ma[t.ID] }) {
+		return nil // trung tâm bản cũ, hoặc không có gì đổi
+	}
+	return m.suaChung(func(ch *CauHinh) error {
+		for i := range ch.Truong {
+			ch.Truong[i].MaChung = ma[ch.Truong[i].ID]
+		}
+		return nil
+	})
 }
 
 func gonChu(s string) string { return strings.Join(strings.Fields(s), " ") }
