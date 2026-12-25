@@ -34,3 +34,9 @@
   .bang-qt td, .bang-qt td.p { padding-left: 0; text-align: left; } .bang-qt td[data-trong] { display: none; }
   .bang-qt td.mot-dong { white-space: normal; }
 }
+
+/* Máy xin kết nối: mã đối chiếu phải đọc được từ xa để so qua điện thoại. */
+.doi-chieu { display: grid; justify-items: center; gap: 2px; padding: 8px 16px; border: 1.5px dashed var(--but); border-radius: 11px; background: var(--but-nhat); }
+.doi-chieu b { font-size: 24px; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.xin-noi > .doi-chieu { flex: none; }
+@media (max-width: 640px) { .xin-noi { flex-wrap: wrap; } .xin-noi > .hang { width: 100%; } .xin-noi > .hang .nut { flex: 1; } }

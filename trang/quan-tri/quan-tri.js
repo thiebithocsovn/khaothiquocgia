@@ -13,7 +13,7 @@ const so = n => n.toLocaleString('vi-VN');
 const api = (d, than) => { const [a, b] = d.split('?'); return goi(`/api/qt/${a}/${b ? '?' + b : ''}`, than); };
 const nghi = ms => new Promise(r => setTimeout(r, ms));
 
-let toi = null, K = { may: [], phan: {}, gio: 0, bam: '' }, trang = null, moLuc = Date.now(), nhanLuc = 0, tenTrang = '', daBiet = null;
+let toi = null, K = { may: [], xin: [], phan: {}, gio: 0, bam: '' }, trang = null, moLuc = Date.now(), nhanLuc = 0, tenTrang = '', daBiet = null;
 
 if (/\.github\.io$/.test(location.hostname)) location.replace(TRANG_CHINH + location.hash); // GitHub Pages không chạy được phần này
 else batDau();
@@ -43,12 +43,13 @@ async function batDau() {
   let t;
   try { t = await api('tinh-trang'); } catch (e) { return theCong('Quản trị trung tâm', [h('p.bao.loi', e.ma === 404 ? 'Phần quản trị trung tâm chưa chạy ở địa chỉ này.' : e.message), h('button.nut.chinh.lon', { onclick: batDau }, 'Thử lại')]); }
   if (!t.csdl) return theCong('Quản trị trung tâm', h('p.bao.canh', 'Trang này chưa nối cơ sở dữ liệu. Chủ tài khoản Vercel cần nối cơ sở dữ liệu Neon vào dự án rồi triển khai lại.'));
-  const ma = new URLSearchParams(location.hash.slice(1)).get('ma');
+  const tren = new URLSearchParams(location.hash.slice(1)), ma = tren.get('ma'), vao = tren.get('vao');
   if (ma || !t.da_thiet_lap) return veThietLap(ma || '');
   if (!t.dang_nhap) return veDangNhap();
   toi = await api('toi');
   if (toi.phai_doi) return veDatMatKhau();
-  K = { may: [], phan: {}, gio: 0, bam: '' };
+  if (vao) return veVao(vao);
+  K = { may: [], xin: [], phan: {}, gio: 0, bam: '' };
   moTrang();
 }
 const veThietLap = ma => theCong('Tạo tài khoản quản trị tổng', bieuMau([
@@ -60,6 +61,15 @@ const veThietLap = ma => theCong('Tạo tài khoản quản trị tổng', bieuM
 const veDangNhap = () => theCong('Quản trị trung tâm', bieuMau([o('Tên đăng nhập', 'dn', TEN_DN), o('Mật khẩu', 'mk', { type: 'password', autocomplete: 'current-password' })], 'Đăng nhập',
   async f => { await api('dang-nhap', { dang_nhap: f.dn.value, mat_khau: f.mk.value }); await batDau(); }));
 const veDatMatKhau = () => theCong('Đặt mật khẩu mới', bieuMau([h('p', `Chào ${toi.ten}. Bạn đang dùng mật khẩu tạm, đặt mật khẩu của riêng bạn để tiếp tục.`), haiMK[0](), haiMK[1]()], 'Lưu và tiếp tục', async f => { await api('doi-mat-khau', { moi: docMK(f) }); mach('Đã đặt mật khẩu mới'); await batDau(); }));
+// Một máy trường xin cho quản trị tổng vào. Chỉ đồng ý khi chính mình vừa bấm đăng nhập ở máy đó.
+async function veVao(id) {
+  const ve = () => { history.replaceState(null, '', location.pathname); batDau(); };
+  let v;
+  try { v = await api('vao?id=' + encodeURIComponent(id)); } catch (e) { if (hetPhien(e)) return; return theCong('Vào máy trường', [h('p.bao.loi', e.message), h('button.nut.chinh.lon', { onclick: ve }, 'Về trang quản trị')]); }
+  theCong('Vào máy trường', [h('p', 'Vào ', h('b', v.ten), ' bằng quyền quản trị hệ thống?'), h('p.mo.nho', { style: 'overflow-wrap:anywhere' }, 'Địa chỉ của máy: ' + v.ve),
+    h('p.bao.canh', 'Chỉ bấm Đồng ý nếu chính bạn vừa bấm đăng nhập ở máy đó. Ai gửi link này cho bạn thì đừng bấm.'),
+    h('button.nut.chinh.lon', { onclick: ev => lam(ev.target, async () => { location.replace((await api('vao', { id })).den); }) }, 'Đồng ý, vào máy này'), h('button.nut.lon', { onclick: ve }, 'Không vào')]);
+}
 const hetPhien = e => { if (e.ma === 401 || e.k?.ly_do === 'doi_mat_khau') { trang = null; batDau(); return true; } };
 
 // ---------- Khung trang và số liệu ----------
@@ -70,16 +80,17 @@ const TRANG = { '': veTongQuan, ca: veCa, lenh: veLenh, may: veMay, truong: veTr
 // Số việc chờ trên menu và trên tên thẻ trình duyệt đổi theo số liệu mới, không đợi chuyển trang. Đơn vừa tới thì nhắc một câu.
 const choDuyetCua = ten => moi(ten).filter(x => x.trang_thai === 'cho_duyet');
 function veDem() {
-  const tr = choDuyetCua('truong'), tk = choDuyetCua('tai_khoan'), dem = { truong: tr.length, 'giao-vien': tk.length, lenh: K.may.reduce((s, m) => s + m.lenh_cho, 0) };
+  const tr = choDuyetCua('truong'), tk = choDuyetCua('tai_khoan'), dem = { may: K.xin.length, truong: tr.length, 'giao-vien': tk.length, lenh: K.may.reduce((s, m) => s + m.lenh_cho, 0) };
   for (const [d, n] of Object.entries(dem)) {
     const a = $(`.ben a[href="#/${d}"]`); if (!a) continue;
     a.querySelector('.so-cho')?.remove();
     if (n) a.append(h('b.so-cho', { 'aria-label': n + ' việc chờ' }, n));
   }
-  if (tenTrang) document.title = (tr.length + tk.length ? `(${tr.length + tk.length}) ` : '') + tenTrang + ' · Quản trị trung tâm';
+  const tong = K.xin.length + tr.length + tk.length;
+  if (tenTrang) document.title = (tong ? `(${tong}) ` : '') + tenTrang + ' · Quản trị trung tâm';
 }
 function nhacDon() {
-  const ds = [...choDuyetCua('truong').map(x => [x.khoa_dong, `${x.ten} vừa đăng ký, đang chờ duyệt.`]), ...choDuyetCua('tai_khoan').map(x => [x.khoa_dong, `${x.ten} vừa đăng ký tài khoản, đang chờ duyệt.`])], cu = daBiet;
+  const ds = [...K.xin.map(x => ['xin/' + x.id, `${x.ten} xin kết nối, đang chờ duyệt.`]), ...choDuyetCua('truong').map(x => [x.khoa_dong, `${x.ten} vừa đăng ký, đang chờ duyệt.`]), ...choDuyetCua('tai_khoan').map(x => [x.khoa_dong, `${x.ten} vừa đăng ký tài khoản, đang chờ duyệt.`])], cu = daBiet;
   daBiet = new Set(ds.map(d => d[0]));
   const vua = cu ? ds.filter(d => !cu.has(d[0])) : [];
   if (vua.length) mach(vua.length === 1 ? vua[0][1] : `Có ${vua.length} đơn đăng ký mới đang chờ duyệt.`);
@@ -118,7 +129,7 @@ async function tai() {
   const phan = [...new Set(['truong', 'tai_khoan', ...t.phan])].join(','), giong = phan === K.ds;
   const k = await api(`tong?phan=${phan}&bam=${giong ? K.bam : ''}`);
   if (t !== trang) return;
-  K = { ...k, phan: k.phan || K.phan, ds: phan }; nhanLuc = Date.now();
+  K = { ...k, xin: k.xin || [], phan: k.phan || K.phan, ds: phan }; nhanLuc = Date.now();
   if (!giong || k.phan) nhacDon();
   if ($('.ben')) veDem();
   if (!$('dialog[open]') && !$('.menu-tha')) t.ve?.();
@@ -130,7 +141,7 @@ async function moTrang() {
   if (K.ds === undefined) thay(goc, h('p.dang-mo', { role: 'status' }, 'Đang tải số liệu…'));
   try { await tai(); if (t === trang) await ve(t); } catch (e) { if (!hetPhien(e)) thay(goc, h('main.giua', h('div.to.xep', h('p.bao.loi', e.message), h('button.nut.chinh', { onclick: moTrang }, 'Thử lại')))); }
 }
-addEventListener('hashchange', () => { if (!/^#ma=/.test(location.hash)) moTrang(); else batDau(); });
+addEventListener('hashchange', () => { if (!/^#(ma|vao)=/.test(location.hash)) moTrang(); else batDau(); });
 
 // Trang để đó lâu thì ngừng hỏi, để không dùng hết lượt miễn phí của Vercel và cơ sở dữ liệu.
 let dungLuc = Date.now(), daNghi = false;
@@ -243,8 +254,9 @@ function veTongQuan(t) {
     thay(theSo, the('Máy chủ đang bật', `${bat}/${K.may.length}`, 'Đã kết nối trung tâm', 'chu', '.t-luc', 'may'), the('Trường', so(tr.filter(x => x.trang_thai === 'hoat_dong').length), 'Đang dùng hệ thống', 'truong', '.t-lam', 'truong'), the('Tài khoản', so(gv.length), 'Giáo viên và quản trị', 'nhom', '.t-xanh', 'giao-vien'),
       the('Ca đang thi', so(dang.length), `${so(dang.reduce((s, c) => s + c.so_em, 0))} học sinh`, 'lich', '.t-vang', 'ca'), the('Đang làm bài', so(dang.reduce((s, c) => s + c.da_vao - c.da_nop, 0)), `${so(dang.reduce((s, c) => s + c.da_nop, 0))} em đã nộp`, 'but', '.t-xam', 'ca'));
     const cTr = tr.filter(x => x.trang_thai === 'cho_duyet').length, cGV = gv.filter(x => x.trang_thai === 'cho_duyet').length, moiNhat = K.may.map(m => m.phien_ban).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1), cu = K.may.filter(m => m.phien_ban !== moiNhat), treo = ca.filter(c => c.trang_thai === 'treo').length;
-    thay(viec, [...K.may.filter(m => m.trung).map(m => [`${m.ten}: ${CHU_TRUNG}`, 'may']), treo && [`${treo} ca thi chưa có kết quả mới vì máy chủ của trường đang tắt.`, 'ca'], cTr && [`${cTr} trường xin vào hệ thống.`, 'truong'], cGV && [`${cGV} giáo viên chờ duyệt.`, 'giao-vien'], cu.length > 0 && [`${cu.length} máy chủ chạy bản cũ hơn ${moiNhat}.`, 'may']].filter(Boolean).map(([c, d]) => h('p.bao.canh', { style: 'margin-bottom:12px' }, c + ' ', h('a', { href: '#/' + d }, 'Xem'))));
-    if (!K.may.length) return thay(thi, h('h2', 'Chưa có máy chủ nào kết nối'), h('p', 'Lấy một mã kết nối rồi nhập vào chương trình Khảo Thí Số EDU trên máy chủ của trường. Từ đó trang này thấy trường, giáo viên và ca thi của máy đó.'), h('button.nut.chinh', { onclick: ghepMay }, 'Kết nối máy chủ đầu tiên')), thay(ds);
+    thay(viec, [K.xin.length > 0 && [K.xin.length === 1 ? `${K.xin[0].ten} xin kết nối, đang chờ duyệt.` : `${K.xin.length} máy xin kết nối, đang chờ duyệt.`, 'may'], ...K.may.filter(m => m.trung).map(m => [`${m.ten}: ${CHU_TRUNG}`, 'may']), treo && [`${treo} ca thi chưa có kết quả mới vì máy chủ của trường đang tắt.`, 'ca'], cTr && [`${cTr} trường xin vào hệ thống.`, 'truong'], cGV && [`${cGV} giáo viên chờ duyệt.`, 'giao-vien'], cu.length > 0 && [`${cu.length} máy chủ chạy bản cũ hơn ${moiNhat}.`, 'may']].filter(Boolean).map(([c, d]) => h('p.bao.canh', { style: 'margin-bottom:12px' }, c + ' ', h('a', { href: '#/' + d }, 'Xem'))));
+    if (!K.may.length) return thay(thi, h('h2', 'Chưa có máy chủ nào kết nối'), CACH_NOI()), ds.hidden = true;
+    ds.hidden = false;
     thay(thi, h('div.dau-to', h('h2', 'Đang thi'), h('span.mo.nho', dang.length ? 'Cập nhật mỗi phút' : '')), !dang.length ? h('p.mo', 'Không có ca thi nào đang diễn ra trên các máy chủ đang bật.') : dang.sort((a, b) => a.bat_dau - b.bat_dau).map(c => h('div.dong-ca-tt',
       h('div', h('b', c.ten + (c.lop ? ', lớp ' + c.lop : '')), h('div.mo.nho', [tenTruong(c), c.chu, `mở đề lúc ${gioGon(c.bat_dau)}`].filter(Boolean).join(', '))),
       h('div', h('div.thanh-nop', h('i', { style: `width:${100 * c.da_nop / Math.max(1, c.so_em)}%` })), h('span.nho.mo', `${c.da_vao}/${c.so_em} em đã vào, ${c.da_nop} em đã nộp`)), den(c.may))));
@@ -258,6 +270,18 @@ const tinhCua = x => (K.phan.truong?.[x.may.id] || []).find(t => t.id === x.truo
 
 // ---------- Máy chủ ----------
 
+const CACH_NOI = () => h('ol.cac-buoc', h('li', 'Trên máy của trường hoặc của giáo viên, cài Khảo Thí Số EDU bản 3.17.0 trở lên.'), h('li', 'Máy mới: khai tên trường, tài khoản rồi bấm “Gửi yêu cầu kết nối”. Máy đang dùng: vào mục Máy chủ, khung Quản trị trung tâm, bấm “Gửi yêu cầu kết nối”.'), h('li', 'Yêu cầu hiện ở trang này. So mã đối chiếu với mã trên máy đó rồi bấm Duyệt.'));
+const duyetMay = x => hop({ ten: 'Duyệt máy này?', nut: 'Duyệt', noiDung: [h('div.doi-chieu', h('span.mo', 'Mã đối chiếu'), h('b', x.doi_chieu)), h('p', 'Gọi cho trường, hỏi mã đang hiện trên máy đó. Hai mã giống nhau thì mới duyệt.'), o('Tên trên trang này', 'ten', { value: x.ten, minlength: 2, maxlength: 80 })],
+  luu: f => api('may', { id: x.id, viec: 'duyet', ten: f.ten.value }).then(() => { moLuc = Date.now(); mach('Đã duyệt ' + f.ten.value); return tai(); }) });
+const tuChoiMay = x => hop({ ten: `Từ chối ${x.ten}?`, nut: 'Từ chối', kieu: 'nguy', noiDung: [h('p', 'Máy đó không được kết nối. Trường muốn thì gửi lại yêu cầu khác.')], luu: () => api('may', { id: x.id, viec: 'tu_choi' }).then(() => { mach('Đã từ chối ' + x.ten); return tai(); }) });
+// Quản trị tổng vào thẳng một máy: luôn bắt đầu từ trang đăng nhập của máy đó.
+const vaoMay = m => {
+  const mo = goc => open(goc + '/giao-vien#trung-tam', '_blank', 'noopener');
+  if (m.phien_ban.localeCompare('3.17.0', 'en', { numeric: true }) < 0) return hop({ ten: 'Máy này cần cập nhật', nut: null, huy: 'Đóng', noiDung: [h('p', `${m.ten} đang chạy bản ${m.phien_ban}. Cài bản 3.17.0 trở lên thì mới vào được bằng tài khoản quản trị tổng.`)] });
+  if (m.tt.dia_chi) return mo('https://' + m.tt.dia_chi);
+  return hop({ ten: 'Vào quản trị ' + m.ten, nut: null, huy: 'Đóng', noiDung: [h('p', 'Máy này chưa có địa chỉ Internet nên chỉ vào được khi bạn ở cùng mạng hoặc ngồi tại máy đó.'), h('ol.cac-buoc', h('li', 'Mở trang đăng nhập giáo viên của máy đó.'), h('li', `Bấm “Đăng nhập qua ${location.host}”, rồi bấm Đồng ý.`)),
+    h('button.nut', { type: 'button', onclick: () => mo('http://localhost') }, 'Tôi đang ngồi tại máy đó')] });
+};
 async function ghepMay() {
   const k = await hop({ ten: 'Kết nối máy chủ', nut: 'Lấy mã kết nối', noiDung: [o('Tên máy chủ', 'ten', { minlength: 2, maxlength: 80, placeholder: 'Ví dụ: Trường THCS Hoa Sen', autocomplete: 'off' }, 'Tên hiện trên trang này, đổi được sau')], luu: f => api('ma-ket-noi', { ten: f.ten.value }) });
   if (!k) return;
@@ -269,16 +293,20 @@ async function ghepMay() {
 const CHU_TRUNG = 'có hai máy tính đang dùng chung một kết nối, thường do chép dữ liệu sang máy mới mà máy cũ còn bật. Trang này chỉ nhận số liệu của máy mở sau. Tắt Khảo Thí Số EDU ở máy cũ, hoặc ngắt kết nối ở đó rồi nhập mã mới.';
 function veMay(t) {
   const lenhMay = (m, viec, them, chu) => api('may', { id: m.id, viec, ...them }).then(() => { mach(chu); return tai(); });
-  const b = bang({ ten: 'Danh sách máy chủ', lay: () => K.may.map(m => ({ ...m, may: m, khoa_dong: m.id })), trong: 'Chưa có máy chủ nào. Bấm “Kết nối máy chủ” để lấy mã.', tim: { nhac: 'Tìm tên máy chủ', chu: m => m.ten + ' ' + m.ten_he_thong },
+  const xin = h('div'), veXin = () => thay(xin, K.xin.length > 0 && h('section.to', { style: 'margin-bottom:16px' }, h('div.dau-to', h('h2', K.xin.length === 1 ? '1 máy xin kết nối' : `${K.xin.length} máy xin kết nối`)), K.xin.map(x => h('div.ky.xin-noi',
+    h('div', h('b', x.ten), h('div.mo.nho', [x.xin.nguoi, x.xin.lien_he, [x.xin.noi, x.xin.tinh].filter(Boolean).join(', '), 'gửi ' + ngayGio(x.noi_luc)].filter(Boolean).join(' · '))),
+    h('div.doi-chieu', h('span.mo', 'Mã đối chiếu'), h('b', x.doi_chieu)), h('div.hang', h('button.nut.gon.chinh', { onclick: () => duyetMay(x) }, 'Duyệt'), h('button.nut.gon', { onclick: () => tuChoiMay(x) }, 'Từ chối'))))));
+  const b = bang({ ten: 'Danh sách máy chủ', lay: () => K.may.map(m => ({ ...m, may: m, khoa_dong: m.id })), trong: 'Chưa có máy chủ nào. Máy trường gửi yêu cầu kết nối thì hiện ở trang này để bạn duyệt.', tim: { nhac: 'Tìm tên máy chủ', chu: m => m.ten + ' ' + m.ten_he_thong },
     cot: [{ ten: 'Máy chủ', xep: m => m.ten, o: m => [h('b', m.ten), m.ten_he_thong && m.ten_he_thong !== m.ten && h('small.mo', m.ten_he_thong)] }, { ten: 'Tình trạng', xep: m => -m.lan_cuoi, o: m => [den(m), m.trung && h('small.mo', 'Hai máy dùng chung kết nối')] }, { ten: 'Phiên bản', xep: m => m.phien_ban, o: m => m.phien_ban },
       { ten: 'Trường', lop: '.p', nguoc: true, xep: m => (K.phan.truong?.[m.id] || []).length, o: m => (K.phan.truong?.[m.id] || []).length }, { ten: 'Tài khoản', lop: '.p', nguoc: true, xep: m => (K.phan.tai_khoan?.[m.id] || []).length, o: m => (K.phan.tai_khoan?.[m.id] || []).length }, { ten: 'Lệnh chờ', lop: '.p', nguoc: true, xep: m => m.lenh_cho, o: m => m.lenh_cho || '' }],
-    menu: m => [{ ten: 'Đổi tên', hinh: 'but', lam: () => hop({ ten: 'Đổi tên máy chủ', nut: 'Lưu', noiDung: [o('Tên máy chủ', 'ten', { value: m.ten, minlength: 2, maxlength: 80 })], luu: f => lenhMay(m, 'doi_ten', { ten: f.ten.value }, 'Đã đổi tên') }) },
-      m.tt.dia_chi && { ten: 'Mở web giáo viên của máy này', hinh: 'dong', lam: () => open(`https://${m.tt.dia_chi}/giao-vien`, '_blank', 'noopener') }, '-',
+    menu: m => [!m.khoa && { ten: 'Vào quản trị máy này', hinh: 'khien', lam: () => vaoMay(m) }, { ten: 'Đổi tên', hinh: 'but', lam: () => hop({ ten: 'Đổi tên máy chủ', nut: 'Lưu', noiDung: [o('Tên máy chủ', 'ten', { value: m.ten, minlength: 2, maxlength: 80 })], luu: f => lenhMay(m, 'doi_ten', { ten: f.ten.value }, 'Đã đổi tên') }) },
+      '-',
       m.khoa ? { ten: 'Mở khóa kết nối', hinh: 'mo-khoa', lam: () => lenhMay(m, 'mo', {}, 'Đã mở khóa ' + m.ten).catch(e => mach(e.message, true)) }
         : { ten: 'Tạm khóa kết nối', hinh: 'khoa', nguy: true, lam: () => hop({ ten: `Tạm khóa kết nối với ${m.ten}?`, nut: 'Tạm khóa', kieu: 'nguy', noiDung: [h('p', 'Trang này ngừng nhận số liệu và ngừng giao lệnh cho máy đó. Trường vẫn thi bình thường trên máy của mình.')], luu: () => lenhMay(m, 'khoa', {}, 'Đã tạm khóa ' + m.ten) }) },
       { ten: 'Gỡ khỏi trung tâm', hinh: 'xoa', nguy: true, lam: () => hop({ ten: `Gỡ ${m.ten}?`, nut: 'Gỡ máy chủ', kieu: 'nguy', noiDung: [h('p', 'Số liệu của máy này trên trang trung tâm bị xóa, các lệnh đang chờ bị hủy. Dữ liệu thi trên máy của trường còn nguyên. Muốn nối lại thì lấy mã mới.')], luu: () => lenhMay(m, 'go', {}, 'Đã gỡ ' + m.ten) }) }] });
-  khung('may', 'Máy chủ', 'Các máy tính đang chạy Khảo Thí Số EDU ở trường', h('button.nut.chinh', { onclick: ghepMay }, hinh('them'), 'Kết nối máy chủ'), b.e);
-  t.ve = b.ve;
+  khung('may', 'Máy chủ', 'Các máy tính đang chạy Khảo Thí Số EDU ở trường', h('button.nut', { onclick: ghepMay }, hinh('them'), 'Lấy mã kết nối'), xin, b.e);
+  t.ve = () => { veXin(); b.ve(); };
+  veXin();
 }
 
 // ---------- Trường ----------
@@ -327,7 +355,7 @@ function veGiaoVien(t) {
     const k = await hop({ ten: ds.length > 1 ? `Đặt lại mật khẩu cho ${ds.length} người?` : `Đặt lại mật khẩu của ${ds[0].ten}?`, nut: 'Đặt lại mật khẩu', noiDung: [h('p', 'Mật khẩu đang dùng hết hiệu lực khi máy chủ nhận lệnh. Bạn nhận mật khẩu tạm để gửi cho người đó.')], luu: async () => ({ lenh: await giao('tai_khoan', ds, { lenh: 'dat_lai' }) }) });
     if (k?.lenh) { xong?.(); choMatKhau(k.lenh, nhieuMay ? ds.find(d => !batKhong(d.may))?.may || ds[0].may : ds[0].may, 'Mật khẩu tạm'); }
   };
-  const quyen = d => hop({ ten: 'Cấp quyền cho ' + d.ten, nut: 'Lưu quyền', noiDung: [h('div.chon-vai', [['giao_vien', 'Soạn đề, mở ca thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi ca thi của trường.'], ['quan_tri', 'Toàn quyền trên máy chủ này, gồm mọi trường của máy.']].filter(([v]) => d.truong || v === 'quan_tri').map(([v, y]) => h('label', h('input', { type: 'radio', name: 'vai', value: v, checked: d.vai === v }), h('span', h('b', VAI[v]), h('small.mo', y))))),
+  const quyen = d => hop({ ten: 'Cấp quyền cho ' + d.ten, nut: 'Lưu quyền', noiDung: [h('div.chon-vai', [['giao_vien', 'Soạn đề, mở ca thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi ca thi của trường.'], ['quan_tri', 'Toàn quyền trên máy chủ này, gồm mọi trường của máy.']].filter(([v]) => v === 'quan_tri' ? !d.may.tt.mot_quan_tri || d.vai === v : d.truong).map(([v, y]) => h('label', h('input', { type: 'radio', name: 'vai', value: v, checked: d.vai === v }), h('span', h('b', VAI[v]), h('small.mo', y))))),
     d.vai === 'giao_vien' && h('fieldset.quyen-rieng', h('legend', 'Quyền riêng của giáo viên'), h('label.danh', h('input', { type: 'checkbox', name: 'tu_mo', checked: d.tu_mo_ca }), h('span', 'Tự mở ca thi, không phải chờ duyệt')), h('label.danh', h('input', { type: 'checkbox', name: 'chia', checked: !d.khong_chia }), h('span', 'Chia sẻ đề cho đồng nghiệp')))],
     luu: async f => {
       const ds = [f.vai.value !== d.vai && { lenh: 'vai', vai_moi: f.vai.value }, f.tu_mo && f.tu_mo.checked !== d.tu_mo_ca && { lenh: 'tu_mo_ca', bat: f.tu_mo.checked }, f.chia && f.chia.checked === d.khong_chia && { lenh: 'chia_de', bat: f.chia.checked }].filter(Boolean);
@@ -398,7 +426,7 @@ async function veLenh(t) {
 
 // ---------- Người quản trị, nhật ký ----------
 
-const VIEC = { thiet_lap: 'Tạo tài khoản quản trị tổng', dang_nhap: 'Đăng nhập', doi_mat_khau: 'Đổi mật khẩu', ma_ghep: 'Lấy mã kết nối', may_noi: 'Máy chủ kết nối', may_ngat: 'Máy chủ tự ngắt', may_doi_ten: 'Đổi tên máy chủ', may_khoa: 'Tạm khóa kết nối', may_mo: 'Mở khóa kết nối', may_go: 'Gỡ máy chủ', lenh: 'Giao việc', lenh_huy: 'Hủy việc', xem_mat_khau: 'Xem mật khẩu tạm', chia_de: 'Chia đề', qt_them: 'Thêm người quản trị', qt_khoa: 'Khóa người quản trị', qt_mo: 'Mở khóa người quản trị', qt_dat_lai: 'Đặt lại mật khẩu quản trị', qt_xoa: 'Xóa người quản trị' };
+const VIEC = { thiet_lap: 'Tạo tài khoản quản trị tổng', dang_nhap: 'Đăng nhập', doi_mat_khau: 'Đổi mật khẩu', ma_ghep: 'Lấy mã kết nối', may_xin: 'Máy xin kết nối', may_duyet: 'Duyệt máy kết nối', may_tu_choi: 'Từ chối kết nối', vao_may: 'Vào máy trường', may_noi: 'Máy chủ kết nối', may_ngat: 'Máy chủ tự ngắt', may_doi_ten: 'Đổi tên máy chủ', may_khoa: 'Tạm khóa kết nối', may_mo: 'Mở khóa kết nối', may_go: 'Gỡ máy chủ', lenh: 'Giao việc', lenh_huy: 'Hủy việc', xem_mat_khau: 'Xem mật khẩu tạm', chia_de: 'Chia đề', qt_them: 'Thêm người quản trị', qt_khoa: 'Khóa người quản trị', qt_mo: 'Mở khóa người quản trị', qt_dat_lai: 'Đặt lại mật khẩu quản trị', qt_xoa: 'Xóa người quản trị' };
 async function veQuanTri(t) {
   const [q, nk] = await Promise.all([api('quan-tri'), api('nhat-ky')]);
   if (t !== trang) return;

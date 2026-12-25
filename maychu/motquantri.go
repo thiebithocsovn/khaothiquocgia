@@ -256,6 +256,7 @@ func (m *MayChu) thietLapChung(w http.ResponseWriter, r *http.Request) (any, err
 		return nil, err
 	}
 	m.trucTuyen.datLai()
+	m.baoThayDoi() // hỏi ngay và hỏi dày, người khai đang ngồi chờ
 	m.ghiQT(nguoiDung{TaiKhoan: t}, tr.ID, "tt_xin", tr.Ten)
 	return map[string]string{"trang": "/giao-vien"}, nil
 }
@@ -367,28 +368,32 @@ func (m *MayChu) quaTrungTam(w http.ResponseWriter, r *http.Request) (any, error
 }
 
 func (m *MayChu) tuTrungTam(w http.ResponseWriter, r *http.Request) {
-	hong := func(chu string) {
-		http.Redirect(w, r, "/giao-vien#loi-vao="+url.QueryEscape(chu), http.StatusSeeOther)
-	}
+	// Trên địa chỉ chỉ có mã lỗi: câu chữ mà lấy từ link thì người lạ viết gì trang cũng hiện.
+	hong := func(ma string) { http.Redirect(w, r, "/giao-vien#loi-vao="+ma, http.StatusSeeOther) }
 	q := r.URL.Query()
 	c, err := r.Cookie(cookieVao)
 	if err != nil || c.Value == "" || c.Value != q.Get("id") {
-		hong("Lượt đăng nhập này không bắt đầu từ trình duyệt này. Bấm đăng nhập lại.")
+		hong("trinh-duyet")
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieVao, Path: "/api/gv/", HttpOnly: true, MaxAge: -1})
 	ch := m.CauHinh()
 	if !ch.noiXong() || !ch.trucTuyenDuoc() {
-		hong("Máy này chưa nối với quản trị hệ thống.")
+		hong("chua-noi")
 		return
 	}
 	var x struct{ ID, Ten string }
 	if err := m.goiTrungTam(ch.TrucTuyen, "POST", "/api/may/vao/", map[string]string{"id": q.Get("id"), "ma": q.Get("ma")}, &x); err != nil {
-		hong(cauDay(err))
+		log.Print(err)
+		if e, co := err.(loiTrungTam); co && e.ma == 400 {
+			hong("het-han")
+		} else {
+			hong("mang")
+		}
 		return
 	}
 	if x.ID == "" {
-		hong("Trang quản trị trung tâm trả lời chưa đúng. Bấm đăng nhập lại.")
+		hong("mang")
 		return
 	}
 	m.trucTuyen.themQuanTri(x.ID)

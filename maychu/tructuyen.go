@@ -489,7 +489,7 @@ func (m *MayChu) dongBoXa() error {
 		if err != nil {
 			if e, co := err.(loiTrungTam); co && e.lyDo == "da_go" {
 				m.boTrucTuyen(ch.TrucTuyen.ID)
-				err = loiTrungTam{e.ma, e.lyDo, "Quản trị trung tâm đã gỡ máy chủ này. Muốn dùng lại thì xin mã kết nối mới."}
+				err = loiTrungTam{e.ma, e.lyDo, "Quản trị trung tâm đã gỡ máy chủ này. Muốn dùng lại thì gửi yêu cầu kết nối."}
 			}
 			m.datLoiXa(err)
 			m.henGoiLai(err)

@@ -13,7 +13,7 @@ func (m *MayChu) mayNay(w http.ResponseWriter, r *http.Request) (any, error) {
 	if !taiCho(r) {
 		return nil, loi(403, "Trang này chỉ xem được ngay trên máy đang chạy KhaoThi.exe.")
 	}
-	k := map[string]any{"dia_chi": m.DiaChiThi(), "ngoai": m.diaChiInternet(), "may_khac": m.mayKhac.Load(), "tuong_lua": may.CoTuongLua}
+	k := map[string]any{"dia_chi": m.DiaChiThi(), "ngoai": m.diaChiInternet(), "may_khac": m.mayKhac.Load(), "tuong_lua": may.CoTuongLua, "trung_tam": m.gocTrungTam}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	k["vai"], k["ten"], k["chi_https"] = m.ch.Vai, m.ch.TrangChu.TenTruong, m.ch.ChiHTTPS

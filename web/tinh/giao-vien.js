@@ -38,6 +38,28 @@ function bieuMau(ten, o, nut, viec, ...cuoi) {
 }
 const o = (ten, n, t = {}, chu) => h('label.o', t.required === false ? ten : h('span.bat-buoc', ten), h('input', { name: n, required: true, ...t }), chu && h('small', chu));
 
+// Quản trị hệ thống vào máy này qua trang trung tâm, không gõ mật khẩu ở đây.
+const LOI_VAO = { 'trinh-duyet': 'Lượt đăng nhập đó không bắt đầu từ trình duyệt này. Bấm đăng nhập lại.', 'chua-noi': 'Máy này chưa nối với quản trị hệ thống.', 'het-han': 'Lượt đăng nhập đã dùng hoặc đã quá hạn. Bấm đăng nhập lại.', mang: 'Chưa liên lạc được trang quản trị trung tâm. Kiểm tra Internet của máy này rồi thử lại.' };
+let loiVao = '';
+const quaTrungTam = () => api('/api/gv/qua-trung-tam', {}).then(k => { location.href = k.den; });
+// Tình trạng nối với quản trị hệ thống, trên trang đăng nhập: đang chờ duyệt, hay chưa nối.
+function daiKetNoi(tt) {
+  if (tt.cho) return h('div.bao.canh', h('p', h('b', 'Đang chờ quản trị hệ thống duyệt máy này.'), ' Duyệt xong trang này tự báo.'), tt.doi_chieu && h('p', { style: 'margin-top:6px' }, 'Mã đối chiếu: ', h('b', { style: 'font-size:20px;letter-spacing:.12em' }, tt.doi_chieu), '. Đọc mã này khi quản trị hệ thống gọi.'));
+  if (tt.mat) return h('div.bao.canh', h('p', tt.loi || 'Máy này chưa nối với quản trị hệ thống.'), h('p', { style: 'margin-top:8px' }, h('button.nut.gon', { type: 'button', onclick: ev => lam(ev.target, async () => { await api('/api/xin-lai', {}); await batDau(); }, 'Đã gửi yêu cầu kết nối') }, 'Gửi yêu cầu kết nối')));
+  return null;
+}
+function choDuyetMay() {
+  const l = luot, t = setInterval(async () => {
+    if (l !== luot || toi.dang_nhap) return clearInterval(t);
+    try {
+      const k = await api('/api/toi');
+      if (l !== luot || k.tt.cho) return;
+      clearInterval(t); toi = k; dangNhap();
+      if (k.tt.noi) mach('Máy này đã được duyệt. Bạn đăng nhập được rồi.');
+    } catch { /* lần sau */ }
+  }, 5000);
+}
+
 function dangNhap() {
   const ten = h('input', { name: 'dn', required: true, placeholder: 'Email hoặc tên đăng nhập', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' });
   const mk = h('input', { name: 'mk', type: 'password', required: true, placeholder: 'Mật khẩu', autocomplete: 'current-password' });
@@ -47,7 +69,10 @@ function dangNhap() {
   } }, hinh('mat'));
   const nho = h('input', { type: 'checkbox' });
   try { ten.value = localStorage.getItem('ktqg.ten_gv') || ''; nho.checked = !!ten.value; } catch { /* máy dùng chung */ }
+  const tt = toi.tt || {}, daiLoi = loiVao && h('p.bao.loi', { role: 'alert' }, loiVao);
+  loiVao = '';
   theVao(bieuMau(null, [
+    daiLoi, daiKetNoi(tt),
     !toi.ma_hoa && h('p.bao.canh', 'Đường truyền này chưa được mã hóa. Chỉ dùng khi thi thử.'),
     oNhap('Email hoặc tên đăng nhập', 'nguoi', ten), oNhap('Mật khẩu', 'khoa', mk, hien),
     h('label.ghi-nho', nho, 'Ghi nhớ tên đăng nhập')],
@@ -58,7 +83,9 @@ function dangNhap() {
   },
   h('p.phu-cong', h('button.nut-chu', { type: 'button', onclick: () => hop({ ten: 'Quên mật khẩu?', nut: null, huy: 'Đóng', noiDung: h('p', 'Giáo viên liên hệ quản trị trường để đặt lại mật khẩu. Quản trị trường liên hệ quản trị hệ thống.') }) }, 'Quên mật khẩu?')),
   h('p.phu-cong', 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: dangKy }, 'Đăng ký')),
-  toi.nhieu_truong && h('p.phu-cong', 'Trường chưa có trong hệ thống? ', h('button.nut-chu', { type: 'button', onclick: dangKyTruong }, 'Đăng ký trường'))), false);
+  toi.nhieu_truong && h('p.phu-cong', 'Trường chưa có trong hệ thống? ', h('button.nut-chu', { type: 'button', onclick: dangKyTruong }, 'Đăng ký trường')),
+  tt.noi && h('p.phu-cong', 'Quản trị hệ thống? ', h('button.nut-chu', { type: 'button', onclick: ev => lam(ev.target, quaTrungTam) }, 'Đăng nhập qua ' + tt.trang))), false);
+  if (tt.cho) choDuyetMay();
 }
 
 async function dangKy() {
@@ -104,7 +131,7 @@ function cacMuc() {
   return [
     ['Thi', [thi && ['theo-doi', 'Theo dõi'], ['', 'Ca thi'], thi && ['tong-hop', 'Tổng hợp điểm'], thi && ['coi-thi', 'Coi thi hộ']]],
     ['tat_ca', 'trung_tam'].includes(toi.vai) && ['Soạn đề', [['chia-de', 'Chia sẻ đề', toi.de_moi], ['bo-nao', 'Bộ não đề thi']]],
-    qt && ['Quản trị', [['duyet', 'Chờ duyệt', cho], toi.quan_tri && toi.nhieu_truong && ['truong', 'Các trường'], ['tai-khoan', 'Giáo viên'], ['nhat-ky', 'Nhật ký'], toi.quan_tri && ['may-chu', 'Máy chủ']]],
+    qt && ['Quản trị', [['duyet', 'Chờ duyệt', cho], toi.quan_tri && toi.nhieu_truong && ['truong', 'Các trường'], ['tai-khoan', 'Giáo viên'], ['nhat-ky', 'Nhật ký'], (toi.quan_tri || toi.coi_may) && ['may-chu', 'Máy chủ']]],
   ].filter(Boolean).map(([t, ds]) => [t, ds.filter(Boolean)]);
 }
 // Trang đang mở mà có người vừa đăng ký hay xin mở ca thi: đổi số trên menu và nhắc một câu, không phải chuyển trang mới thấy.
@@ -136,6 +163,7 @@ function khung(muc, ...con) {
 }
 function moTaiKhoan() {
   const nut = (chu, viec) => h('button.nut', { type: 'button', onclick: ev => { ev.target.closest('dialog').close(); viec(); } }, chu);
+  if (toi.tong) return hop({ ten: toi.ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', 'Quản trị tổng, vào máy này qua trang trung tâm. Đổi tên hay mật khẩu thì làm ở trang đó.'), h('div.hang', nut('Đăng xuất khỏi máy này', async () => { await api('/api/dang-xuat', {}); location.hash = ''; batDau(); }))] });
   hop({ ten: toi.ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', [`Tên đăng nhập ${toi.ten_dang_nhap}`, VAI[toi.vai_tro].toLowerCase(), toi.ten_truong].filter(Boolean).join(', ')), h('div.hang', nut('Sửa hồ sơ', suaHoSo), nut('Đổi mật khẩu', doiMatKhau), nut('Đăng xuất', async () => { await api('/api/dang-xuat', {}); location.hash = ''; batDau(); }))] });
 }
 
@@ -357,7 +385,7 @@ async function veTrang() {
     else if (muc === 'truong' && toi.quan_tri) await veTruong(kh, veTrang);
     else if (muc === 'tai-khoan' && qt) await veTaiKhoan(kh, toi, id);
     else if (muc === 'nhat-ky' && qt) await veNhatKy(kh, toi);
-    else if (muc === 'may-chu' && toi.quan_tri) await veMayChu(kh, la, toi);
+    else if (muc === 'may-chu' && (toi.quan_tri || toi.coi_may)) await veMayChu(kh, la, toi);
     else await trangDanhSach();
   } catch (e) {
     if (e.ma === 401) return batDau();
@@ -370,6 +398,10 @@ async function batDau() {
   luot++;
   try { toi = await api('/api/toi'); } catch (e) { thay(goc, h('main.giua', h('div.to.xep', h('h1', 'Chưa liên lạc được máy chủ'), h('p', 'Kiểm tra mạng và cửa sổ chương trình trên máy chủ.'), h('button.nut', { onclick: batDau }, 'Thử lại')))); return; }
   if (toi.vai === '') return location.replace('/thiet-lap');
+  const ma = /^#loi-vao=([\w-]+)$/.exec(location.hash)?.[1], tuVao = location.hash === '#trung-tam';
+  if (ma || tuVao) history.replaceState(null, '', location.pathname);
+  if (ma) loiVao = LOI_VAO[ma] || '';
+  if (tuVao && !toi.dang_nhap && toi.tt?.noi) { try { return await quaTrungTam(); } catch (e) { loiVao = e.message; } }
   if (toi.dang_nhap && toi.phai_doi) datMatKhauMoi();
   else if (toi.dang_nhap) { if (toi.nhieu_truong && toi.vai_tro !== 'giao_vien' && !location.hash.startsWith('#/')) history.replaceState(null, '', '#/theo-doi'); await veTrang(); }
   else if (location.hash === '#dang-ky-truong' && toi.nhieu_truong) dangKyTruong();

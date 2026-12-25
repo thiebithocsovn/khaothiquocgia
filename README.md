@@ -1,13 +1,13 @@
 # Khảo Thí Số EDU
 
-**Bản 3.16.3.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.17.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
 1. **Máy mới:** tải bộ cài [KhaoThi-Setup.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Setup.exe), mở ra rồi bấm **Tiếp theo**, **Cài đặt**, **Hoàn tất**. Không muốn cài thì tải [KhaoThi.exe](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi.exe) rồi mở lên chạy ngay. Muốn giữ dữ liệu ngay cạnh chương trình thì dùng bản [KhaoThi-Windows.zip](https://github.com/thiebithocsovn/khaothiquocgia/releases/latest/download/KhaoThi-Windows.zip), giải nén vào một thư mục riêng.
    **Nâng cấp máy đang dùng:** số bản đang chạy hiện ở góc dưới bên trái trang giáo viên. Đóng chương trình, sao lưu **cả thư mục dữ liệu** `KhaoThi-DuLieu`. Đang dùng bản đã cài, hoặc `KhaoThi.exe` tải thẳng từ bản 3.5 trở lên, thì chạy bộ cài mới đè lên, dữ liệu cũ hiện lại ngay. Đang dùng bản giải nén thì chép `KhaoThi.exe` mới **đè lên file cũ, đúng thư mục cũ**. Lỡ mở file mới ở thư mục khác, hoặc đổi sang máy khác, thì bấm **Dùng tiếp** ở trang đầu tiên để lấy lại dữ liệu cũ, xem mục *Chuyển dữ liệu cũ sang* bên dưới. Dùng cùng phiên bản cho máy dự phòng.
 2. Trước buổi diễn tập, bấm đúp **Thu-tai-3000.cmd** (có trong bản .zip) khi máy đang rảnh. Chương trình tạo một ca tạm, mô phỏng 3.000 học sinh, đóng và mở lại cơ sở dữ liệu, kiểm tra từng câu rồi dọn dữ liệu tạm. Bước này chưa đo Wi-Fi hay máy học sinh.
-3. Mở **Khảo Thí Số EDU**. Lần đầu, tạo tài khoản quản trị ở khung cạnh địa chỉ máy chủ. Nếu máy chỉ phục vụ một trường, mở dòng *Kiểu máy* và chọn **Máy chủ của một trường**. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
+3. Mở **Khảo Thí Số EDU**. Lần đầu, ở khung **Đăng ký máy này**, khai tên trường và tài khoản của bạn, bấm **Gửi yêu cầu kết nối**, rồi chờ quản trị hệ thống duyệt qua mạng. Không muốn nối hệ thống, hoặc máy không có Internet, thì mở dòng *Kiểu máy* và chọn **Máy chủ riêng**: tự tạo tài khoản quản trị và dùng được ngay. Đăng nhập trên chính máy này để đề và bài được lưu ở đây. Nếu đăng nhập từ xa vào máy chủ khác, dữ liệu nằm trên máy chủ đó.
 4. Vào **Ca thi**, chọn **Tạo ca thi thử** để tập với 30 học sinh mẫu hoặc **Tạo ca thi** để mở trang soạn. Trộn đề và mở ca. Bấm **Chép link nội bộ** và gửi cho học sinh cùng mạng. Đường dẫn này vào thẳng máy giáo viên. Có thể dùng biểu tượng **Cong-hoc-sinh.url** nếu đã chép sang máy học sinh.
 5. Chờ các máy tải đề, kiểm tra **Chờ tải đề** và **Mất kết nối** rồi đối chiếu số em có mặt với **Đã tải đề**. Bấm vào một chỉ số để xem danh sách tương ứng. Số đã tải do trình duyệt báo về, có thể chậm vài giây. Cổng học sinh phiên bản cũ có thể chưa gửi thông tin này.
 6. Bấm **Mở đề cho học sinh làm**. Nút **Làm bài** trên máy học sinh sáng lên, giờ của mỗi em tính từ lúc em bấm. Giám thị có thể tìm tên không dấu, số báo danh, lớp hoặc phòng. Mỗi trang hiện tối đa 48 em. Các số đếm vẫn tính cho cả phạm vi được coi. Lệnh cho cả phòng áp dụng cả những học sinh ngoài trang đang xem.
@@ -210,7 +210,7 @@ Trang có bản Windows để tải và hai lối vào cho giáo viên, học si
    - Windows có thể báo “Windows protected your PC” vì chương trình chưa có chữ ký số: bấm **More info**, rồi **Run anyway**. Chỉ dùng file tải từ kho này.
    - Ở bước cuối, để nguyên ô **Cho máy học sinh kết nối vào** và bấm **Yes** khi Windows hỏi. Tường lửa hỏi thì bấm **Allow access** (Cho phép). Thiếu bước này máy học sinh không vào được.
    - Gỡ cài đặt ở mục **Apps** của Windows. Đề, bài làm và điểm vẫn được giữ lại trên máy.
-2. **Địa chỉ máy chủ hiện ngay** trên trang vừa mở và trong cửa sổ chương trình, ví dụ `192.168.1.10`. Đó là địa chỉ học sinh gõ vào trình duyệt. Lần đầu, tạo tài khoản quản trị ở khung bên cạnh; mặc định là máy chủ chung cho nhiều trường, đổi ở dòng *Kiểu máy*.
+2. **Địa chỉ máy chủ hiện ngay** trên trang vừa mở và trong cửa sổ chương trình, ví dụ `192.168.1.10`. Đó là địa chỉ học sinh gõ vào trình duyệt. Lần đầu, đăng ký máy ở khung bên cạnh rồi chờ quản trị hệ thống duyệt; máy không nối hệ thống thì đổi ở dòng *Kiểu máy*.
    - Mở địa chỉ đó trên một máy học sinh. Vào được thì trang máy chủ báo “Máy khác đã vào được”. Không vào được thì bấm *Cho phép qua tường lửa*.
    - Lần sau mở lại chương trình, hoặc lỡ mở hai lần, trang địa chỉ này lại hiện ra.
 3. Đặt biểu tượng **Cong-hoc-sinh.url** lên màn hình các máy phòng thi như hướng dẫn ở trên.
@@ -256,10 +256,23 @@ Tích ô đầu dòng để duyệt, khóa, mở khóa, đặt lại mật khẩ
 
 Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) cho một người theo dõi và quản lý **mọi máy chủ Khảo Thí Số EDU** đã kết nối, mở được cả khi máy của trường đang tắt. Việc thi vẫn chạy trên máy chủ của trường. Mất Internet thì ca thi trong mạng trường không bị ảnh hưởng.
 
-**Nối một máy chủ:** ở trang trung tâm, mục *Máy chủ*, bấm **Kết nối máy chủ** để lấy mã. Trên máy chủ của trường (bản 3.16.0 trở lên), đăng nhập quản trị hệ thống, vào *Máy chủ*, khung *Quản trị trung tâm*, bấm **Nhập mã kết nối**. Mã dùng một lần, hết hạn sau một ngày.
+**Cả hệ thống dùng một tài khoản quản trị tổng.** Tài khoản đó nằm ở trang trung tâm. Máy của trường và máy của giáo viên không có quản trị hệ thống riêng: người đăng ký máy là quản trị của trường trên máy đó.
+
+**Nối một máy (bản 3.17.0 trở lên):**
+
+1. Máy mới: khai tên trường, tài khoản ở khung **Đăng ký máy này**, bấm **Gửi yêu cầu kết nối**. Máy đang dùng: đăng nhập quản trị hệ thống, vào *Máy chủ*, khung *Quản trị trung tâm*, bấm **Gửi yêu cầu kết nối**.
+2. Máy đó hiện **mã đối chiếu** bốn số. Trang trung tâm hiện yêu cầu trong khoảng 15 giây nếu đang mở, kèm tên người gửi và số điện thoại.
+3. Quản trị tổng gọi cho trường, thấy hai mã giống nhau thì bấm **Duyệt**. Máy trường dùng được sau khoảng 15 giây. Yêu cầu không ai duyệt thì hết hạn sau 30 ngày.
+
+Vẫn nối được bằng mã một lần: ở trang trung tâm bấm **Lấy mã kết nối**, ở máy trường bấm **Nhập mã kết nối**. Mã hết hạn sau một ngày.
+
+**Quản trị tổng vào một máy:** mở trang đăng nhập giáo viên của máy đó, bấm **Đăng nhập qua khaothiso.vercel.app**, rồi bấm **Đồng ý**. Mật khẩu chỉ gõ ở trang trung tâm, máy trường không nhận được. Ngồi ngay tại máy thì vào được liền; từ nơi khác thì máy phải có địa chỉ Internet. Khóa hay xóa tài khoản đó ở trang trung tâm thì phiên đang mở ở các máy cũng hết.
+
+**Máy đang có tài khoản quản trị hệ thống riêng:** nối xong, quản trị tổng vào máy đó, mở *Máy chủ*, khung *Quản trị trung tâm*, bấm **Chỉ dùng tài khoản quản trị tổng**. Người đang là quản trị hệ thống về làm quản trị trường; tên đăng nhập, mật khẩu, đề và ca thi giữ nguyên. Ngắt kết nối rồi thì quản trị trường ngồi tại máy bấm **Dùng riêng máy này** để nhận lại toàn quyền.
 
 | Việc | Cách chạy |
 |---|---|
+| Máy xin kết nối | Hiện tên trường, người gửi, số điện thoại, mã đối chiếu; duyệt hoặc từ chối |
 | Theo dõi | Máy nào đang bật, bản nào, ca nào đang thi, bao nhiêu em đã vào và đã nộp, điểm trung bình từng ca |
 | Trường, giáo viên | Thêm, duyệt, sửa, cấp quyền, khóa, đặt lại mật khẩu, đăng xuất, xóa; làm cho nhiều người một lúc |
 | Chia đề | Chọn một đề ở máy này, chia cho trường ở máy khác. Đề đi qua mạng ở dạng khóa, chỉ máy nhận mở được |
@@ -267,7 +280,7 @@ Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) ch
 | Nhiều người quản trị | Mỗi người một tài khoản, có nhật ký ai làm gì |
 
 - **Gửi lên mạng:** tên trường, tài khoản giáo viên, tên và tình trạng ca thi, số em, điểm trung bình, tên đề. **Không gửi:** tên học sinh, bài làm, điểm từng em, câu hỏi, mật khẩu, mã mở đề.
-- Người quản trị trung tâm đặt lại được mật khẩu và đổi quyền trên máy của trường, nên chỉ nhập mã do người mình biết đưa. Trường ngắt kết nối lúc nào cũng được. Quản trị hệ thống cuối cùng của một máy chủ thì không khóa hay xóa từ xa được.
+- Người quản trị trung tâm đặt lại được mật khẩu và đổi quyền trên máy của trường, và khi vào máy đó thì xem được cả bài làm, điểm. Trường chỉ nên nối khi biết người đó là ai. Trường ngắt kết nối lúc nào cũng được. Quản trị hệ thống cuối cùng của một máy chủ thì không khóa hay xóa từ xa được.
 - **Đổi máy chủ:** chép dữ liệu sang máy mới thì kết nối đi theo, không cần mã mới. Máy cũ còn bật thì trung tâm chỉ nhận số liệu của máy mở sau, và cả hai nơi đều báo có hai máy dùng chung kết nối.
 - Máy trường tắt giữa ca thi thì ca đó hiện *Chưa cập nhật* khi quá giờ kết thúc, tới lúc máy bật lại và gửi kết quả.
 - Mật khẩu tạm chỉ xem được một lần và chỉ giữ ba ngày, ở dạng khóa.

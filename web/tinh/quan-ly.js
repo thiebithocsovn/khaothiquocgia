@@ -9,7 +9,7 @@ export function doiMatKhau() {
 
 export async function veMayChu(khung, lap, toi) {
   let d = await api('/api/qt/may-chu'), chuKy = '';
-  const cu = d.vai !== 'du_phong' && mucDuLieuCu(toi), trungTam = d.vai !== 'du_phong' && mucTrungTam();
+  const cu = d.vai !== 'du_phong' && mucDuLieuCu(toi), trungTam = d.vai !== 'du_phong' && mucTrungTam(toi);
   const noi = h('div');
   const lenh = (l, xong, them = {}) => api('/api/qt/lenh', { lenh: l, ...them }).then(async r => { if (xong) mach(xong); chuKy = ''; await tai(); return r; });
   const tai = async () => { d = await api('/api/qt/may-chu'); ve(); };
@@ -70,7 +70,7 @@ export async function veMayChu(khung, lap, toi) {
       h('li', 'Tải file ', h('a', { href: 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' }, 'cloudflared-windows-amd64.exe'), ' của Cloudflare (miễn phí, không cần tài khoản).'), h('li', 'Chép file đó vào cùng thư mục với KhaoThi.exe.'), h('li', 'Quay lại đây bấm “Lấy địa chỉ tạm để thử”.')), h('p.mo', 'Cách này để thử và thi ít người. Thi nhiều trường thì lập địa chỉ cố định theo hướng dẫn trong file HUONG-DAN.txt.')] });
   }
   function veNhieuTruong() {
-    if (d.vai !== 'tat_ca') return null;
+    if (d.vai !== 'tat_ca' || !toi.quan_tri) return null;
     return h('section.to.xep', h('h2', 'Nhiều trường dùng chung'), o1(d.nhieu_truong, 'Cho nhiều trường đăng ký', 'Mỗi trường một khu riêng, có quản trị và giáo viên của mình. Bạn duyệt từng trường.', async b => { await lenh('nhieu_truong', 'Đã lưu', { bat: b }); location.reload(); }));
   }
   function veMayDuPhong() {

@@ -43,7 +43,7 @@ export async function veTaiKhoan(khung, toi, truong = '') {
   const sua = t => hop({ ten: 'Sửa hồ sơ', nut: 'Lưu', noiDung: [...oHoSo(t), t.truong && t.id !== toi.id && chonTruong(t.truong, true), nhieu && t.truong && t.id !== toi.id && h('p.mo.nho', 'Chuyển trường thì đề và ca thi của người này đi theo, quản trị của trường mới xem được. Quyền quản trị trường cũ không đi theo.')],
     luu: async f => { if (t.id === toi.id) await api('/api/gv/ho-so', layHoSo(f)); else await lenh({ id: t.id, lenh: 'sua', ...layHoSo(f) }); mach('Đã lưu hồ sơ'); await taiLai(); } });
   function capQuyen(t) {
-    const cac = [['giao_vien', 'Soạn đề, mở ca thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi ca thi của trường.'], toi.quan_tri && ['quan_tri', 'Toàn quyền trên hệ thống, gồm mọi trường và máy chủ.']].filter(Boolean).filter(([v]) => t.truong || v === 'quan_tri');
+    const cac = [['giao_vien', 'Soạn đề, mở ca thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi ca thi của trường.'], toi.quan_tri && !toi.tt?.mot && ['quan_tri', 'Toàn quyền trên hệ thống, gồm mọi trường và máy chủ.']].filter(Boolean).filter(([v]) => t.truong || v === 'quan_tri');
     const bat = (ten, dang, chu, y) => h('label.danh', h('input', { type: 'checkbox', name: ten, checked: dang }), h('span', chu, h('small.mo', y)));
     const rieng = h('fieldset.quyen-rieng', h('legend', 'Quyền riêng của giáo viên'), bat('tu_mo_ca', t.tu_mo_ca, 'Tự mở ca thi', 'Không phải chờ duyệt từng ca, khi trường đang bật duyệt ca.'), bat('chia_de', !t.khong_chia, 'Chia sẻ đề', 'Chia đề của mình cho đồng nghiệp trong trường.'));
     const doi = ev => { rieng.hidden = ev.target.value !== 'giao_vien'; };

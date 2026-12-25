@@ -267,3 +267,16 @@ func TestMotQuanTriMayNhieuTruong(t *testing.T) {
 	x.trinhDuyetMoi().ok("POST", "/api/gv/dang-nhap", map[string]string{"dang_nhap": "moi", "mat_khau": mk}, "")
 	time.Sleep(10 * time.Millisecond)
 }
+
+// Người khai xong thường ngồi chờ trước máy: duyệt rồi thì trong khoảng nửa phút phải biết, dù chương trình đã mở từ lâu.
+func TestMayMoiBietDuyetSom(t *testing.T) {
+	x, g := bat(t, t.TempDir()), dungTrungTam(t)
+	time.Sleep(6 * time.Second) // qua lượt hẹn đầu tiên sau khi mở chương trình, lượt sau còn cách một phút
+	x.ok("POST", "/api/thiet-lap/chung", donThietLap(g), "")
+	g.duyet(g.dangCho()[0])
+	noi := func() bool { k, _ := x.ok("GET", "/api/toi", nil, ""); return k["tt"].(map[string]any)["noi"] == true }
+	x.cho(8*time.Second, noi)
+	if !noi() {
+		t.Fatal("đã duyệt mà máy vẫn báo đang chờ")
+	}
+}

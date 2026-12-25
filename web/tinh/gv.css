@@ -8,6 +8,7 @@
 .giua > .to { border: 0; border-top: 0; box-shadow: 0 6px 28px rgb(20 40 75 / .16); }
 
 .bat-buoc::after { content: ' *'; color: var(--loi); }
+.hai-o { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: start; }
 .nut.lon { width: 100%; min-height: 50px; font-size: 16px; }
 .chu-bao { white-space: pre-line; overflow-wrap: anywhere; }
 .hai-nut { display: grid; gap: 10px; }
