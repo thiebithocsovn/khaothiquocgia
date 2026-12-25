@@ -362,7 +362,7 @@ func (m *MayChu) dangNhap(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	if tr := timTruong(ch.Truong, t.Truong); t.Vai != QuanTri && (tr == nil || tr.TrangThai != HoatDong) {
 		if tr != nil && tr.TrangThai == ChoDuyet {
-			return nil, loi(403, "Trường của bạn đang chờ quản trị hệ thống duyệt. Duyệt xong là đăng nhập được.")
+			return nil, loi(403, "Đơn đăng ký trường đã lưu, đang chờ duyệt. Quản trị hệ thống của máy chủ này đăng nhập, vào mục Chờ duyệt rồi bấm Duyệt là bạn vào được.")
 		}
 		return nil, loi(403, "Trường của bạn đang bị khóa trên hệ thống này. Liên hệ quản trị hệ thống.")
 	}

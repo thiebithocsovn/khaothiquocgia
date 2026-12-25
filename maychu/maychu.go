@@ -166,6 +166,7 @@ func Mo(thuMuc string) (*MayChu, error) {
 		return nil, err
 	}
 	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}, dangLuu: map[string]*dangLuu{}, bamCho: make(chan struct{}, 2)}
+	m.trucTuyen.goiNgay = make(chan struct{}, 1)
 	m.nhip.Store(nhipItNhat)
 	m.batLuc = m.gio()
 	m.nc, m.dung = context.WithCancel(context.Background())

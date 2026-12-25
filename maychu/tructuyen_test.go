@@ -527,3 +527,15 @@ func TestTrungTamHoiLaiLenhDaBao(t *testing.T) {
 		t.Fatal("lệnh cũ bị làm lại lần nữa")
 	}
 }
+
+// Trường vừa đăng ký thì trung tâm biết ngay, không đợi tới lượt hỏi kế tiếp.
+func TestDangKyTruongBaoTrungTamNgay(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	may := x.noiTrungTam(g)
+	time.Sleep(6 * time.Second) // qua lượt đầu tiên sau khi mở chương trình, lượt sau còn cách một phút
+	x.trinhDuyetMoi().ok("POST", "/api/truong/dang-ky", map[string]string{"ten_truong": "THCS Vừa Xin", "lien_he": "0900 000 000", "ho_ten": "Cô Xin", "dang_nhap": "vuaxin", "mat_khau": mk}, "")
+	x.cho(8*time.Second, func() bool { return strings.Contains(g.doc(may, "truong"), "THCS Vừa Xin") })
+	if s := g.doc(may, "truong"); !strings.Contains(s, "THCS Vừa Xin") || !strings.Contains(s, ChoDuyet) {
+		t.Fatal("trung tâm chưa biết có trường xin vào")
+	}
+}

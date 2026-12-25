@@ -1,6 +1,6 @@
 # Khảo Thí Số EDU
 
-**Bản 3.16.2.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.16.3.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -271,7 +271,7 @@ Trang [khaothiso.vercel.app/quan-tri](https://khaothiso.vercel.app/quan-tri/) ch
 - **Đổi máy chủ:** chép dữ liệu sang máy mới thì kết nối đi theo, không cần mã mới. Máy cũ còn bật thì trung tâm chỉ nhận số liệu của máy mở sau, và cả hai nơi đều báo có hai máy dùng chung kết nối.
 - Máy trường tắt giữa ca thi thì ca đó hiện *Chưa cập nhật* khi quá giờ kết thúc, tới lúc máy bật lại và gửi kết quả.
 - Mật khẩu tạm chỉ xem được một lần và chỉ giữ ba ngày, ở dạng khóa.
-- Máy chủ đang bật nhận lệnh trong vòng một phút, thường khoảng 15 giây khi trang trung tâm đang mở. Trang đang mở thì số liệu mới mỗi phút. Bình thường máy gửi số liệu 15 phút một lần (ban đêm mỗi giờ một lần) và gửi ngay khi có thay đổi, để không dùng hết lượt miễn phí của Vercel và Neon.
+- Máy chủ đang bật nhận lệnh trong vòng một phút, thường khoảng 15 giây khi trang trung tâm đang mở. Trang đang mở thì số liệu mới mỗi phút. Trường hay giáo viên vừa đăng ký thì hiện trong khoảng 15 giây, kèm một dòng nhắc và số đơn chờ trên menu. Bình thường máy gửi số liệu 15 phút một lần (ban đêm mỗi giờ một lần) và gửi ngay khi có thay đổi, để không dùng hết lượt miễn phí của Vercel và Neon.
 
 **Dựng riêng một trung tâm khác:** nối kho mã nguồn vào một dự án Vercel, thêm cơ sở dữ liệu Neon trong mục Storage, đặt biến `MA_THIET_LAP` là một chuỗi ngẫu nhiên dài, triển khai, rồi mở `/quan-tri/#ma=<chuỗi đó>` để tạo tài khoản đầu tiên. Mã chỉ dùng được một lần. Quên mật khẩu tổng thì đổi `MA_THIET_LAP` sang chuỗi khác, triển khai lại và tạo lại với cùng tên đăng nhập. Mã nguồn phần này nằm ở `truc-tuyen/`, chạy thử bằng `npm run chay`.
 

@@ -155,6 +155,8 @@ func (m *MayChu) suaChung(f func(ch *CauHinh) error) error {
 	}
 	if err != nil {
 		m.ch = cu
+	} else {
+		m.baoThayDoi()
 	}
 	return err
 }

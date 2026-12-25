@@ -13,7 +13,7 @@ const so = n => n.toLocaleString('vi-VN');
 const api = (d, than) => { const [a, b] = d.split('?'); return goi(`/api/qt/${a}/${b ? '?' + b : ''}`, than); };
 const nghi = ms => new Promise(r => setTimeout(r, ms));
 
-let toi = null, K = { may: [], phan: {}, gio: 0, bam: '' }, trang = null, moLuc = Date.now(), nhanLuc = 0;
+let toi = null, K = { may: [], phan: {}, gio: 0, bam: '' }, trang = null, moLuc = Date.now(), nhanLuc = 0, tenTrang = '', daBiet = null;
 
 if (/\.github\.io$/.test(location.hostname)) location.replace(TRANG_CHINH + location.hash); // GitHub Pages không chạy được phần này
 else batDau();
@@ -39,7 +39,7 @@ const haiMK = [() => o('Mật khẩu', 'moi', { type: 'password', minlength: 10,
 const docMK = f => { if (f.moi.value !== f.lai.value) throw new Error('Hai ô mật khẩu chưa giống nhau.'); return f.moi.value; };
 
 async function batDau() {
-  trang = null; moLuc = Date.now();
+  trang = null; moLuc = Date.now(); tenTrang = ''; daBiet = null;
   let t;
   try { t = await api('tinh-trang'); } catch (e) { return theCong('Quản trị trung tâm', [h('p.bao.loi', e.ma === 404 ? 'Phần quản trị trung tâm chưa chạy ở địa chỉ này.' : e.message), h('button.nut.chinh.lon', { onclick: batDau }, 'Thử lại')]); }
   if (!t.csdl) return theCong('Quản trị trung tâm', h('p.bao.canh', 'Trang này chưa nối cơ sở dữ liệu. Chủ tài khoản Vercel cần nối cơ sở dữ liệu Neon vào dự án rồi triển khai lại.'));
@@ -67,16 +67,32 @@ const hetPhien = e => { if (e.ma === 401 || e.k?.ly_do === 'doi_mat_khau') { tra
 const MUC = [['Theo dõi', [['', 'Tổng quan', 'may'], ['ca', 'Ca thi', 'lich'], ['lenh', 'Việc đã giao', 'so']]], ['Quản lý', [['may', 'Máy chủ', 'chu'], ['truong', 'Trường', 'truong'], ['giao-vien', 'Giáo viên', 'nhom'], ['de', 'Đề thi', 'chia']]], ['Trung tâm', [['quan-tri', 'Người quản trị', 'khien']]]];
 const TRANG = { '': veTongQuan, ca: veCa, lenh: veLenh, may: veMay, truong: veTruong, 'giao-vien': veGiaoVien, de: veDe, 'quan-tri': veQuanTri };
 
+// Số việc chờ trên menu và trên tên thẻ trình duyệt đổi theo số liệu mới, không đợi chuyển trang. Đơn vừa tới thì nhắc một câu.
+const choDuyetCua = ten => moi(ten).filter(x => x.trang_thai === 'cho_duyet');
+function veDem() {
+  const tr = choDuyetCua('truong'), tk = choDuyetCua('tai_khoan'), dem = { truong: tr.length, 'giao-vien': tk.length, lenh: K.may.reduce((s, m) => s + m.lenh_cho, 0) };
+  for (const [d, n] of Object.entries(dem)) {
+    const a = $(`.ben a[href="#/${d}"]`); if (!a) continue;
+    a.querySelector('.so-cho')?.remove();
+    if (n) a.append(h('b.so-cho', { 'aria-label': n + ' việc chờ' }, n));
+  }
+  if (tenTrang) document.title = (tr.length + tk.length ? `(${tr.length + tk.length}) ` : '') + tenTrang + ' · Quản trị trung tâm';
+}
+function nhacDon() {
+  const ds = [...choDuyetCua('truong').map(x => [x.khoa_dong, `${x.ten} vừa đăng ký, đang chờ duyệt.`]), ...choDuyetCua('tai_khoan').map(x => [x.khoa_dong, `${x.ten} vừa đăng ký tài khoản, đang chờ duyệt.`])], cu = daBiet;
+  daBiet = new Set(ds.map(d => d[0]));
+  const vua = cu ? ds.filter(d => !cu.has(d[0])) : [];
+  if (vua.length) mach(vua.length === 1 ? vua[0][1] : `Có ${vua.length} đơn đăng ký mới đang chờ duyệt.`);
+}
 function khung(muc, ten, moTa, nut, ...con) {
-  document.title = ten + ' · Quản trị trung tâm';
-  const choDuyet = moi('truong').filter(t => t.trang_thai === 'cho_duyet').length, choTK = moi('tai_khoan').filter(t => t.trang_thai === 'cho_duyet').length, choLenh = K.may.reduce((s, m) => s + m.lenh_cho, 0);
-  const dem = { truong: choDuyet, 'giao-vien': choTK, lenh: choLenh };
+  tenTrang = ten;
   thay(goc, h('div.khu', h('header.ben',
     h('a.ten-khu', { href: '#/' }, h('i', hinh('sach')), h('span', h('b', 'Khảo Thí Số EDU'), h('span', 'Quản trị trung tâm'))),
-    h('nav', { 'aria-label': 'Các mục' }, MUC.map(([t, ds]) => h('div', h('span', t), ds.map(([d, ten, i]) => h('a', { href: '#/' + d, 'aria-current': d === muc && 'page' }, hinh(i), ten, dem[d] > 0 && h('b.so-cho', { 'aria-label': dem[d] + ' việc chờ' }, dem[d])))))),
+    h('nav', { 'aria-label': 'Các mục' }, MUC.map(([t, ds]) => h('div', h('span', t), ds.map(([d, ten, i]) => h('a', { href: '#/' + d, 'aria-current': d === muc && 'page' }, hinh(i), ten))))),
     h('button.nut.gon.toi', { onclick: moTaiKhoan, title: 'Tài khoản của bạn' }, hinh('nguoi'), toi.ten)),
   h('main.than', h('div.tieu', h('div', h('h1', ten), moTa && h('p.mo', moTa)), nut), con)));
   $('.ben nav').scrollLeft = Math.max(0, ($('.ben [aria-current]')?.offsetLeft || 0) - 60);
+  veDem();
 }
 function moTaiKhoan() {
   const nut = (chu, viec) => h('button.nut', { type: 'button', onclick: ev => { ev.target.closest('dialog').close(); viec(); } }, chu);
@@ -103,6 +119,8 @@ async function tai() {
   const k = await api(`tong?phan=${phan}&bam=${giong ? K.bam : ''}`);
   if (t !== trang) return;
   K = { ...k, phan: k.phan || K.phan, ds: phan }; nhanLuc = Date.now();
+  if (!giong || k.phan) nhacDon();
+  if ($('.ben')) veDem();
   if (!$('dialog[open]') && !$('.menu-tha')) t.ve?.();
 }
 async function moTrang() {

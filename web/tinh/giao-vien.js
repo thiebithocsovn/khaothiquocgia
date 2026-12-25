@@ -107,6 +107,24 @@ function cacMuc() {
     qt && ['Quản trị', [['duyet', 'Chờ duyệt', cho], toi.quan_tri && toi.nhieu_truong && ['truong', 'Các trường'], ['tai-khoan', 'Giáo viên'], ['nhat-ky', 'Nhật ký'], toi.quan_tri && ['may-chu', 'Máy chủ']]],
   ].filter(Boolean).map(([t, ds]) => [t, ds.filter(Boolean)]);
 }
+// Trang đang mở mà có người vừa đăng ký hay xin mở ca thi: đổi số trên menu và nhắc một câu, không phải chuyển trang mới thấy.
+const soCho = c => (c ? c.truong + c.tai_khoan + c.ca : 0);
+function nhacViecCho(moi) {
+  const cu = toi.cho, n = soCho(moi);
+  toi.cho = moi;
+  const a = $('.ben a[href="#/duyet"]');
+  if (a) { a.querySelector('.so-cho')?.remove(); if (n) a.append(h('b.so-cho', { 'aria-label': `${n} việc` }, n)); }
+  if (!cu || !a) return;
+  if (moi.truong > cu.truong) mach('Có trường mới đăng ký. Mở mục Chờ duyệt để xem.');
+  else if (moi.tai_khoan > cu.tai_khoan) mach('Có giáo viên mới đăng ký. Mở mục Chờ duyệt để xem.');
+  else if (moi.ca > cu.ca) mach('Có ca thi mới xin mở. Mở mục Chờ duyệt để xem.');
+  if (n > soCho(cu) && location.hash === '#/duyet' && !$('dialog[open]')) veTrang();
+}
+setInterval(async () => {
+  if (document.hidden || !toi.dang_nhap || toi.phai_doi || toi.vai_tro === 'giao_vien') return;
+  const id = toi.id;
+  try { const t = await api('/api/toi'); if (t.dang_nhap && t.id === id && toi.id === id) nhacViecCho(t.cho); } catch { /* lần sau */ }
+}, 15000);
 const icon = { 'chia-de': 'chia', 'bo-nao': 'sao', 'theo-doi': 'may', '': 'lich', 'tong-hop': 'bieu', 'coi-thi': 'mat', duyet: 'khien', truong: 'truong', 'tai-khoan': 'nhom', 'nhat-ky': 'so', 'may-chu': 'chu' };
 function khung(muc, ...con) {
   dungLai?.(); dungLai = null;

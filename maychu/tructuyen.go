@@ -54,6 +54,7 @@ const (
 	nhipTrucTuyen = time.Minute
 	nhipDangXem   = 15 * time.Second // có người đang mở trang trung tâm thì hỏi dày hơn để lệnh tới nhanh
 	cachDangXem   = 45 * time.Second // và cứ chừng này gửi số liệu một lần
+	gomThayDoi    = 3 * time.Second  // nhiều thay đổi liền nhau thì gửi chung một lần
 )
 
 // TrucTuyen là kết nối tới trang quản trị trung tâm. Đi theo cấu hình sang máy dự phòng, để tiếp quản xong vẫn còn.
@@ -77,6 +78,7 @@ type trucTuyenNho struct {
 	nhan    map[string]string // vân tay phần số liệu mà trung tâm đã có
 	suKien  string            // vân tay của những thứ đổi thì phải báo ngay
 	xem     bool              // đang có người mở trang trung tâm
+	goiNgay chan struct{}     // có người vừa đăng ký hay tài khoản vừa đổi: báo trung tâm luôn, không đợi tới lượt
 	saoLam  func()            // chỉ dùng khi kiểm thử: chạy sau khi làm xong lệnh, trước khi báo kết quả
 }
 
@@ -112,7 +114,17 @@ func (m *MayChu) vongTrucTuyen() {
 				m.luotTrucTuyen()
 			}
 			t.Reset(m.nhipXa())
+		case <-m.trucTuyen.goiNgay:
+			t.Reset(gomThayDoi)
 		}
+	}
+}
+
+// baoThayDoi nhắc vòng trên chạy sớm. Không chờ, gọi được cả khi đang giữ khóa cấu hình.
+func (m *MayChu) baoThayDoi() {
+	select {
+	case m.trucTuyen.goiNgay <- struct{}{}:
+	default:
 	}
 }
 
