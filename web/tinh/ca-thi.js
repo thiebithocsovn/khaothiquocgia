@@ -88,7 +88,7 @@ export function veToChuc(noi, { id, k, c, moLai, lap, laLuot }) {
       lan && h('div.lan', h('b.nho', 'Đường dẫn trong mạng trường'), h('p.link-thi', lan),
         h('button.nut.gon.chinh', { onclick: () => chep(lan) }, 'Chép link nội bộ')),
       !lan && d.link && h('p.nho', 'Liên kết đã điền sẵn mã kỳ thi.'),
-      h('div.hang', d.link && (!lan || d.dia_chi_ngoai) && h('button.nut.gon', { onclick: () => chep(d.link) }, 'Chép link qua GitHub'), h('button.nut.gon', { onclick: chieu }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
+      h('div.hang', d.link && (!lan || d.dia_chi_ngoai) && h('button.nut.gon', { onclick: () => chep(d.link) }, 'Chép link vào thi'), h('button.nut.gon', { onclick: chieu }, 'Chiếu lên màn hình'), h('a.nut.gon', { href: '/phieu?ca=' + id, target: '_blank' }, 'In phiếu dự thi')));
   }
 
   function veGiao() { // đề chung: quản trị trường giao ca cho một giáo viên trông coi

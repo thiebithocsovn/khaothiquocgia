@@ -1,6 +1,6 @@
 # Khảo Thí Số EDU
 
-**Bản 3.18.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.19.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -87,17 +87,17 @@ Mục **Bộ não đề thi** nối yêu cầu cần đạt, phân phối chươ
 
 **Dữ liệu gửi cho AI** chỉ gồm môn, lớp, tên bài, yêu cầu cần đạt và câu hỏi. Tên, số báo danh, bài làm và điểm của học sinh không rời máy chủ. AI không chấm điểm và không xếp hạng. Khóa AI nằm trong `bo-nao.db` trên máy chủ, không gửi xuống trình duyệt và không chép sang máy dự phòng.
 
-## Localhost và GitHub dùng chung dữ liệu
+## Localhost và trang chủ dùng chung dữ liệu
 
-Chỉ có một bản dữ liệu, nằm trên máy của trường. Trang GitHub là lối vào thứ hai: nó dẫn thẳng đến đúng ca thi trên máy đó, nên mở từ `http://localhost/giao-vien` hay từ GitHub đều thấy và sửa cùng một ca. Hai cửa sổ cùng mở thì sửa ở cửa sổ này, cửa sổ kia tự cập nhật sau khoảng 3 giây. Sửa cùng một câu ở hai nơi thì chương trình hỏi giữ bản nào.
+Chỉ có một bản dữ liệu, nằm trên máy của trường. Trang chủ khaothiso.vercel.app là lối vào thứ hai: nó dẫn thẳng đến đúng ca thi trên máy đó, nên mở từ `http://localhost/giao-vien` hay từ trang chủ đều thấy và sửa cùng một ca. Hai cửa sổ cùng mở thì sửa ở cửa sổ này, cửa sổ kia tự cập nhật sau khoảng 3 giây. Sửa cùng một câu ở hai nơi thì chương trình hỏi giữ bản nào.
 
 Cần làm một lần:
 
 1. Cho máy của trường một địa chỉ Internet cố định (xem mục *Địa chỉ Internet cho học sinh ở xa*), rồi khai ở mục **Máy chủ**.
-2. Ghi địa chỉ đó vào `trang/may-chu.json` trong kho GitHub.
-3. Đăng trang GitHub cùng bản với máy chủ. Trang học sinh cũ không hiện được câu ghép nối, tự luận, thực hành và các ý của câu thực hành, nên máy chủ từ chối trang cũ ở những ca có các câu này.
+2. Nối máy với trang quản trị (xem *Quản trị trung tâm trên mạng*). Trang chủ tự biết địa chỉ của trường, giáo viên chỉ cần chọn tên trường.
+3. Dùng máy chủ cùng bản với trang chủ. Trang học sinh cũ không hiện được câu ghép nối, tự luận, thực hành và các ý của câu thực hành, nên máy chủ từ chối trang cũ ở những ca có các câu này.
 
-Máy của trường phải bật và chương trình phải mở thì trang GitHub mới có dữ liệu. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường.
+Máy của trường phải bật và chương trình phải mở thì trang chủ mới mở được dữ liệu của trường. Đề và danh sách học sinh đi qua Internet, có mã hóa. Mật khẩu chỉ nhập trên địa chỉ của máy trường.
 
 ## Giờ làm bài của từng em
 
@@ -198,9 +198,11 @@ Mỗi trường là một khu riêng: trường này không thấy giáo viên, 
 
 ## Trang chủ
 
-Trang chủ mở được ở hai địa chỉ, nội dung như nhau: **[khaothiso.vercel.app](https://khaothiso.vercel.app/)** và [trang GitHub](https://thiebithocsovn.github.io/khaothiquocgia/). Cả hai tự cập nhật khi nhánh `main` thay đổi. Địa chỉ Vercel cần máy chủ của trường từ bản 3.9.1; máy chủ cũ hơn chỉ nhận trang GitHub. Nên chọn một địa chỉ cho cả ca thi: đang làm bài ở địa chỉ này mà mở địa chỉ kia thì phải nhập lại số báo danh.
+**[khaothiso.vercel.app](https://khaothiso.vercel.app/) là trang chủ duy nhất** cho học sinh, giáo viên và quản trị. Địa chỉ GitHub trước đây tự chuyển sang trang này và giữ nguyên phần sau của link, nên link đã gửi vẫn dùng được. Em đang làm bài dở ở địa chỉ cũ thì làm tiếp tại đó. Máy chủ của trường cần bản 3.9.1 trở lên.
 
-Trang có bản Windows để tải và hai lối vào cho giáo viên, học sinh. Đăng nhập giáo viên trên trang mở cùng **KhaoThi.exe**. Mật khẩu được nhập trực tiếp trên máy chủ của trường. Nếu trường có tên miền HTTPS cố định, quản trị có thể cấu hình một lần trong mục **Máy chủ** và tệp **trang/may-chu.json** để cổng GitHub kết nối với trường. Giữ máy chủ hoạt động suốt ca thi.
+**Đăng ký trên trang chủ.** Ở *Đăng nhập giáo viên*, bấm **Đăng ký**: giáo viên chọn trường của mình, hoặc đăng ký trường mới. Đơn không có mật khẩu. Đơn hiện ngay ở trang quản trị, mục **Đơn đăng ký**; duyệt xong thì máy chủ tạo tài khoản với mật khẩu tạm để gửi cho người đăng ký.
+
+Đăng nhập giáo viên trên trang chủ: chọn trường, trang dẫn sang máy chủ của trường đó, mật khẩu nhập trực tiếp trên máy chủ. Trường chưa có địa chỉ Internet thì mở Khảo Thí Số EDU ngay trên máy tổ chức thi. Giữ máy chủ hoạt động suốt ca thi.
 
 **Bảo vệ thông tin học sinh.** Người biết cả mã kỳ thi lẫn số báo danh trong ca đang mở có thể thấy họ tên, lớp và xin vào phòng. Thiếu mã kỳ thi thì máy chủ không trả lời gì về học sinh. Nếu mở cổng ra Internet hoặc thi quan trọng, hãy bật mã riêng và dùng HTTPS. Cổng học sinh không trả danh sách toàn lớp, và chặn khi có máy gõ thử mã liên tục.
 
@@ -273,6 +275,8 @@ Vẫn nối được bằng mã một lần: ở trang trung tâm bấm **Lấy 
 | Việc | Cách chạy |
 |---|---|
 | Máy xin kết nối | Hiện tên trường, người gửi, số điện thoại, mã đối chiếu; duyệt hoặc từ chối |
+| Đơn đăng ký | Trường, giáo viên và máy đang chờ duyệt, gửi từ trang chủ hay từ máy của trường, nằm chung một mục |
+| Thống kê | Tài khoản của từng trường: tổng số, quản trị, giáo viên, hoạt động, chờ duyệt, đã khóa, chưa đăng nhập, vào trong 30 ngày qua. Tải được file Excel kèm danh sách từng tài khoản |
 | Theo dõi | Máy nào đang bật, bản nào, ca nào đang thi, bao nhiêu em đã vào và đã nộp, điểm trung bình từng ca |
 | Trường, giáo viên | Thêm, duyệt, sửa, cấp quyền, khóa, đặt lại mật khẩu, đăng xuất, xóa; làm cho nhiều người một lúc |
 | Chia đề | Chọn một đề ở máy này, chia cho trường ở máy khác. Đề đi qua mạng ở dạng khóa, chỉ máy nhận mở được |
@@ -339,7 +343,7 @@ Có địa chỉ cố định rồi thì vào mục **Máy chủ**, bấm *Khai 
 | Phần | Cách làm |
 |---|---|
 | Máy chủ | Một file chạy duy nhất, viết bằng Go, chạy trên một máy tính Windows |
-| Trang học sinh | Nằm trên GitHub Pages, gọi thẳng tới máy chủ thi; hoặc mở ngay từ máy chủ trong mạng của trường |
+| Trang học sinh | Nằm trên khaothiso.vercel.app, gọi thẳng tới máy chủ thi; hoặc mở ngay từ máy chủ trong mạng của trường |
 | Phân quyền | Ba cấp: hệ thống, trường, giáo viên. Mọi yêu cầu đều kiểm quyền ở máy chủ; khóa một trường là mọi tài khoản của trường đó ra khỏi hệ thống ngay |
 | Dữ liệu | SQLite nằm trong chương trình. Mỗi ca thi một file riêng, nên các ca không ảnh hưởng nhau. Ca đã chấm lâu rồi được cất khỏi bộ nhớ, có người xem thì mở lại |
 | Lưu bài | Máy học sinh giữ một bản, máy chủ giữ một bản. Máy chủ gom các câu đến trong 0,1 giây, ghi hẳn xuống đĩa rồi mới báo “Đã lưu” |
@@ -513,6 +517,6 @@ Cần Go 1.27.5 trở lên.
 | `trang` | Trang chủ và hai lối vào `hoc-sinh` và `giao-vien`. Địa chỉ máy chủ ở `may-chu.json` |
 | `gialap` | Thí sinh giả lập |
 
-Trang học sinh trên GitHub luôn là bản mới nhất, còn máy chủ của các trường có thể chạy bản cũ hơn: các đường dẫn `/api/ts/*` và `/api/trang-chu` phải giữ tương thích. Máy chính và máy dự phòng phải cùng phiên bản.
+Trang học sinh trên trang chủ luôn là bản mới nhất, còn máy chủ của các trường có thể chạy bản cũ hơn: các đường dẫn `/api/ts/*` và `/api/trang-chu` phải giữ tương thích. Máy chính và máy dự phòng phải cùng phiên bản.
 
 Thư viện dùng kèm: go-sqlite3 (ncruces), excelize, golang.org/x, KaTeX, noble-ciphers; phông Be Vietnam Pro và Source Serif 4. Giấy phép của phần giao diện nằm trong `web/tinh`.

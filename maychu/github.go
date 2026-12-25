@@ -11,7 +11,7 @@ import (
 )
 
 /*
-Học sinh vào thi bằng một đường link trên GitHub Pages. Trang đó chỉ chứa giao diện; đề và bài làm vẫn đi thẳng giữa trình
+Học sinh vào thi bằng một đường link trên trang chủ khaothiso.vercel.app. Trang đó chỉ chứa giao diện; đề và bài làm vẫn đi thẳng giữa trình
 duyệt của học sinh và máy chủ này. Trang biết máy chủ ở đâu theo một trong hai cách:
 
 	trang/may-chu.json trong kho GitHub ghi địa chỉ Internet cố định của máy chủ: học sinh chỉ cần nhớ link gốc
@@ -19,20 +19,19 @@ duyệt của học sinh và máy chủ này. Trang biết máy chủ ở đâu 
 */
 
 const (
-	trangGitHub = "https://thiebithocsovn.github.io/khaothiquocgia/"
-	trangVercel = "https://khaothiso.vercel.app/" // cùng một trang, dựng từ cùng kho mã nguồn
-	suaGitHub   = "https://github.com/thiebithocsovn/khaothiquocgia/edit/main/trang/may-chu.json"
+	trangChu  = "https://khaothiso.vercel.app/"    // trang chủ duy nhất; mọi link gửi đi đều mang địa chỉ này
+	gocGitHub = "https://thiebithocsovn.github.io" // nơi đặt trang của các bản trước, nay chỉ chuyển sang trang chủ
 )
 
-// trangChinhThuc cho biết yêu cầu gọi chéo có đến từ một trong hai trang của phần mềm không.
+// trangChinhThuc cho biết yêu cầu gọi chéo có đến từ trang của phần mềm không. Em đang làm bài dở ở địa chỉ cũ thì vẫn nộp được.
 func trangChinhThuc(goc string) bool {
-	return goc == "https://thiebithocsovn.github.io" || goc+"/" == trangVercel
+	return goc == gocGitHub || goc+"/" == trangChu
 }
 
 type noiGitHub struct {
 	mu  sync.Mutex
 	goc string // đổi khi kiểm thử
-	dia string // tên miền đang ghi trên GitHub
+	dia string // tên miền đang ghi trên trang chủ
 	luc time.Time
 }
 
@@ -42,7 +41,7 @@ func (g *noiGitHub) dangGhi() string {
 	return g.dia
 }
 
-// xem đọc lại file trên GitHub, nhiều nhất một phút một lần.
+// xem đọc lại file trên trang chủ, nhiều nhất một phút một lần.
 func (g *noiGitHub) xem() {
 	g.mu.Lock()
 	if time.Since(g.luc) < time.Minute {
@@ -53,7 +52,7 @@ func (g *noiGitHub) xem() {
 	goc := g.goc
 	g.mu.Unlock()
 	if goc == "" {
-		goc = trangGitHub
+		goc = trangChu
 	}
 	r, err := (&http.Client{Timeout: 8 * time.Second}).Get(goc + "may-chu.json?" + url.Values{"t": {time.Now().Format("20060102150405")}}.Encode())
 	if err != nil {
@@ -73,7 +72,7 @@ func (g *noiGitHub) xem() {
 
 // linkHocSinh là đường link gửi cho học sinh của một ca thi. Trống khi máy chủ chưa có địa chỉ nào để nối.
 func (m *MayChu) linkHocSinh(ma string) string {
-	link := trangGitHub + "hoc-sinh/?ca=" + ma
+	link := trangChu + "hoc-sinh/?ca=" + ma
 	if d := strings.TrimPrefix(m.diaChiInternet(), "https://"); d != "" {
 		if m.gitHub.dangGhi() == d {
 			return link

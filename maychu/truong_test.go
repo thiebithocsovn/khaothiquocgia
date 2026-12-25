@@ -689,7 +689,7 @@ func TestLinkGitHubChoHocSinh(t *testing.T) {
 		k, _ := x.ok("GET", "/api/ca/"+id, nil, "")
 		return k["link"].(string)
 	}
-	if l := link(); l != "" && !strings.HasPrefix(l, trangGitHub+"hoc-sinh/?ca="+ma+"&mc=") {
+	if l := link(); l != "" && !strings.HasPrefix(l, "https://khaothiso.vercel.app/hoc-sinh/?ca="+ma+"&mc=") {
 		t.Error("link trong trường:", l)
 	}
 	noi := ""
@@ -697,13 +697,13 @@ func TestLinkGitHubChoHocSinh(t *testing.T) {
 	defer g.Close()
 	x.m.gitHub.goc = g.URL + "/"
 	x.ok("POST", "/api/qt/lenh", map[string]any{"lenh": "dia_chi_ngoai", "dia_chi": "thi.phonggd.edu.vn"}, "")
-	if l := link(); l != trangGitHub+"hoc-sinh/?ca="+ma+"&mc=thi.phonggd.edu.vn" {
+	if l := link(); l != "https://khaothiso.vercel.app/hoc-sinh/?ca="+ma+"&mc=thi.phonggd.edu.vn" {
 		t.Error(l)
 	}
 	noi = "https://thi.phonggd.edu.vn"
 	x.m.gitHub.luc = time.Time{}
 	x.m.gitHub.xem()
-	if l := link(); l != trangGitHub+"hoc-sinh/?ca="+ma {
+	if l := link(); l != "https://khaothiso.vercel.app/hoc-sinh/?ca="+ma {
 		t.Error("GitHub đã ghi địa chỉ mà link vẫn dài:", l)
 	}
 	// Trình duyệt ở trang GitHub gọi chéo sang máy chủ: phải được phép cho phần học sinh, không cho phần giáo viên.

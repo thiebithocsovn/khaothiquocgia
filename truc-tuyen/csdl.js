@@ -2,7 +2,7 @@
 // Bảng nằm trong khu riêng tên kt, không nằm ở khu public: Neon có cổng đọc dữ liệu qua web (Data API) nhìn vào khu public.
 import { bam } from './mat-ma.js';
 
-const BANG = ['cai_dat', 'quan_tri', 'phien', 'dem_sai', 'ma_ghep', 'may', 'phan', 'lenh', 'chuyen', 'chuyen_phan', 'nhat_ky', 'vao', 'ma_truong'];
+const BANG = ['cai_dat', 'quan_tri', 'phien', 'dem_sai', 'ma_ghep', 'may', 'phan', 'lenh', 'chuyen', 'chuyen_phan', 'nhat_ky', 'vao', 'ma_truong', 'dang_ky'];
 export const chuMa = so => 'KT' + String(so).padStart(4, '0');
 // Mỗi máy tự đánh T001, T002 nên mã ở các máy trùng nhau. Mã trường ở đây là một số riêng trên toàn hệ thống, theo trường chứ không theo máy.
 // Cấp số cho những trường đã duyệt mà chưa có. Trường gửi lại bao nhiêu lần cũng chỉ dùng một số.
@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS kt.vao (id text PRIMARY KEY, may text NOT NULL REFERE
   ma_bam text NOT NULL DEFAULT '', nguoi text NOT NULL DEFAULT '', nguoi_ten text NOT NULL DEFAULT '', het_luc bigint NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS kt.ma_truong (truong text PRIMARY KEY, so serial UNIQUE);
 ${CAP_MA} ORDER BY m.noi_luc, x.thu ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS kt.dang_ky (id text PRIMARY KEY, loai text NOT NULL, ct jsonb NOT NULL, luc bigint NOT NULL, trang_thai text NOT NULL DEFAULT 'cho', lenh text, xu_luc bigint NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS kt.nhat_ky (id bigserial PRIMARY KEY, luc bigint NOT NULL, nguoi text NOT NULL, nguoi_ten text NOT NULL, viec text NOT NULL, ct text NOT NULL);
 ` + BANG.map(b => `ALTER TABLE kt.${b} ENABLE ROW LEVEL SECURITY;`).join('\n');
 

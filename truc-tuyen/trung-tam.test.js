@@ -407,6 +407,73 @@ test('trường đã gửi lên từ bản 3.17.0 có mã ngay sau khi nâng c�
   assert.equal((await q.ok('/api/qt/tong?phan=truong')).phan.truong[a.id][0].ma_chung, 'KT0001');
 });
 
+// ---- Đăng ký ngay trên trang chủ ----
+const TRUONG_MOI = { ten_truong: 'TH&THCS Na Rì 1', tinh: 'Thái Nguyên', noi: 'Xã Na Rì', lien_he: '0912 345 678', ho_ten: 'Thầy Tuyến', dang_nhap: 'TuyenC2' };
+const GV_MOI = { truong: 't1', ho_ten: 'Cô Lan', lien_he: 'lan@truong.edu.vn', dang_nhap: 'colan', cap_hoc: 'thcs', don_vi: 'Tổ Toán Tin' };
+const don = async q => (await q.ok('/api/qt/tong')).don;
+
+test('trường đăng ký trên trang chủ: hiện ở trang quản trị, duyệt vào máy dùng chung thì có mật khẩu tạm', async () => {
+  const q = await chuHe(), m = await noiMay(q); await dongBo(m);
+  for (const [sua, chu] of [[{ ten_truong: 'ab' }, /Tên trường/], [{ lien_he: 'abc' }, /điện thoại hoặc email/], [{ tinh: 'Paris' }, /tỉnh/i], [{ dang_nhap: 'có dấu' }, /Tên đăng nhập/], [{ ho_ten: '' }, /Họ và tên/]]) {
+    const r = await khach()('/api/dang-ky/truong', { ...TRUONG_MOI, ...sua }); assert.equal(r.ma, 400); assert.match(r.k.loi, chu);
+  }
+  assert.deepEqual(await khach().ok('/api/dang-ky/truong', TRUONG_MOI), { ok: true });
+  assert.match((await khach()('/api/dang-ky/truong', TRUONG_MOI)).k.loi, /đã gửi đơn/i, 'gửi hai lần thì không thành hai đơn');
+  const [d] = await don(q);
+  assert.equal(d.loai, 'truong'); assert.equal(d.tt, 'cho'); assert.equal(d.ct.ten_truong, 'TH&THCS Na Rì 1'); assert.equal(d.ct.dang_nhap, 'tuyenc2');
+  assert.equal((await khach()('/api/qt/dang-ky', { id: d.id, viec: 'duyet', may: m.id })).ma, 401, 'chỉ quản trị mới duyệt được');
+  const { lenh } = await q.ok('/api/qt/dang-ky', { id: d.id, viec: 'duyet', may: m.id });
+  assert.equal((await don(q))[0].tt, 'dang_lam');
+  assert.equal((await q('/api/qt/dang-ky', { id: d.id, viec: 'duyet', may: m.id })).ma, 400, 'không tạo hai lần');
+  const [l] = (await dongBo(m)).lenh;
+  assert.equal(l.id, lenh[0]); assert.equal(l.loai, 'truong');
+  assert.deepEqual(l.y, { lenh: 'them', ten: 'TH&THCS Na Rì 1', tinh: 'Thái Nguyên', noi: 'Xã Na Rì', lien_he: '0912 345 678', ho_ten: 'Thầy Tuyến', dang_nhap: 'tuyenc2' });
+  await dongBo(m, { ket_qua: [{ id: l.id, ok: true, kq: { mat_khau: 'tam12345' } }] });
+  assert.deepEqual(await don(q), []);
+  assert.equal((await q.ok('/api/qt/lenh/mat-khau', { id: l.id })).mat_khaus.length, 1);
+});
+
+test('giáo viên đăng ký trên trang chủ: chọn trường, duyệt thì tạo tài khoản trên máy của trường đó', async () => {
+  const q = await chuHe(), m = await noiMay(q);
+  await dongBo(m, {}, { ...PHAN, truong: [...PHAN.truong, { id: 't2', ten: 'Chưa duyệt', trang_thai: 'cho_duyet' }] });
+  const { ds, tinh } = await khach().ok('/api/dang-ky/truong');
+  assert.deepEqual(ds, [{ id: 't1', ma: 'KT0001', ten: 'Trường Na Rì', tinh: 'Thái Nguyên', noi: '', dia_chi: 'thi.nari.edu.vn' }]); assert.ok(tinh.includes('Thái Nguyên'));
+  assert.match((await khach()('/api/dang-ky/giao-vien', { ...GV_MOI, truong: 't2' })).k.loi, /Chọn trường/);
+  assert.match((await khach()('/api/dang-ky/giao-vien', { ...GV_MOI, dang_nhap: 'LAM' })).k.loi, /đã có người dùng/);
+  await khach().ok('/api/dang-ky/giao-vien', GV_MOI);
+  let [d] = await don(q); assert.equal(d.ct.ten_truong, 'Trường Na Rì'); assert.equal(d.ct.ma_truong, 'KT0001');
+  await q.ok('/api/qt/dang-ky', { id: d.id, viec: 'duyet' });
+  let [l] = (await dongBo(m)).lenh;
+  assert.deepEqual([l.loai, l.y], ['tai_khoan', { lenh: 'them', truong: 't1', ho_ten: 'Cô Lan', dang_nhap: 'colan', cap_hoc: 'thcs', don_vi: 'Tổ Toán Tin', vai_moi: 'giao_vien' }]);
+  // máy làm không được thì đơn quay lại danh sách chờ, kèm lý do
+  await dongBo(m, { ket_qua: [{ id: l.id, ok: false, loi: 'Tên đăng nhập này đã có người dùng.' }] });
+  [d] = await don(q); assert.equal(d.tt, 'cho'); assert.match(d.loi, /đã có người dùng/);
+  await q.ok('/api/qt/dang-ky', { id: d.id, viec: 'tu_choi' });
+  assert.deepEqual(await don(q), []);
+});
+
+test('trường đăng ký trên trang chủ rồi mới cài máy: nhận đơn, máy cùng tên xin kết nối thì khép đơn', async () => {
+  const q = await chuHe(), khoa = () => crypto.generateKeyPairSync('x25519').publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
+  await khach().ok('/api/dang-ky/truong', TRUONG_MOI); gio += 1000;
+  await khach().ok('/api/dang-ky/truong', { ...TRUONG_MOI, tinh: 'Cao Bằng', lien_he: '0999 888 777', dang_nhap: 'khac' });
+  const d = await don(q); assert.equal(d.length, 2);
+  await q.ok('/api/qt/dang-ky', { id: d[0].id, viec: 'nhan' });
+  assert.equal((await don(q))[0].tt, 'nhan');
+  await khach().ok('/api/may/xin-noi', { ten: 'Trường TH & THCS Na Rì 1', nguoi: 'Thầy Tuyến', lien_he: '0912345678', tinh: '', noi: '', khoa_cong: khoa(), phien_ban: '3.17.0' });
+  const { xin } = await q.ok('/api/qt/tong'); assert.equal(xin[0].don, d[0].id, 'chỉ khớp đơn cùng số điện thoại hoặc cùng tỉnh');
+  await q.ok('/api/qt/may', { id: xin[0].id, viec: 'duyet', ten: 'Na Rì 1' });
+  assert.deepEqual((await don(q)).map(x => x.id), [d[1].id]);
+});
+
+test('đăng ký trên trang chủ: chặn gửi hàng loạt và yêu cầu từ trang khác', async () => {
+  await chuHe();
+  assert.equal((await khach({ origin: 'https://trang-la.test' })('/api/dang-ky/truong', TRUONG_MOI)).ma, 403);
+  let ma; for (let i = 0; i < 12; i++) ma = (await khach()('/api/dang-ky/truong', { ...TRUONG_MOI, ten_truong: 'Trường số ' + i })).ma;
+  assert.equal(ma, 429);
+  gio += 16 * 60_000;
+  await khach().ok('/api/dang-ky/truong', { ...TRUONG_MOI, ten_truong: 'Trường sau đó' });
+});
+
 test('nhiều quản trị: thêm, khóa, không tự khóa mình, mật khẩu tạm phải đổi', async () => {
   const q = await chuHe(), hai = khach();
   const { id, mat_khau } = await q.ok('/api/qt/quan-tri', { viec: 'them', ho_ten: 'Lê Thứ Hai', dang_nhap: 'hai' });

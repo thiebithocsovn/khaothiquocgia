@@ -82,6 +82,6 @@ func (m *MayChu) duongVao() map[string]any {
 		go m.gitHub.xem()
 	}
 	d := m.gitHub.dangGhi()
-	k["git_hub"] = map[string]any{"link": trangGitHub, "sua": suaGitHub, "dang_ghi": d, "khop": d != "" && d == k["ten"]}
+	k["git_hub"] = map[string]any{"link": trangChu, "dang_ghi": d, "khop": d != "" && d == k["ten"]}
 	return k
 }

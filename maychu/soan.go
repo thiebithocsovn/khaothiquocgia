@@ -71,11 +71,11 @@ func (m *MayChu) tenTruongIn(k *trungtam.KyThi) string {
 	return k.Truong[0].Ten
 }
 
-// linkGiaoVien là đường vào đúng ca thi này từ trang GitHub.
+// linkGiaoVien là đường vào đúng ca thi này từ trang chủ.
 func (m *MayChu) linkGiaoVien(id string) map[string]any {
 	d := strings.TrimPrefix(m.diaChiInternet(), "https://")
 	khop := d != "" && m.gitHub.dangGhi() == d
-	link := trangGitHub + "giao-vien/"
+	link := trangChu + "giao-vien/"
 	if d != "" && !khop {
 		link += "?may=" + d
 	}

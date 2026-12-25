@@ -52,15 +52,14 @@ export async function veMayChu(khung, lap, toi) {
       d.cho_http && h('p.bao.canh', 'Đang cho giáo viên vào bằng http: mật khẩu và đề đi trong mạng không được mã hóa. Chỉ dùng để thử.'),
       d.vai !== 'du_phong' && [o1(d.chi_https, 'Bắt máy học sinh cài chứng chỉ', 'Bài làm đi trong mạng nội bộ được mã hóa. Chỉ cần khi lo có người nghe lén mạng của trường.', b => lenh('chi_https', 'Đã lưu', { bat: b })), o1(d.cho_http, 'Cho giáo viên vào bằng http', 'Để thử nhanh trên máy khác. Tắt khi thi thật.', b => lenh('cho_http', 'Đã lưu', { bat: b }))]);
   }
-  function veInternet() { // các trường ở xa và link GitHub
+  function veInternet() { // các trường ở xa và link trên trang chủ
     if (d.vai === 'trung_tam') return null;
-    const n = d.internet, g = n.git_hub, t = n.tam;
+    const n = d.internet, g = n.git_hub, t = n.tam, linkEm = g.link + 'hoc-sinh/' + (g.khop ? '' : '?mc=' + n.ten);
     const datTen = san => hop({ ten: 'Địa chỉ Internet của máy chủ', nut: 'Lưu', noiDung: [h('label.o', 'Tên miền', h('input', { name: 'dia_chi', value: san ?? n.ten, autocapitalize: 'none', spellcheck: 'false', autocomplete: 'off', placeholder: 'thi.truongcuatoi.edu.vn' }), h('small', 'Tên miền của đường hầm (Tailscale Funnel hoặc Cloudflare Tunnel) đang trỏ về máy này. Để trống là bỏ.'))], luu: async f => { await lenh('dia_chi_ngoai', 'Đã lưu', { dia_chi: f.dia_chi.value }); } });
-    return h('section.to.xep', h('h2', 'Vào thi qua Internet bằng link GitHub'),
+    return h('section.to.xep', h('h2', 'Vào thi qua Internet'),
       n.dia_chi ? h('p.bao.duoc', 'Máy chủ này vào được từ Internet qua ', h('b', { style: 'overflow-wrap:anywhere' }, n.dia_chi)) : h('p', 'Học sinh ở trường khác hoặc ở nhà muốn vào thi thì máy chủ cần một địa chỉ Internet. Học sinh trong trường thì không cần.'),
       n.thay && h('p.bao', `Có người vừa vào qua ${n.thay} mà địa chỉ này chưa được khai. `, h('button.nut-chu', { onclick: () => datTen(n.thay) }, 'Dùng địa chỉ này')),
-      n.ten && (g.khop ? h('div.the-ma', h('span.mo', 'Link chung cho mọi học sinh'), h('b', { style: 'letter-spacing:0;font-size:17px;overflow-wrap:anywhere' }, g.link + 'hoc-sinh/'), h('div', h('button.nut.gon', { onclick: () => chep(g.link + 'hoc-sinh/') }, 'Chép link')))
-        : h('div.bao.canh', h('p', 'Để kết nối Cổng học sinh trên GitHub với trường, hãy ', h('a', { href: g.sua, target: '_blank', rel: 'noopener' }, 'mở file may-chu.json trên GitHub'), ', ghi như sau rồi bấm Commit changes. Khoảng 3 phút sau là dùng được.'), h('pre.doan', `{\n  "dia_chi": "${n.ten}"\n}`), h('button.nut.gon', { onclick: () => chep(`{\n  "dia_chi": "${n.ten}"\n}`) }, 'Chép đoạn này'))),
+      n.ten && h('div.the-ma', h('span.mo', 'Link chung cho học sinh của trường'), h('b', { style: 'letter-spacing:0;font-size:17px;overflow-wrap:anywhere' }, linkEm), h('div', h('button.nut.gon', { onclick: () => chep(linkEm) }, 'Chép link'))),
       t.bat && !n.ten && h('p.bao.canh', t.ten ? 'Đây là địa chỉ tạm, đổi mỗi lần bật lại và chỉ hợp để thử hoặc thi vài lớp. Hãy bật mã riêng trước khi thử qua Internet.' : t.loi || 'Đang lấy địa chỉ…'),
       h('div.hang', !n.ten && (t.bat ? h('button.nut', { onclick: ev => lam(ev.target, () => lenh('internet_tam', 'Đã tắt', { bat: false })) }, 'Tắt địa chỉ tạm') : h('button.nut.chinh', { onclick: ev => t.co ? lam(ev.target, () => lenh('internet_tam', 'Đang lấy địa chỉ', { bat: true })) : huongDanTam() }, 'Lấy địa chỉ tạm để thử')),
         h('button.nut', { onclick: () => datTen() }, n.ten ? 'Đổi địa chỉ' : 'Khai địa chỉ cố định')));

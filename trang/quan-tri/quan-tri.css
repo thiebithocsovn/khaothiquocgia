@@ -40,3 +40,18 @@
 .doi-chieu b { font-size: 24px; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
 .xin-noi > .doi-chieu { flex: none; }
 @media (max-width: 640px) { .xin-noi { flex-wrap: wrap; } .xin-noi > .hang { width: 100%; } .xin-noi > .hang .nut { flex: 1; } }
+
+/* Đơn đăng ký và thống kê */
+.xep-to { display: grid; gap: 16px; }
+.xep-to .ky:last-child { border-bottom: 0; }
+.xep-to .ky > .hang { margin-left: auto; }
+.o-don { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.khung-chu { padding: 12px 14px; border: 1px solid var(--ke); border-radius: 11px; background: #f7faf9; }
+.bang-qt tfoot td { border-top: 2px solid #cfd9d6; font-weight: 700; }
+@media (max-width: 640px) { .xep-to .ky > .hang { width: 100%; margin: 0; } .xep-to .ky > .hang .nut { flex: 1; } }
+/* Bảng chỉ toàn số: tên cột dài thì xuống dòng, điện thoại xếp hai số một hàng. */
+.bang-so th.p button { white-space: normal; text-align: right; line-height: 1.25; } .bang-so th.p { min-width: 74px; }
+@media (max-width: 720px) {
+  .bang-so tr { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0 16px; } .bang-so td.o-ten, .bang-so td:first-child { grid-column: 1 / -1; }
+  .bang-so td[data-ten] { justify-content: space-between; } .bang-so td[data-ten]::before { width: auto; } .bang-so tfoot td { border-top: 0; }
+}

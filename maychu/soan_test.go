@@ -265,17 +265,17 @@ func TestLinkGitHubDanVaoDungCa(t *testing.T) {
 		k, _ := x.ok("GET", "/api/tt/ky/"+id+"/dau", nil, "")
 		return k["git_hub"].(map[string]any)
 	}
-	if g := link(); g["link"] != trangGitHub+"giao-vien/#/thi/"+id || g["dia_chi"] != "" {
+	if g := link(); g["link"] != "https://khaothiso.vercel.app/giao-vien/#/thi/"+id || g["dia_chi"] != "" {
 		t.Error(g)
 	}
 	x.m.suaChung(func(ch *CauHinh) error { ch.DiaChiNgoai = "thi.truong.edu.vn"; return nil })
-	if g := link(); g["link"] != trangGitHub+"giao-vien/?may=thi.truong.edu.vn#/thi/"+id || g["khop"] != false {
+	if g := link(); g["link"] != "https://khaothiso.vercel.app/giao-vien/?may=thi.truong.edu.vn#/thi/"+id || g["khop"] != false {
 		t.Error(g)
 	}
 	x.m.gitHub.mu.Lock()
 	x.m.gitHub.dia = "thi.truong.edu.vn"
 	x.m.gitHub.mu.Unlock()
-	if g := link(); g["link"] != trangGitHub+"giao-vien/#/thi/"+id || g["khop"] != true {
+	if g := link(); g["link"] != "https://khaothiso.vercel.app/giao-vien/#/thi/"+id || g["khop"] != true {
 		t.Error(g)
 	}
 	// Cửa sổ thứ hai vào qua địa chỉ Internet sửa, cửa sổ localhost thấy ngay.

@@ -12,4 +12,4 @@ sed -E 's@(src|href)="([^":]*)"@\1="../\2"@g' trang/index.html > "$dich/hoc-sinh
 sed -i -E "s@(src|href)=\"([^\"]+\.(css|js))\"@\1=\"\2?v=$ban\"@g" \
   "$dich/index.html" "$dich/gioi-thieu.html" "$dich/giao-vien/index.html" "$dich/hoc-sinh/index.html" "$dich/quan-tri/index.html"
 sed -i -E "s@(from |import\()'([.][^']+\.js)'@\1'\2?v=$ban'@g" \
-  "$dich/giao-vien/cua.js" "$dich/hoc-sinh/noi.js" "$dich/quan-tri/quan-tri.js" "$dich/tinh/"*.js
+  "$dich/giao-vien/cua.js" "$dich/hoc-sinh/noi.js" "$dich/quan-tri/"*.js "$dich/tinh/"*.js

@@ -6,6 +6,7 @@ import { taoBao } from './bao.js';
 import { taoDon } from './don.js';
 import { duongQuanTri } from './quan-tri.js';
 import { duongMay } from './may.js';
+import { duongDangKy } from './dang-ky.js';
 import { Loi, loi } from './loi.js';
 
 const giai = promisify(zlib.gunzip), CO_THAN = 4_400_000, CO_GIAI = 24_000_000;
@@ -13,10 +14,10 @@ const giai = promisify(zlib.gunzip), CO_THAN = 4_400_000, CO_GIAI = 24_000_000;
 export function taoUngDung({ pool, khu, dem, maThietLap, biMat, gio = Date.now }) {
   const csdl = pool && taoCSDL(pool, khu), bao = taoBao(dem, gio), moi = { csdl, bao, don: taoDon(gio), gio, maThietLap, biMat };
   const duong = [];
-  for (const [goc, ds] of [['/api/qt', duongQuanTri(moi)], ['/api/may', duongMay(moi)]])
+  for (const [goc, ds] of [['/api/qt', duongQuanTri(moi)], ['/api/may', duongMay(moi)], ['/api/dang-ky', duongDangKy(moi)]])
     for (const [k, f] of Object.entries(ds)) {
       const [pt, d] = k.split(' ');
-      duong.push({ pt, mau: new RegExp('^' + (goc + d).replace(/:\w+/g, '([\\w-]{1,40})') + '$'), qt: goc === '/api/qt', f });
+      duong.push({ pt, mau: new RegExp('^' + (goc + d).replace(/:\w+/g, '([\\w-]{1,40})') + '$'), qt: goc === '/api/qt', web: goc !== '/api/may', f });
     }
   const tim = (pt, d) => { // đường ghi rõ chữ đứng trước đường có biến
     const co = duong.map(x => ({ ...x, k: x.pt === pt && x.mau.exec(d) })).filter(x => x.k);
@@ -45,7 +46,7 @@ export function taoUngDung({ pool, khu, dem, maThietLap, biMat, gio = Date.now }
       if (!x) throw loi(404, 'Không có đường dẫn này.');
       if (!csdl && !u.pathname.startsWith('/api/qt/tinh-trang')) throw loi(503, 'Trang quản trị trung tâm chưa nối cơ sở dữ liệu.');
       const nguon = req.headers.get('origin');
-      if (x.qt && nguon && new URL(nguon).host !== u.host) throw loi(403, 'Yêu cầu không đến từ trang quản trị.');
+      if (x.web && nguon && URL.parse(nguon)?.host !== u.host) throw loi(403, 'Yêu cầu không đến từ trang này.');
       const phien = (req.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(ten + '='))?.slice(ten.length + 1);
       const { dat, ...k } = await (async () => {
         const v = await x.f({ dau: req.headers, hoi: u.searchParams, ip: req.headers.get('x-real-ip') || '', phien: x.qt ? phien : undefined, ...await doc(req, x) }, ...x.k.slice(1));

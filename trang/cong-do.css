@@ -42,8 +42,12 @@ body:has(.cong-do, .dang-mo) .luu-y a { color: inherit; font-weight: 600; white-
 .tieu-de-cong b, .tieu-de-cong p { display: block; margin-top: 8px; font-size: .93em; color: var(--chi-nhat); }
 .cong-do .than-cong .xep { gap: 1.12em; }
 .cong-do .than-cong label.o { font-size: 1.17em; font-weight: 700; line-height: 1.4; }
-.cong-do label.o > span::after { content: ' *'; color: #d00011; }
-.cong-do .than-cong label.o > input {
+.cong-do label.o:not(.tuy) > span::after { content: ' *'; color: #d00011; }
+.cong-do .than-cong label.o > small { font-size: 13px; line-height: 1.45; }
+.cong-do .chon-ky { grid-template-columns: 1fr 1fr; gap: 8px; }
+.cong-do .chon-ky .nut { min-height: 44px; padding: 8px 6px; font-weight: 650; line-height: 1.25; }
+.cong-do .than-cong label.o > select { background-color: #fff; }
+.cong-do .than-cong label.o > :is(input, select) {
   font-size: max(16px, .96em); min-height: 2.85em; margin-top: .35em;
   padding: .44em .7em; border: 1.5px solid #99999e; border-radius: .47em;
   color: #222126; line-height: 1.4;
@@ -58,7 +62,7 @@ body:has(.cong-do, .dang-mo) .luu-y a { color: inherit; font-weight: 600; white-
 .cong-do input[name=ma_ca] {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23636367' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M4 4h5v5H4zM13.5 4h5v5h-5zM23 4h5v5h-5zM4 13.5h5v5H4zM13.5 13.5h5v5h-5zM23 13.5h5v5h-5zM4 23h5v5H4zM13.5 23h5v5h-5zM23 23h5v5h-5z'/%3E%3C/svg%3E");
 }
-.cong-do .than-cong label.o > input:focus { outline: 3px solid #c000121c; outline-offset: 1px; border-color: var(--tim); }
+.cong-do .than-cong label.o > :is(input, select):focus { outline: 3px solid #c000121c; outline-offset: 1px; border-color: var(--tim); }
 .cong-do .than-cong .nut.lon {
   font-size: 1.3em; font-weight: 700; min-height: 2.6em;
   border-radius: .45em; line-height: 1.3; padding: .5em; gap: .35em;
@@ -166,3 +170,5 @@ body:has(.cong-do) dialog::backdrop { background: #26000488; }
   .cong-do .xac-nhan-em.dung dl > div:first-child dd { font-size: 1.25em; }
   .cong-do .than-cong input[name=mc]::placeholder { font-size: min(14px, 3.55vw); }
 }
+/* Phiếu đăng ký dài hơn màn hình điện thoại: chừa chỗ để tên trang không đè lên hình chim. */
+@media (max-width: 640px) { .cong-do:has(.chon-ky) { padding-top: 6.6em; } }

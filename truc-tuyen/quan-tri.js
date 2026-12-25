@@ -2,6 +2,7 @@
 import { loi, gon, chu } from './loi.js';
 import { HAN_VAO } from './don.js';
 import { chuMa } from './csdl.js';
+import { cungTruong, donCho, kiemDN, truongDangDung } from './dang-ky.js';
 import { bam, bangNhau, bamMatKhau, chuSo, dungMatKhau, moKin, ngauNhien, taoMaGhep } from './mat-ma.js';
 
 const PHIEN_IM = 12 * 3600_000, PHIEN_DAI = 14 * 86400_000, CHAN = 15 * 60_000, SAI_NHIEU = 5, SAI_MOT_IP = 40;
@@ -20,7 +21,6 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
   const id = () => ngauNhien(9);
   const ghi = (q, n, viec, ct = '') => q.lam('INSERT INTO kt.nhat_ky (luc, nguoi, nguoi_ten, viec, ct) VALUES ($1,$2,$3,$4,$5)', gio(), n.id, n.ho_ten, viec, ct);
   const kiemMK = mk => { if (typeof mk !== 'string' || [...mk].length < 10 || mk.length > 200) throw loi(400, 'Mật khẩu cần ít nhất 10 ký tự.'); return mk; };
-  const kiemDN = dn => { const s = gon(dn).toLowerCase(); if (!/^[a-z0-9._@+-]{3,60}$/.test(s)) throw loi(400, 'Tên đăng nhập là email, số điện thoại, hoặc chữ không dấu và số, từ 3 ký tự, không có dấu cách.'); return s; };
   async function moPhien(q, nguoi) {
     const t = ngauNhien(32);
     await q.lam('DELETE FROM kt.phien WHERE dung_luc < $1 OR tao_luc < $2', gio() - PHIEN_IM, gio() - PHIEN_DAI);
@@ -129,8 +129,10 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       const ds = await q.hoi(`SELECT id, ten, ten_he_thong, phien_ban, noi_luc::float8, lan_cuoi::float8, khoa, tt, trung_luc > $1 AS trung,
         (SELECT count(*)::int FROM kt.lenh WHERE may=may.id AND trang_thai IN ('cho','da_gui')) AS lenh_cho FROM kt.may WHERE NOT cho ORDER BY ten`, gio() - 86400_000);
       const xin = await q.hoi('SELECT id, ten, phien_ban, noi_luc::float8, xin, doi_chieu FROM kt.may WHERE cho ORDER BY noi_luc');
+      const don = await donCho(q);
+      for (const x of xin) x.don = don.find(d => d.loai === 'truong' && d.tt !== 'dang_lam' && cungTruong(d.ct, { ten: x.ten, ...x.xin }))?.id;
       const b = await q.hoi('SELECT may, ten, bam FROM kt.phan WHERE ten=ANY($1) ORDER BY may, ten', phan);
-      const vt = bam(JSON.stringify([phan, b])).slice(0, 16), k = { gio: gio(), may: ds, xin, bam: vt };
+      const vt = bam(JSON.stringify([phan, b])).slice(0, 16), k = { gio: gio(), may: ds, xin, don, bam: vt };
       if (r.hoi.get('bam') === vt) return k;
       k.phan = Object.fromEntries(phan.map(p => [p, {}]));
       for (const x of await q.hoi('SELECT may, ten, noi_dung FROM kt.phan WHERE ten=ANY($1)', phan)) k.phan[x.ten][x.may] = x.noi_dung;
@@ -151,10 +153,13 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
     'POST /may': qt(async (r, n, q) => {
       const y = r.than;
       if (['duyet', 'tu_choi'].includes(y.viec)) {
-        const m = await q.mot('SELECT id, ten FROM kt.may WHERE id=$1 AND cho', String(y.id ?? ''));
+        const m = await q.mot('SELECT id, ten, xin FROM kt.may WHERE id=$1 AND cho', String(y.id ?? ''));
         if (!m) throw loi(404, 'Yêu cầu này không còn. Có thể máy đã rút yêu cầu, hoặc người khác đã duyệt.');
         const ten = y.viec === 'duyet' && y.ten ? chu(y.ten, 'Tên máy chủ', 2, 80) : m.ten;
-        if (y.viec === 'duyet') await q.lam('UPDATE kt.may SET cho=false, ten=$2, noi_luc=$3 WHERE id=$1 AND cho', m.id, ten, gio());
+        if (y.viec === 'duyet') {
+          await q.lam('UPDATE kt.may SET cho=false, ten=$2, noi_luc=$3 WHERE id=$1 AND cho', m.id, ten, gio());
+          for (const d of await donCho(q)) if (d.loai === 'truong' && d.tt !== 'dang_lam' && cungTruong(d.ct, { ten: m.ten, ...m.xin })) await q.lam("UPDATE kt.dang_ky SET trang_thai='xong', xu_luc=$2 WHERE id=$1", d.id, gio());
+        }
         else await q.lam('DELETE FROM kt.may WHERE id=$1 AND cho', m.id);
         await bao.coLenh([m.id]);
         await ghi(q, n, 'may_' + y.viec, ten);
@@ -183,6 +188,37 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       if (!v) throw loi(404, 'Lượt đăng nhập này đã dùng hoặc đã quá hạn. Quay lại máy của trường rồi bấm đăng nhập lại.');
       await ghi(q, n, 'vao_may', `${v.ten}, ${v.ve}`);
       return { den: `${v.ve}/api/gv/tu-trung-tam?id=${v.id}&ma=${ma}` };
+    }),
+
+    // Đơn đăng ký trên trang chủ. Trường: duyệt vào một máy dùng chung, hoặc nhận đơn rồi chờ trường cài máy riêng. Giáo viên: tạo tài khoản trên máy của trường.
+    'POST /dang-ky': qt(async (r, n) => {
+      const y = r.than, k = await csdl.giaoDich(async q => {
+        const co = await q.mot('SELECT id FROM kt.dang_ky WHERE id=$1 FOR UPDATE', String(y.id ?? '')), d = co && (await donCho(q)).find(x => x.id === co.id);
+        if (!d) throw loi(404, 'Đơn này không còn. Có thể người khác đã xử lý.');
+        if (d.tt === 'dang_lam') throw loi(400, 'Đơn này đã duyệt, đang chờ máy chủ tạo tài khoản.');
+        const ct = d.ct, ghiDon = viec => ghi(q, n, 'dk_' + viec, `${ct.ten_truong}, ${ct.ho_ten}`);
+        if (['nhan', 'xong', 'tu_choi'].includes(y.viec) && (d.loai === 'truong' || y.viec === 'tu_choi')) {
+          await q.lam('UPDATE kt.dang_ky SET trang_thai=$2, xu_luc=$3, lenh=NULL WHERE id=$1', d.id, y.viec, gio()); await ghiDon(y.viec);
+          return { ok: true };
+        }
+        if (y.viec !== 'duyet') throw loi(400, 'Không có việc này.');
+        let m, loai = d.loai === 'truong' ? 'truong' : 'tai_khoan', v;
+        if (loai === 'truong') {
+          m = await may(q, y.may);
+          if (!m.tt.nhieu_truong) throw loi(400, 'Máy chủ này chỉ dành cho một trường. Chọn máy dùng chung khác, hoặc nhận đơn rồi chờ trường cài máy riêng.');
+          v = { lenh: 'them', ten: ct.ten_truong, tinh: ct.tinh, noi: ct.noi, lien_he: ct.lien_he, ho_ten: ct.ho_ten, dang_nhap: ct.dang_nhap };
+        } else {
+          const t = (await truongDangDung(q)).find(t => t.id === ct.truong);
+          if (!t) throw loi(400, 'Trường này không còn hoạt động trên máy chủ nào.');
+          m = await may(q, t.may);
+          v = { lenh: 'them', truong: ct.truong, ho_ten: ct.ho_ten, dang_nhap: ct.dang_nhap, cap_hoc: ct.cap_hoc, don_vi: ct.don_vi, vai_moi: 'giao_vien' };
+        }
+        const chuLenh = await moTa(q, m, loai, v), ma = await giao(q, n, m, loai, v, chuLenh);
+        await q.lam("UPDATE kt.dang_ky SET trang_thai='cho', xu_luc=$2, lenh=$3 WHERE id=$1", d.id, gio(), ma); await ghiDon('duyet');
+        return { lenh: [ma], may: m.id };
+      });
+      if (k.may) await bao.coLenh([k.may]);
+      return k;
     }),
 
     'POST /lenh': qt(async (r, n) => {
