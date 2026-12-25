@@ -57,7 +57,7 @@ func (m *MayChu) lapTheCa(ky string, c *truong.Ca, t TheCa) TheCa {
 		}
 	}
 	if t.Chu == "" {
-		t.Chu = m.ch.quanTriDau()
+		t.Chu = m.ch.chuMacDinh()
 	}
 	switch {
 	case strings.HasPrefix(duoi, "l"), duoi == "" && m.deNhieuLop(goc): // một đề nhiều lớp, xem lopChuaMo
@@ -201,7 +201,7 @@ func docNguon(d string) *nguonCu {
 
 // dungTiepDuoc: máy chưa thiết lập lấy nguyên cấu hình này được, vì có tài khoản quản trị để đăng nhập.
 func (ch *CauHinh) dungTiepDuoc() bool {
-	return slices.Contains([]string{VaiTatCa, VaiChinh, VaiTrungTam}, ch.Vai) && !ch.BiThayThe && ch.quanTriDau() != ""
+	return slices.Contains([]string{VaiTatCa, VaiChinh, VaiTrungTam}, ch.Vai) && !ch.BiThayThe && (ch.quanTriDau() != "" || ch.MotQuanTri && len(ch.TaiKhoan) > 0)
 }
 
 // docCauHinhCu đọc cau-hinh.json của thư mục khác và nâng lên dạng mới trong bộ nhớ. Không có tệp thì trả về nil.
@@ -331,7 +331,7 @@ func (m *MayChu) duongNhapCu(x *http.ServeMux) {
 			if m.CauHinh().Vai == "" && taiCho(r) {
 				return f(nguoiDung{}, w, r)
 			}
-			return m.quanTri(f)(w, r)
+			return m.coiMay(f)(w, r)
 		}
 	}
 	x.Handle("GET /api/qt/du-lieu-cu", ham(func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -463,8 +463,9 @@ func (m *MayChu) lenhDuLieuCu(n nguoiDung, w http.ResponseWriter, r *http.Reques
 			ct := fmt.Sprintf("%d ca thi, %d đề từ %s", kq.Ca, kq.De, goi)
 			if n.ID == "" {
 				ch := m.CauHinh()
-				i := slices.IndexFunc(ch.TaiKhoan, func(t TaiKhoan) bool { return t.ID == ch.quanTriDau() })
-				n.TaiKhoan = ch.TaiKhoan[i]
+				if i := slices.IndexFunc(ch.TaiKhoan, func(t TaiKhoan) bool { return t.ID == ch.chuMacDinh() }); i >= 0 {
+					n.TaiKhoan = ch.TaiKhoan[i]
+				}
 			}
 			m.ghiQT(n, "", "nhap_cu", ct)
 		}
@@ -587,7 +588,7 @@ func (m *MayChu) nhapCu(n nguoiDung, d string, cu *CauHinh) (*ketQuaNhap, error)
 		if err := m.dungTiep(d, cu); err != nil {
 			return nil, err
 		}
-		n = nguoiDung{TaiKhoan: TaiKhoan{ID: cu.quanTriDau()}}
+		n = nguoiDung{TaiKhoan: TaiKhoan{ID: cu.chuMacDinh()}}
 	}
 	nguoi, tr := map[string]string{}, map[string]string{}
 	if cu != nil {

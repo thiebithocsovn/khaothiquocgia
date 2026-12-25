@@ -2,7 +2,7 @@
 // Bảng nằm trong khu riêng tên kt, không nằm ở khu public: Neon có cổng đọc dữ liệu qua web (Data API) nhìn vào khu public.
 import { bam } from './mat-ma.js';
 
-const BANG = ['cai_dat', 'quan_tri', 'phien', 'dem_sai', 'ma_ghep', 'may', 'phan', 'lenh', 'chuyen', 'chuyen_phan', 'nhat_ky'];
+const BANG = ['cai_dat', 'quan_tri', 'phien', 'dem_sai', 'ma_ghep', 'may', 'phan', 'lenh', 'chuyen', 'chuyen_phan', 'nhat_ky', 'vao'];
 const LUOC_DO = `
 CREATE SCHEMA IF NOT EXISTS kt;
 REVOKE ALL ON SCHEMA kt FROM PUBLIC;
@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS kt.dem_sai (khoa text PRIMARY KEY, so int NOT NULL, t
 CREATE TABLE IF NOT EXISTS kt.ma_ghep (bam text PRIMARY KEY, ten text NOT NULL, tao_luc bigint NOT NULL, het_luc bigint NOT NULL);
 CREATE TABLE IF NOT EXISTS kt.may (id text PRIMARY KEY, ten text NOT NULL, ten_he_thong text NOT NULL DEFAULT '', bam_khoa text NOT NULL, khoa_cong text NOT NULL,
   phien_ban text NOT NULL DEFAULT '', noi_luc bigint NOT NULL, lan_cuoi bigint NOT NULL DEFAULT 0, khoa boolean NOT NULL DEFAULT false, tt jsonb NOT NULL DEFAULT '{}');
-ALTER TABLE kt.may ADD COLUMN IF NOT EXISTS chay text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS chay_cu jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS trung_luc bigint NOT NULL DEFAULT 0;
+ALTER TABLE kt.may ADD COLUMN IF NOT EXISTS chay text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS chay_cu jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS trung_luc bigint NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS cho boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS xin jsonb NOT NULL DEFAULT '{}', ADD COLUMN IF NOT EXISTS doi_chieu text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS kt.phan (may text NOT NULL REFERENCES kt.may ON DELETE CASCADE, ten text NOT NULL, bam text NOT NULL, noi_dung jsonb NOT NULL, luc bigint NOT NULL, PRIMARY KEY (may, ten));
 CREATE TABLE IF NOT EXISTS kt.lenh (id text PRIMARY KEY, so bigserial, may text NOT NULL, ten_may text NOT NULL, loai text NOT NULL, y jsonb NOT NULL, mo_ta text NOT NULL,
   nguoi text NOT NULL, nguoi_ten text NOT NULL, tao_luc bigint NOT NULL, gui_luc bigint NOT NULL DEFAULT 0, xong_luc bigint NOT NULL DEFAULT 0,
@@ -24,6 +25,8 @@ CREATE INDEX IF NOT EXISTS lenh_so ON kt.lenh (so DESC);
 CREATE TABLE IF NOT EXISTS kt.chuyen (id text PRIMARY KEY, tu_may text NOT NULL, de text NOT NULL, ten text NOT NULL, nhan jsonb NOT NULL, loi_nhan text NOT NULL, nguoi text NOT NULL, nguoi_ten text NOT NULL,
   so_phan int NOT NULL DEFAULT 0, tao_luc bigint NOT NULL);
 CREATE TABLE IF NOT EXISTS kt.chuyen_phan (chuyen text NOT NULL REFERENCES kt.chuyen ON DELETE CASCADE, so int NOT NULL, noi_dung bytea NOT NULL, PRIMARY KEY (chuyen, so));
+CREATE TABLE IF NOT EXISTS kt.vao (id text PRIMARY KEY, may text NOT NULL REFERENCES kt.may ON DELETE CASCADE, ve text NOT NULL, tao_luc bigint NOT NULL,
+  ma_bam text NOT NULL DEFAULT '', nguoi text NOT NULL DEFAULT '', nguoi_ten text NOT NULL DEFAULT '', het_luc bigint NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS kt.nhat_ky (id bigserial PRIMARY KEY, luc bigint NOT NULL, nguoi text NOT NULL, nguoi_ten text NOT NULL, viec text NOT NULL, ct text NOT NULL);
 ` + BANG.map(b => `ALTER TABLE kt.${b} ENABLE ROW LEVEL SECURITY;`).join('\n');
 

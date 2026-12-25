@@ -18,14 +18,14 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 	x.Handle("GET /api/toi", ham(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		n, ok := m.nguoi(r)
 		ch := m.CauHinh()
-		k := map[string]any{"dang_nhap": ok, "vai": ch.Vai, "tai_cho": taiCho(r), "ma_hoa": r.TLS != nil || taiCho(r), "nhieu_truong": ch.NhieuTruong, "ten_he_thong": ch.TrangChu.TenTruong}
+		k := map[string]any{"dang_nhap": ok, "vai": ch.Vai, "tai_cho": taiCho(r), "ma_hoa": r.TLS != nil || taiCho(r), "nhieu_truong": ch.NhieuTruong, "ten_he_thong": ch.TrangChu.TenTruong, "tt": m.tinhTrangNoi(r, ok)}
 		if ok {
 			// Đường dẫn tuyệt đối chỉ hiện cho quản trị trên chính máy tổ chức.
 			if n.QuanTri() && taiCho(r) {
 				k["thu_muc"] = m.thuMuc
 			}
 			k["quan_tri"], k["ten"], k["id"], k["ten_dang_nhap"], k["vai_tro"] = n.QuanTri(), n.Ten, n.ID, n.TaiKhoan.DangNhap, n.Vai
-			k["phien_ban"] = PhienBan
+			k["phien_ban"], k["coi_may"], k["tong"] = PhienBan, ch.duocCoiMay(n, r), n.Tong != ""
 			k["truong"], k["ten_truong"], k["phai_xin"], k["cho"] = n.TaiKhoan.Truong, n.TH.Ten, n.phaiXin(), ch.viecCho(n)
 			k["phai_doi"], k["don_vi"], k["cap_hoc"], k["chia_duoc"], k["de_moi"] = n.PhaiDoi, n.DonVi, n.CapHoc, n.chiaDuoc(), m.soDeMoi(n)
 		}
@@ -40,10 +40,12 @@ func (m *MayChu) duongQuanLy(x *http.ServeMux) {
 		}{ch.TrangChu, ch.NhieuTruong}, nil
 	}))
 	x.Handle("POST /api/thiet-lap", ham(m.thietLap))
+	x.Handle("POST /api/thiet-lap/chung", ham(m.thietLapChung))
+	x.Handle("POST /api/xin-lai", ham(m.xinLai))
 	x.Handle("GET /api/may-chu-nay", ham(m.mayNay))
 	x.Handle("POST /api/may-chu-nay", ham(m.moTuongLua))
-	x.Handle("GET /api/qt/may-chu", m.quanTri(m.xemMayChu))
-	x.Handle("POST /api/qt/lenh", m.quanTri(m.lenhMayChu))
+	x.Handle("GET /api/qt/may-chu", m.coiMay(m.xemMayChu))
+	x.Handle("POST /api/qt/lenh", m.coiMay(m.lenhMayChu))
 
 	x.HandleFunc("GET /cai-dat/chung-chi.crt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/x-x509-ca-cert")
@@ -249,6 +251,9 @@ func (m *MayChu) lenhMayChu(n nguoiDung, w http.ResponseWriter, r *http.Request)
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
+	}
+	if y.Lenh == "nhieu_truong" && !n.QuanTri() {
+		return nil, loi(403, "Việc này chỉ quản trị hệ thống làm được.")
 	}
 	v, err := m.lamLenhMayChu(y.Lenh, y.Bat, y.DiaChi, y.TrangChu)
 	if err == nil {

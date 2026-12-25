@@ -65,6 +65,7 @@ type CauHinh struct {
 	ChiHTTPS    bool                  `json:"chi_https,omitempty"`     // bắt máy học sinh cài chứng chỉ; mặc định học sinh vào thẳng, không cài gì
 	DiaChiNgoai string                `json:"dia_chi_ngoai,omitempty"` // tên miền Internet trỏ về máy này qua đường hầm
 	TrucTuyen   *TrucTuyen            `json:"truc_tuyen,omitempty"`    // kết nối tới trang quản trị trung tâm
+	MotQuanTri  bool                  `json:"mot_quan_tri,omitempty"`  // không có quản trị hệ thống riêng: chỉ quản trị tổng ở trang trung tâm
 }
 
 // TrangChu là tên, thông báo và dòng hỗ trợ do quản trị đặt, hiện ở web học sinh và trang đăng nhập của giáo viên.
@@ -136,6 +137,7 @@ type MayChu struct {
 	khoLuu      sync.Mutex
 	dangLuu     map[string]*dangLuu
 	trucTuyen   trucTuyenNho
+	gocTrungTam string        // địa chỉ trang trung tâm khi người dùng không ghi nơi khác
 	bamCho      chan struct{} // giới hạn số lần băm mật khẩu cùng lúc
 	tinh        khoTinh
 	nhip        atomic.Int64
@@ -166,6 +168,7 @@ func Mo(thuMuc string) (*MayChu, error) {
 		return nil, err
 	}
 	m := &MayChu{thuMuc: thuMuc, gio: dongHoDeu(), ca: map[string]*truong.Ca{}, banSao: map[string]*truong.BanSao{}, taiDe: make(chan struct{}, 60), chanDo: taoChanDo(), duPhongRev: map[string]int64{}, dangLuu: map[string]*dangLuu{}, bamCho: make(chan struct{}, 2)}
+	m.gocTrungTam = trungTamMacDinh
 	m.trucTuyen.goiNgay = make(chan struct{}, 1)
 	m.nhip.Store(nhipItNhat)
 	m.batLuc = m.gio()

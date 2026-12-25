@@ -158,6 +158,9 @@ func (m *MayChu) suaHoSo(n nguoiDung, w http.ResponseWriter, r *http.Request) (a
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
+	if n.ID == idTrungTam {
+		return nil, loi(400, "Tài khoản quản trị tổng sửa ở trang quản trị trung tâm.")
+	}
 	err := m.suaChung(func(ch *CauHinh) error {
 		for i := range ch.TaiKhoan {
 			if ch.TaiKhoan[i].ID == n.ID {
@@ -301,6 +304,8 @@ func (m *MayChu) themGiaoVien(n nguoiDung, y lenhTK) (any, error) {
 	}
 	switch {
 	case y.VaiMoi == "":
+	case y.VaiMoi == QuanTri && m.CauHinh().MotQuanTri:
+		return nil, errMotQuanTri
 	case y.VaiMoi == GiaoVien, y.VaiMoi == QuanTriTruong, y.VaiMoi == QuanTri && n.QuanTri():
 		t.Vai = y.VaiMoi
 	default:
@@ -372,6 +377,8 @@ func (m *MayChu) motLenhTK(n nguoiDung, y lenhTK) (map[string]string, error) {
 				return loi(400, "Duyệt tài khoản trước đã.")
 			}
 			switch {
+			case y.VaiMoi == QuanTri && ch.MotQuanTri:
+				return errMotQuanTri
 			case y.VaiMoi == QuanTri && n.QuanTri():
 			case y.VaiMoi == GiaoVien || y.VaiMoi == QuanTriTruong:
 				if t.Truong == "" {
@@ -445,7 +452,7 @@ func (m *MayChu) motLenhTK(n nguoiDung, y lenhTK) (map[string]string, error) {
 			}
 			ch.boTaiKhoan(y.ID)
 		}
-		if ch.quanTriDau() == "" { // người ra lệnh từ trang trung tâm không có tài khoản ở máy này
+		if ch.quanTriDau() == "" && !ch.MotQuanTri { // người ra lệnh từ trang trung tâm không có tài khoản ở máy này
 			return loi(400, "Đây là quản trị hệ thống cuối cùng của máy chủ này nên phải giữ lại.")
 		}
 		return nil

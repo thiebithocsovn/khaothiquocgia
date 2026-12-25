@@ -169,6 +169,9 @@ func (n nguoiDung) quanLyTruong(id string) bool {
 }
 
 func (ch *CauHinh) truongCuaNguoi(id string) string {
+	if id == idTrungTam {
+		return ch.truongDuyNhat()
+	}
 	for i := range ch.TaiKhoan {
 		if ch.TaiKhoan[i].ID == id {
 			return ch.TaiKhoan[i].Truong

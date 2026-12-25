@@ -94,6 +94,9 @@ func (ch *CauHinh) tenDen(d trungtam.DenAi) string {
 }
 
 func (ch *CauHinh) tenNguoi(id string) string {
+	if id == idTrungTam {
+		return "Quản trị hệ thống"
+	}
 	for i := range ch.TaiKhoan {
 		if ch.TaiKhoan[i].ID == id {
 			return ch.TaiKhoan[i].Ten

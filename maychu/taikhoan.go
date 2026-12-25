@@ -59,6 +59,7 @@ type nguoiDung struct {
 	TaiKhoan
 	Ky, Phong string
 	TH        Truong // trường của người này
+	Tong      string // quản trị tổng vào từ trang trung tâm: mã người đó ở đấy
 }
 
 func (n nguoiDung) QuanTri() bool { return n.Vai == QuanTri }
@@ -69,6 +70,11 @@ type theVao struct {
 	Ky    string `json:"k,omitempty"`
 	Phong string `json:"p,omitempty"`
 	Het   int64  `json:"h"`
+
+	// Phiên của quản trị tổng: mã và tên người đó, và kết nối đã xác nhận. Đổi kết nối thì phiên hết hiệu lực.
+	Tong string `json:"q,omitempty"`
+	Ten  string `json:"t,omitempty"`
+	Noi  string `json:"n,omitempty"`
 }
 
 func (m *MayChu) mac(loai, s string) []byte {
@@ -78,7 +84,11 @@ func (m *MayChu) mac(loai, s string) []byte {
 }
 
 func (m *MayChu) datCookie(w http.ResponseWriter, r *http.Request, n nguoiDung) {
-	j, _ := json.Marshal(theVao{n.ID, n.Doi, n.Ky, n.Phong, time.Now().Add(16 * time.Hour).Unix()})
+	t := theVao{ID: n.ID, Doi: n.Doi, Ky: n.Ky, Phong: n.Phong, Het: time.Now().Add(16 * time.Hour).Unix()}
+	if ch := m.CauHinh(); n.Tong != "" && ch.TrucTuyen != nil {
+		t.Tong, t.Ten, t.Noi = n.Tong, n.Ten, ch.TrucTuyen.ID
+	}
+	j, _ := json.Marshal(t)
 	s := base64.RawURLEncoding.EncodeToString(j)
 	http.SetCookie(w, &http.Cookie{Name: "khaothi", Value: s + "." + base64.RawURLEncoding.EncodeToString(m.mac("cookie", s)), Path: "/", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode, MaxAge: 16 * 3600})
 }
@@ -103,6 +113,11 @@ func (m *MayChu) nguoi(r *http.Request) (n nguoiDung, ok bool) {
 		return
 	}
 	ch := m.CauHinh()
+	if t.ID == idTrungTam {
+		n = ch.nguoiTong(t.Tong, t.Ten)
+		n.Ky, n.Phong = t.Ky, t.Phong
+		return n, ch.noiXong() && t.Noi == ch.TrucTuyen.ID && m.trucTuyen.conQuyenTong(t.Tong)
+	}
 	for i := range ch.TaiKhoan {
 		if x := &ch.TaiKhoan[i]; x.ID == t.ID {
 			n = nguoiDung{TaiKhoan: *x, Ky: t.Ky, Phong: t.Phong}
@@ -253,6 +268,8 @@ func taoTaiKhoan(ten, donVi, dangNhap string) (TaiKhoan, error) {
 func (m *MayChu) duongTaiKhoan(x *http.ServeMux) {
 	x.Handle("POST /api/gv/dang-ky", ham(m.dangKy))
 	x.Handle("POST /api/gv/dang-nhap", ham(m.dangNhap))
+	x.Handle("POST /api/gv/qua-trung-tam", ham(m.quaTrungTam))
+	x.HandleFunc("GET /api/gv/tu-trung-tam", m.tuTrungTam)
 	x.Handle("POST /api/dang-xuat", ham(func(w http.ResponseWriter, r *http.Request) (any, error) { xoaCookie(w); return nil, nil }))
 	x.Handle("POST /api/gv/doi-mat-khau", m.gv(m.doiMatKhau))
 	x.Handle("POST /api/gv/ho-so", m.gv(m.suaHoSo))
@@ -361,6 +378,9 @@ func (m *MayChu) dangNhap(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, loi(403, "Tài khoản này đã bị khóa. Liên hệ quản trị của trường.")
 	}
 	if tr := timTruong(ch.Truong, t.Truong); t.Vai != QuanTri && (tr == nil || tr.TrangThai != HoatDong) {
+		if tr != nil && tr.TrangThai == ChoDuyet && ch.TrucTuyen != nil && ch.TrucTuyen.Cho {
+			return nil, loi(403, "Yêu cầu kết nối của máy này đang chờ quản trị hệ thống duyệt, mã đối chiếu "+ch.TrucTuyen.DoiChieu+". Duyệt xong là bạn đăng nhập được.")
+		}
 		if tr != nil && tr.TrangThai == ChoDuyet {
 			return nil, loi(403, "Đơn đăng ký trường đã lưu, đang chờ duyệt. Quản trị hệ thống của máy chủ này đăng nhập, vào mục Chờ duyệt rồi bấm Duyệt là bạn vào được.")
 		}
@@ -377,6 +397,9 @@ func (m *MayChu) doiMatKhau(n nguoiDung, w http.ResponseWriter, r *http.Request)
 	var y struct{ Cu, Moi string }
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
+	}
+	if n.ID == idTrungTam {
+		return nil, loi(400, "Tài khoản quản trị tổng đổi mật khẩu ở trang quản trị trung tâm.")
 	}
 	if err := kiemMatKhau(y.Moi); err != nil {
 		return nil, err

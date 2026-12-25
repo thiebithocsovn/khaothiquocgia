@@ -31,14 +31,17 @@ type trungTamGia struct {
 	tep     map[string][]byte
 	so      int
 	daGo    bool
-	hong    bool // giả như mất mạng
-	khoaMay bool // trung tâm đang tạm khóa máy này
-	luot    int  // số lần gọi đồng bộ, kể cả lần bị từ chối
+	hong    bool                      // giả như mất mạng
+	khoaMay bool                      // trung tâm đang tạm khóa máy này
+	cho     map[string]map[string]any // yêu cầu kết nối chưa duyệt
+	vao     map[string]string         // lượt đăng nhập: mã lượt và nơi quay lại
+	quanTri []string
+	luot    int // số lần gọi đồng bộ, kể cả lần bị từ chối
 	co      bool
 }
 
 func dungTrungTam(t *testing.T) *trungTamGia {
-	g := &trungTamGia{ma: "ABCD-EFGH-JKMN", phan: map[string]map[string]json.RawMessage{}, bam: map[string]map[string]string{}, lenh: map[string][]map[string]any{}, kq: map[string]map[string]any{}, khoa: map[string]string{}, tep: map[string][]byte{}}
+	g := &trungTamGia{ma: "ABCD-EFGH-JKMN", phan: map[string]map[string]json.RawMessage{}, bam: map[string]map[string]string{}, lenh: map[string][]map[string]any{}, kq: map[string]map[string]any{}, khoa: map[string]string{}, tep: map[string][]byte{}, cho: map[string]map[string]any{}, vao: map[string]string{}, quanTri: []string{"qt1"}}
 	s := httptest.NewServer(g)
 	t.Cleanup(s.Close)
 	g.url = s.URL
@@ -99,6 +102,16 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.khoa[id], g.phan[id], g.bam[id] = y["khoa_cong"].(string), map[string]json.RawMessage{}, map[string]string{}
 		tra(200, map[string]string{"id": id, "khoa": "khoa-cua-" + id, "ten": "Trường số " + fmt.Sprint(g.so)})
 		return
+	case "/api/may/xin-noi":
+		if r.Method == "GET" {
+			break
+		}
+		y := than()
+		g.so++
+		id := fmt.Sprintf("may%d-abc", g.so)
+		g.khoa[id], g.phan[id], g.bam[id], g.cho[id] = y["khoa_cong"].(string), map[string]json.RawMessage{}, map[string]string{}, y
+		tra(200, map[string]string{"id": id, "khoa": "khoa-cua-" + id, "doi_chieu": "4821"})
+		return
 	case "/api/may/goi":
 		tra(200, map[string]bool{"co": g.co, "xem": false})
 		return
@@ -106,6 +119,14 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	id, khoa, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), ".")
 	if khoa != "khoa-cua-"+id || g.khoa[id] == "" || g.daGo {
 		tra(401, map[string]string{"loi": "Đã gỡ.", "ly_do": "da_go"})
+		return
+	}
+	if d == "/api/may/xin-noi" {
+		tra(200, map[string]any{"duyet": g.cho[id] == nil, "ten": "Trường đã duyệt"})
+		return
+	}
+	if g.cho[id] != nil && d != "/api/may/ngat" {
+		tra(403, map[string]string{"loi": "Đang chờ duyệt.", "ly_do": "cho_duyet"})
 		return
 	}
 	if g.khoaMay {
@@ -126,8 +147,21 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch d {
+	case "/api/may/xin-vao":
+		g.so++
+		luot := fmt.Sprintf("luot%d", g.so)
+		g.vao[luot] = than()["ve"].(string)
+		tra(200, map[string]string{"id": luot})
+	case "/api/may/vao":
+		if y := than(); y["ma"] == "ma-dung" && g.vao[y["id"].(string)] != "" {
+			delete(g.vao, y["id"].(string))
+			tra(200, map[string]string{"id": "qt1", "ten": "Trần Tổng"})
+			return
+		}
+		tra(400, map[string]string{"loi": "Lượt đăng nhập này đã dùng hoặc đã quá hạn."})
 	case "/api/may/ngat":
 		delete(g.khoa, id)
+		delete(g.cho, id)
 		tra(200, map[string]bool{"ok": true})
 	case "/api/may/dong-bo":
 		y := than()
@@ -154,7 +188,7 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				lenh = append(lenh, l)
 			}
 		}
-		tra(200, map[string]any{"ten": "Trường số 1", "nhan": nhan, "can": can, "lenh": lenh, "xem": false})
+		tra(200, map[string]any{"ten": "Trường số 1", "nhan": nhan, "can": can, "lenh": lenh, "xem": false, "quan_tri": g.quanTri})
 	default:
 		tra(404, map[string]string{"loi": "Không có đường dẫn này."})
 	}

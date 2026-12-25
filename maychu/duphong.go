@@ -61,15 +61,16 @@ type PhanChung struct {
 	Duyet       map[string]PhieuDuyet `json:"duyet"`
 	DiaChiNgoai string                `json:"dia_chi_ngoai"`
 	TrucTuyen   *TrucTuyen            `json:"truc_tuyen,omitempty"`
+	MotQuanTri  bool                  `json:"mot_quan_tri,omitempty"`
 }
 
 func (c *CauHinh) phanChung() PhanChung {
-	return PhanChung{c.NhiemKy, c.ChoHTTP, c.ChiHTTPS, c.DaXoa, c.TaiKhoan, c.Ca, c.TrangChu, c.Ban, c.NhieuTruong, c.Truong, c.Duyet, c.DiaChiNgoai, c.TrucTuyen}
+	return PhanChung{c.NhiemKy, c.ChoHTTP, c.ChiHTTPS, c.DaXoa, c.TaiKhoan, c.Ca, c.TrangChu, c.Ban, c.NhieuTruong, c.Truong, c.Duyet, c.DiaChiNgoai, c.TrucTuyen, c.MotQuanTri}
 }
 
 func (c *CauHinh) nhanChung(p PhanChung) {
 	c.NhiemKy, c.ChoHTTP, c.ChiHTTPS, c.DaXoa, c.TaiKhoan, c.Ca, c.TrangChu = p.NhiemKy, p.ChoHTTP, p.ChiHTTPS, p.DaXoa, p.TaiKhoan, p.TheCa, p.TrangChu
-	c.Ban, c.NhieuTruong, c.Truong, c.Duyet, c.DiaChiNgoai, c.TrucTuyen = p.Ban, p.NhieuTruong, p.Truong, p.Duyet, p.DiaChiNgoai, p.TrucTuyen
+	c.Ban, c.NhieuTruong, c.Truong, c.Duyet, c.DiaChiNgoai, c.TrucTuyen, c.MotQuanTri = p.Ban, p.NhieuTruong, p.Truong, p.Duyet, p.DiaChiNgoai, p.TrucTuyen, p.MotQuanTri
 }
 
 func (p PhanChung) vanTay() string {

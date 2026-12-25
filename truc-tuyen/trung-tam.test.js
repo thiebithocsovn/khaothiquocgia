@@ -133,7 +133,7 @@ test('máy chủ gửi số liệu, chỉ phải gửi lại phần đã đổi;
   const k = await q.ok('/api/qt/tong?phan=truong,tai_khoan,ca,de');
   assert.equal(k.may.length, 1);
   assert.equal(k.may[0].ten, 'Máy Na Rì'); assert.equal(k.may[0].phien_ban, '3.16.0'); assert.equal(k.may[0].lan_cuoi, gio);
-  assert.deepEqual(k.may[0].tt, { vai: '', nhieu_truong: false, dia_chi: '' }); assert.equal(k.may[0].khoa_cong, undefined); assert.equal(k.may[0].bam_khoa, undefined);
+  assert.deepEqual(k.may[0].tt, { vai: '', nhieu_truong: false, mot_quan_tri: false, dia_chi: '' }); assert.equal(k.may[0].khoa_cong, undefined); assert.equal(k.may[0].bam_khoa, undefined);
   assert.equal(k.phan.tai_khoan[m.id][0].ten, 'Nông Lam'); assert.equal(k.phan.ca[m.id][0].da_nop, 4);
   const lai = await q.ok('/api/qt/tong?phan=truong,tai_khoan,ca,de&bam=' + k.bam);
   assert.equal(lai.phan, undefined, 'không đổi thì không gửi lại'); assert.equal(lai.may.length, 1);
@@ -232,6 +232,68 @@ test('chia đề từ máy này sang máy khác, nội dung đi qua ở dạng k
 });
 
 const NGAY = 86400_000;
+const xin = async (t = {}) => {
+  const c = khach(), khoaCong = Buffer.alloc(32, 7).toString('base64');
+  const k = await c.ok('/api/may/xin-noi', { ten: 'THCS Hoa Sen', nguoi: 'Cô Sen', lien_he: '0912 345 678', tinh: 'Hà Nội', noi: 'Xã A', phien_ban: '3.17.0', khoa_cong: khoaCong, ...t });
+  return Object.assign(khach({ Authorization: `Bearer ${k.id}.${k.khoa}` }), k);
+};
+test('máy xin kết nối: chưa duyệt thì không gửi được gì, duyệt xong mới vào danh sách', async () => {
+  const q = await chuHe(), m = await xin();
+  assert.match(m.doi_chieu, /^\d{4}$/);
+  assert.deepEqual(await m.ok('/api/may/xin-noi'), { duyet: false, ten: 'THCS Hoa Sen' });
+  assert.equal((await m('/api/may/dong-bo', { bam: {}, phan: PHAN, ket_qua: [] })).k.ly_do, 'cho_duyet');
+  assert.equal((await m('/api/may/xin-vao', { ve: 'http://localhost' })).k.ly_do, 'cho_duyet');
+  let t = await q.ok('/api/qt/tong');
+  assert.equal(t.may.length, 0); assert.equal(t.xin.length, 1);
+  assert.deepEqual([t.xin[0].ten, t.xin[0].xin.nguoi, t.xin[0].xin.lien_he, t.xin[0].doi_chieu], ['THCS Hoa Sen', 'Cô Sen', '0912 345 678', m.doi_chieu]);
+  assert.ok(!JSON.stringify(t).includes(m.khoa));
+  assert.equal((await q('/api/qt/lenh', { may: [m.id], loai: 'tai_khoan', y: { lenh: 'them', ho_ten: 'A B', dang_nhap: 'ab1' } })).ma, 404, 'chưa duyệt thì không giao lệnh được');
+  assert.equal((await khach()('/api/qt/may', { id: m.id, viec: 'duyet' })).ma, 401);
+  await q.ok('/api/qt/may', { id: m.id, viec: 'duyet', ten: 'Trường Hoa Sen' });
+  assert.equal((await m.ok('/api/may/goi?may=' + m.id)).co, true, 'máy biết ngay');
+  assert.deepEqual(await m.ok('/api/may/xin-noi'), { duyet: true, ten: 'Trường Hoa Sen' });
+  await dongBo(m);
+  t = await q.ok('/api/qt/tong?phan=ca');
+  assert.equal(t.xin.length, 0); assert.equal(t.may[0].ten, 'Trường Hoa Sen'); assert.equal(t.phan.ca[m.id].length, PHAN.ca.length);
+  assert.equal((await q('/api/qt/may', { id: m.id, viec: 'tu_choi' })).ma, 404, 'đã duyệt thì không từ chối được, phải gỡ');
+});
+
+test('từ chối yêu cầu, máy tự rút yêu cầu, và chặn gửi hàng loạt', async () => {
+  const q = await chuHe(), a = await xin(), b = await xin({ ten: 'THCS Khác' });
+  await q.ok('/api/qt/may', { id: a.id, viec: 'tu_choi' });
+  assert.equal((await a('/api/may/xin-noi')).k.ly_do, 'da_go');
+  await b.ok('/api/may/ngat', {});
+  assert.equal((await q.ok('/api/qt/tong')).xin.length, 0);
+  assert.equal((await khach()('/api/may/xin-noi', { ten: 'x', khoa_cong: 'sai' })).ma, 400);
+  let ma; for (let i = 0; i < 12; i++) ma = (await khach()('/api/may/xin-noi', { ten: 'Trường ' + i, nguoi: 'A', khoa_cong: Buffer.alloc(32, 1).toString('base64') })).ma;
+  assert.equal(ma, 429);
+  gio += 31 * NGAY; // yêu cầu không ai duyệt thì tự hết hạn
+  const q2 = khach(); await q2.ok('/api/qt/dang-nhap', { dang_nhap: 'tong', mat_khau: MK }); await q2.ok('/api/qt/lenh');
+  assert.equal((await q2.ok('/api/qt/tong')).xin.length, 0);
+});
+
+test('quản trị tổng vào máy trường bằng mã một lần, không gõ mật khẩu ở máy trường', async () => {
+  const q = await chuHe(), a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B');
+  await dongBo(a); await dongBo(b);
+  assert.equal((await a('/api/may/xin-vao', { ve: 'http://trang-la.vn' })).ma, 400, 'http chỉ cho mạng trong trường');
+  assert.equal((await a('/api/may/xin-vao', { ve: 'javascript:alert(1)' })).ma, 400);
+  const { id } = await a.ok('/api/may/xin-vao', { ve: 'http://localhost:8080' });
+  assert.equal((await khach()('/api/qt/vao?id=' + id)).ma, 401);
+  assert.deepEqual(await q.ok('/api/qt/vao?id=' + id), { ten: 'Máy A', ve: 'http://localhost:8080' });
+  assert.equal((await a('/api/may/vao', { id, ma: '' })).ma, 400, 'chưa ai đồng ý');
+  const u = new URL((await q.ok('/api/qt/vao', { id })).den), ma = u.searchParams.get('ma');
+  assert.equal(u.origin + u.pathname, 'http://localhost:8080/api/gv/tu-trung-tam'); assert.equal(u.searchParams.get('id'), id);
+  assert.equal((await q('/api/qt/vao', { id })).ma, 404, 'mỗi lượt chỉ đồng ý một lần');
+  assert.equal((await b('/api/may/vao', { id, ma })).ma, 400, 'máy khác không dùng được mã này');
+  const n = await a.ok('/api/may/vao', { id, ma });
+  assert.equal(n.ten, 'Trần Quản Trị'); assert.ok(n.id);
+  assert.equal((await a('/api/may/vao', { id, ma })).ma, 400, 'dùng một lần');
+  assert.ok((await dongBo(a)).quan_tri.includes(n.id));
+  const { id: id2 } = await a.ok('/api/may/xin-vao', { ve: 'https://192.168.1.9' }), ma2 = new URL((await q.ok('/api/qt/vao', { id: id2 })).den).searchParams.get('ma');
+  gio += 3 * 60_000;
+  assert.equal((await a('/api/may/vao', { id: id2, ma: ma2 })).ma, 400, 'mã hết hạn sau hai phút');
+});
+
 test('đề gửi cho máy đang tắt chờ đủ 30 ngày như đã hứa', async () => {
   const q = await chuHe(), a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B');
   await dongBo(a); await dongBo(b);

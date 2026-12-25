@@ -65,6 +65,10 @@ type TrucTuyen struct {
 	KhoaRieng []byte `json:"khoa_rieng"` // mở đề do máy chủ khác gửi
 	Ten       string `json:"ten"`        // tên máy này trên trang trung tâm
 	NoiLuc    int64  `json:"noi_luc"`
+
+	Cho      bool   `json:"cho,omitempty"`       // đã gửi yêu cầu, chờ quản trị tổng duyệt
+	DoiChieu string `json:"doi_chieu,omitempty"` // bốn chữ số để hai bên so, chắc là đúng máy này
+	Truong   string `json:"truong,omitempty"`    // trường khai lúc thiết lập, được dùng khi yêu cầu được duyệt
 }
 
 // trucTuyenNho là phần chỉ nằm trong bộ nhớ.
@@ -76,6 +80,7 @@ type trucTuyenNho struct {
 	choToi  time.Time         // trung tâm vừa từ chối hoặc đang hỏng: tới lúc này mới tự gọi lại
 	sai     int               // số lần hỏng liền nhau
 	nhan    map[string]string // vân tay phần số liệu mà trung tâm đã có
+	quanTri []string          // mã những người còn là quản trị tổng, theo lần đồng bộ gần nhất
 	suKien  string            // vân tay của những thứ đổi thì phải báo ngay
 	xem     bool              // đang có người mở trang trung tâm
 	goiNgay chan struct{}     // có người vừa đăng ký hay tài khoản vừa đổi: báo trung tâm luôn, không đợi tới lượt
@@ -132,7 +137,7 @@ func (m *MayChu) nhipXa() time.Duration {
 	v := &m.trucTuyen
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.xem {
+	if t := m.CauHinh().TrucTuyen; v.xem || t != nil && t.Cho && time.Since(time.UnixMilli(t.NoiLuc)) < 2*time.Hour {
 		return nhipDangXem
 	}
 	return nhipTrucTuyen
@@ -154,6 +159,10 @@ func toiMocDeu(truoc, nay time.Time) bool {
 }
 
 func (m *MayChu) luotTrucTuyen() {
+	if t := m.CauHinh().TrucTuyen; t != nil && t.Cho {
+		m.luotChoDuyet(t)
+		return
+	}
 	s := m.soLieuXa()
 	v := &m.trucTuyen
 	v.mu.Lock()
@@ -179,6 +188,25 @@ func (m *MayChu) luotTrucTuyen() {
 	}
 	if can {
 		m.dongBoXa()
+	}
+}
+
+// luotChoDuyet: đang chờ duyệt thì chỉ hỏi nhanh, trung tâm báo có thay đổi hoặc tới mốc đều đặn mới hỏi kỹ.
+func (m *MayChu) luotChoDuyet(t *TrucTuyen) {
+	v := &m.trucTuyen
+	v.mu.Lock()
+	can := toiMocDeu(v.lanCuoi, time.Now()) && !time.Now().Before(v.choToi)
+	v.mu.Unlock()
+	if !can {
+		var k struct{ Co bool }
+		if err := m.goiTrungTam(t, "GET", "/api/may/goi/?may="+url.QueryEscape(t.ID), nil, &k); err != nil {
+			m.datLoiXa(err)
+			return
+		}
+		can = k.Co
+	}
+	if can {
+		m.hoiDuyet()
 	}
 }
 
@@ -343,7 +371,7 @@ func (m *MayChu) soLieuXa() soLieu {
 		s.phan[ten], _ = json.Marshal(v)
 		s.bam[ten] = vanTay(s.phan[ten])
 	}
-	b, _ := json.Marshal(append(sk, ch.NhieuTruong, ch.DiaChiNgoai))
+	b, _ := json.Marshal(append(sk, ch.NhieuTruong, ch.MotQuanTri, ch.DiaChiNgoai))
 	s.suKien = vanTay(b)
 	return s
 }
@@ -430,7 +458,7 @@ func (m *MayChu) dongBoXa() error {
 	guiCa := map[string]bool{}
 	for range 8 {
 		ch := m.CauHinh()
-		if !ch.trucTuyenDuoc() || m.nc.Err() != nil {
+		if !ch.trucTuyenDuoc() || !ch.noiXong() || m.nc.Err() != nil {
 			return nil
 		}
 		s, da := m.soLieuXa(), m.docLenhXa()
@@ -454,9 +482,10 @@ func (m *MayChu) dongBoXa() error {
 			Can  []string `json:"can"`
 			Lenh []lenhXa `json:"lenh"`
 			Xem  bool     `json:"xem"`
+			QT   []string `json:"quan_tri"`
 		}
 		err := m.goiTrungTam(ch.TrucTuyen, "POST", "/api/may/dong-bo/", map[string]any{"phien_ban": PhienBan, "chay": m.lanChay, "ten_he_thong": ch.tenMay(), "bam": s.bam, "phan": phan, "ket_qua": kq,
-			"tt": map[string]any{"vai": ch.Vai, "nhieu_truong": ch.NhieuTruong, "dia_chi": ch.DiaChiNgoai}}, &k)
+			"tt": map[string]any{"vai": ch.Vai, "nhieu_truong": ch.NhieuTruong, "mot_quan_tri": ch.MotQuanTri, "dia_chi": ch.DiaChiNgoai}}, &k)
 		if err != nil {
 			if e, co := err.(loiTrungTam); co && e.lyDo == "da_go" {
 				m.boTrucTuyen(ch.TrucTuyen.ID)
@@ -469,7 +498,7 @@ func (m *MayChu) dongBoXa() error {
 		m.datLoiXa(nil)
 		m.henGoiLai(nil)
 		v.mu.Lock()
-		v.lanCuoi, v.suKien, v.xem = time.Now(), s.suKien, k.Xem
+		v.lanCuoi, v.suKien, v.xem, v.quanTri = time.Now(), s.suKien, k.Xem, k.QT
 		v.nhan = map[string]string{}
 		for ten, b := range s.bam {
 			if !slices.Contains(k.Can, ten) {
@@ -630,7 +659,7 @@ func (m *MayChu) chiaDeXa(n nguoiDung, de, loiNhan string, den []trungtam.DenAi)
 	if err := ch.kiemDen(n, k.Chu, den); err != nil {
 		return err
 	}
-	if err := t.Chia(de, ch.quanTriDau(), loiNhan, den); err != nil {
+	if err := t.Chia(de, ch.chuMacDinh(), loiNhan, den); err != nil {
 		return err
 	}
 	ten := []string{}
@@ -723,7 +752,7 @@ func (m *MayChu) nhanDeXa(t *TrucTuyen, n nguoiDung, b []byte) error {
 		return errKhongSoanDe
 	}
 	ch := m.CauHinh()
-	chu := ch.quanTriDau()
+	chu := ch.chuMacDinh()
 	if err := ch.kiemDen(n, chu, y.Den); err != nil {
 		return err
 	}
@@ -770,20 +799,20 @@ func (m *MayChu) nhanDeXa(t *TrucTuyen, n nguoiDung, b []byte) error {
 // ---- Trang Máy chủ ----
 
 func (m *MayChu) duongTrucTuyen(x *http.ServeMux) {
-	x.Handle("GET /api/qt/truc-tuyen", m.quanTri(func(_ nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) { return m.ttTrucTuyen(), nil }))
-	x.Handle("POST /api/qt/truc-tuyen", m.quanTri(m.lenhTrucTuyen))
+	x.Handle("GET /api/qt/truc-tuyen", m.coiMay(func(_ nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) { return m.ttTrucTuyen(), nil }))
+	x.Handle("POST /api/qt/truc-tuyen", m.coiMay(m.lenhTrucTuyen))
 }
 
 func (m *MayChu) ttTrucTuyen() any {
 	ch, v := m.CauHinh(), &m.trucTuyen
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	k := map[string]any{"noi": ch.TrucTuyen != nil, "loi": v.loi, "mac_dinh": trungTamMacDinh, "lan_cuoi": int64(0)}
+	k := map[string]any{"noi": ch.noiXong(), "cho": false, "mot": ch.MotQuanTri, "loi": v.loi, "mac_dinh": m.gocTrungTam, "lan_cuoi": int64(0)}
 	if !v.lanCuoi.IsZero() {
 		k["lan_cuoi"] = v.lanCuoi.UnixMilli()
 	}
 	if t := ch.TrucTuyen; t != nil {
-		k["dia_chi"], k["ten"], k["noi_luc"] = t.DiaChi, t.Ten, t.NoiLuc
+		k["dia_chi"], k["ten"], k["noi_luc"], k["cho"], k["doi_chieu"] = t.DiaChi, t.Ten, t.NoiLuc, t.Cho, t.DoiChieu
 	}
 	return k
 }
@@ -809,21 +838,37 @@ func (m *MayChu) lenhTrucTuyen(n nguoiDung, w http.ResponseWriter, r *http.Reque
 		Viec   string `json:"viec"`
 		Ma     string `json:"ma"`
 		DiaChi string `json:"dia_chi"`
+		Truong string `json:"truong"`
 	}
 	if err := docJSON(r, &y); err != nil {
 		return nil, err
 	}
+	if !n.QuanTri() { // quản trị trường ngồi tại máy chỉ nối tới trang chung
+		y.DiaChi = ""
+	}
 	loiKhach := func(err error) error { return loi(400, cauDay(err)) }
 	ch := m.CauHinh()
 	switch y.Viec {
-	case "noi":
-		if ch.TrucTuyen != nil {
+	case "noi", "xin":
+		if ch.noiXong() || ch.TrucTuyen != nil && y.Viec == "xin" {
 			return nil, loi(400, "Máy chủ này đang nối với trung tâm. Ngắt kết nối cũ trước.")
 		}
 		if x := (CauHinh{Vai: ch.Vai, BiThayThe: ch.BiThayThe, TrucTuyen: &TrucTuyen{}}); !x.trucTuyenDuoc() {
 			return nil, loi(400, "Làm việc này trên máy chính.")
 		}
-		dc, err := gonDiaChiXa(y.DiaChi)
+		if y.Viec == "xin" {
+			t, err := m.xinNoi(y.DiaChi, ch.donCuaMay(n.Ten))
+			if err != nil {
+				return nil, err
+			}
+			if err := m.datTrucTuyen(t); err != nil {
+				m.rutXin(t)
+				return nil, err
+			}
+			m.ghiQT(n, "", "tt_xin", t.Ten)
+			break
+		}
+		dc, err := gonDiaChiXa(cmp.Or(strings.TrimSpace(y.DiaChi), m.gocTrungTam))
 		if err != nil {
 			return nil, err
 		}
@@ -837,14 +882,25 @@ func (m *MayChu) lenhTrucTuyen(n nguoiDung, w http.ResponseWriter, r *http.Reque
 			return nil, loi(400, "Địa chỉ này không phải trang quản trị trung tâm của Khảo Thí Số EDU.")
 		}
 		t.ID, t.Khoa, t.Ten = k.ID, k.Khoa, k.Ten
-		os.Remove(m.tep(tepLenhXa))
-		if err := m.suaChung(func(ch *CauHinh) error { ch.TrucTuyen = t; return nil }); err != nil {
+		if ch.TrucTuyen != nil { // đang chờ duyệt mà có mã thì dùng mã, bỏ yêu cầu
+			t.Truong = ch.TrucTuyen.Truong
+			m.rutXin(ch.TrucTuyen)
+		}
+		truong := t.Truong
+		t.Truong = ""
+		if err := m.datTrucTuyen(t); err != nil {
 			return nil, err
 		}
-		v := &m.trucTuyen
-		v.mu.Lock()
-		v.nhan, v.suKien, v.loi, v.lanCuoi, v.choToi, v.sai = nil, "", "", time.Time{}, time.Time{}, 0
-		v.mu.Unlock()
+		if truong != "" {
+			if err := m.suaChung(func(ch *CauHinh) error {
+				if tr := timTruong(ch.Truong, truong); tr != nil && tr.TrangThai == ChoDuyet {
+					tr.TrangThai = HoatDong
+				}
+				return nil
+			}); err != nil {
+				return nil, err
+			}
+		}
 		m.ghiQT(n, "", "tt_noi", k.Ten)
 		if err := m.dongBoXa(); err != nil { // đã nối rồi, lần gửi đầu hỏng thì vòng nền gửi lại
 			log.Print(err)
@@ -866,8 +922,28 @@ func (m *MayChu) lenhTrucTuyen(n nguoiDung, w http.ResponseWriter, r *http.Reque
 		if ch.TrucTuyen == nil {
 			return nil, loi(400, "Máy chủ này chưa nối với trung tâm.")
 		}
-		if err := m.dongBoXa(); err != nil {
+		gui := m.dongBoXa
+		if ch.TrucTuyen.Cho {
+			gui = m.hoiDuyet
+		}
+		if err := gui(); err != nil {
 			return nil, loiKhach(err)
+		}
+	case "mot_quan_tri":
+		if err := m.chuyenMotQuanTri(n, y.Truong); err != nil {
+			return nil, err
+		}
+	case "nhieu_quan_tri":
+		if !n.QuanTri() {
+			return nil, loi(403, "Việc này chỉ quản trị làm được.")
+		}
+		if err := m.suaChung(func(ch *CauHinh) error { ch.MotQuanTri = false; return nil }); err != nil {
+			return nil, err
+		}
+		m.ghiQT(n, "", "nhieu_quan_tri", "")
+	case "dung_rieng":
+		if err := m.dungRieng(n); err != nil {
+			return nil, err
 		}
 	default:
 		return nil, loi(400, "Không có lệnh này.")

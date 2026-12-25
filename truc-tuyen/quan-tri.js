@@ -1,5 +1,6 @@
 // Phần của quản trị trung tâm: đăng nhập, xem số liệu của mọi máy chủ, giao lệnh, chia đề.
 import { loi, gon, chu } from './loi.js';
+import { HAN_VAO } from './don.js';
 import { bam, bangNhau, bamMatKhau, chuSo, dungMatKhau, moKin, ngauNhien, taoMaGhep } from './mat-ma.js';
 
 const PHIEN_IM = 12 * 3600_000, PHIEN_DAI = 14 * 86400_000, CHAN = 15 * 60_000, SAI_NHIEU = 5, SAI_MOT_IP = 40;
@@ -47,7 +48,7 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
     if (n.phai_doi) throw loi(403, 'Đặt mật khẩu mới trước đã.', { ly_do: 'doi_mat_khau' });
     return f(r, n, await csdl.dung());
   };
-  const may = async (q, ma) => { const m = await q.mot('SELECT * FROM kt.may WHERE id=$1', String(ma ?? '')); if (!m) throw loi(404, 'Không có máy chủ này.'); return m; };
+  const may = async (q, ma) => { const m = await q.mot('SELECT * FROM kt.may WHERE id=$1 AND NOT cho', String(ma ?? '')); if (!m) throw loi(404, 'Không có máy chủ này.'); return m; };
   const phanCua = async (q, m, ten) => (await q.mot('SELECT noi_dung FROM kt.phan WHERE may=$1 AND ten=$2', m, ten))?.noi_dung || [];
 
   // moTa viết lại lệnh thành câu đọc được, lấy tên từ số liệu máy đã gửi chứ không tin chữ của trình duyệt.
@@ -125,9 +126,10 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       await bao.dangXem();
       const phan = (r.hoi.get('phan') || '').split(',').filter(x => PHAN.includes(x));
       const ds = await q.hoi(`SELECT id, ten, ten_he_thong, phien_ban, noi_luc::float8, lan_cuoi::float8, khoa, tt, trung_luc > $1 AS trung,
-        (SELECT count(*)::int FROM kt.lenh WHERE may=may.id AND trang_thai IN ('cho','da_gui')) AS lenh_cho FROM kt.may ORDER BY ten`, gio() - 86400_000);
+        (SELECT count(*)::int FROM kt.lenh WHERE may=may.id AND trang_thai IN ('cho','da_gui')) AS lenh_cho FROM kt.may WHERE NOT cho ORDER BY ten`, gio() - 86400_000);
+      const xin = await q.hoi('SELECT id, ten, phien_ban, noi_luc::float8, xin, doi_chieu FROM kt.may WHERE cho ORDER BY noi_luc');
       const b = await q.hoi('SELECT may, ten, bam FROM kt.phan WHERE ten=ANY($1) ORDER BY may, ten', phan);
-      const vt = bam(JSON.stringify([phan, b])).slice(0, 16), k = { gio: gio(), may: ds, bam: vt };
+      const vt = bam(JSON.stringify([phan, b])).slice(0, 16), k = { gio: gio(), may: ds, xin, bam: vt };
       if (r.hoi.get('bam') === vt) return k;
       k.phan = Object.fromEntries(phan.map(p => [p, {}]));
       for (const x of await q.hoi('SELECT may, ten, noi_dung FROM kt.phan WHERE ten=ANY($1)', phan)) k.phan[x.ten][x.may] = x.noi_dung;
@@ -142,7 +144,18 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       return { ma, het_luc: het };
     }),
     'POST /may': qt(async (r, n, q) => {
-      const y = r.than, m = await may(q, y.id);
+      const y = r.than;
+      if (['duyet', 'tu_choi'].includes(y.viec)) {
+        const m = await q.mot('SELECT id, ten FROM kt.may WHERE id=$1 AND cho', String(y.id ?? ''));
+        if (!m) throw loi(404, 'Yêu cầu này không còn. Có thể máy đã rút yêu cầu, hoặc người khác đã duyệt.');
+        const ten = y.viec === 'duyet' && y.ten ? chu(y.ten, 'Tên máy chủ', 2, 80) : m.ten;
+        if (y.viec === 'duyet') await q.lam('UPDATE kt.may SET cho=false, ten=$2, noi_luc=$3 WHERE id=$1 AND cho', m.id, ten, gio());
+        else await q.lam('DELETE FROM kt.may WHERE id=$1 AND cho', m.id);
+        await bao.coLenh([m.id]);
+        await ghi(q, n, 'may_' + y.viec, ten);
+        return { ok: true };
+      }
+      const m = await may(q, y.id);
       switch (y.viec) {
         case 'doi_ten': await q.lam('UPDATE kt.may SET ten=$2 WHERE id=$1', m.id, chu(y.ten, 'Tên máy chủ', 2, 80)); break;
         case 'khoa': case 'mo': await q.lam('UPDATE kt.may SET khoa=$2 WHERE id=$1', m.id, y.viec === 'khoa'); break;
@@ -152,6 +165,19 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       if (['khoa', 'mo'].includes(y.viec)) await bao.coLenh([m.id]); // để máy biết ngay, không chờ tới mốc đồng bộ
       await ghi(q, n, 'may_' + y.viec, m.ten + (y.viec === 'doi_ten' ? ' thành ' + gon(y.ten) : ''));
       return { ok: true };
+    }),
+
+    // Đồng ý vào một máy trường bằng quyền quản trị hệ thống. Nơi quay lại do chính máy đó khai lúc xin, không lấy từ link.
+    'GET /vao': qt(async (r, n, q) => {
+      const v = await q.mot("SELECT m.ten, v.ve FROM kt.vao v JOIN kt.may m ON m.id=v.may WHERE v.id=$1 AND v.ma_bam='' AND v.tao_luc > $2 AND NOT m.cho AND NOT m.khoa", r.hoi.get('id') || '', gio() - HAN_VAO);
+      if (!v) throw loi(404, 'Lượt đăng nhập này đã dùng hoặc đã quá hạn. Quay lại máy của trường rồi bấm đăng nhập lại.');
+      return v;
+    }),
+    'POST /vao': qt(async (r, n, q) => {
+      const ma = ngauNhien(24), v = await q.mot("UPDATE kt.vao SET ma_bam=$2, nguoi=$3, nguoi_ten=$4, het_luc=$5 FROM kt.may m WHERE vao.id=$1 AND vao.ma_bam='' AND vao.tao_luc > $6 AND m.id=vao.may AND NOT m.cho AND NOT m.khoa RETURNING vao.id, vao.ve, m.ten", String(r.than.id ?? ''), bam(ma), n.id, n.ho_ten, gio() + 2 * 60_000, gio() - HAN_VAO);
+      if (!v) throw loi(404, 'Lượt đăng nhập này đã dùng hoặc đã quá hạn. Quay lại máy của trường rồi bấm đăng nhập lại.');
+      await ghi(q, n, 'vao_may', `${v.ten}, ${v.ve}`);
+      return { den: `${v.ve}/api/gv/tu-trung-tam?id=${v.id}&ma=${ma}` };
     }),
 
     'POST /lenh': qt(async (r, n) => {

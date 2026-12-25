@@ -1,5 +1,5 @@
 // Dọn những thứ đã quá hạn. Chạy nhiều nhất mỗi giờ một lần, nhân lúc có máy đồng bộ hoặc có người xem.
-export const HAN_LENH = 30 * 86400_000, HAN_MK = 3 * 86400_000, HAN_CHUYEN = 14 * 86400_000;
+export const HAN_LENH = 30 * 86400_000, HAN_MK = 3 * 86400_000, HAN_CHUYEN = 14 * 86400_000, HAN_XIN = 30 * 86400_000, HAN_VAO = 10 * 60_000;
 
 // hetHanLenh: máy tắt quá 30 ngày thì lệnh hết hạn. may là null thì xét mọi máy, vì máy hỏng hẳn sẽ không bao giờ tự gọi tới.
 export const hetHanLenh = (q, luc, may = null) => q.lam(`UPDATE kt.lenh SET trang_thai='huy', xong_luc=$1, loi=CASE trang_thai WHEN 'cho' THEN 'Quá 30 ngày máy chủ không bật nên lệnh hết hạn.'
@@ -14,6 +14,8 @@ export function taoDon(gio) {
     try {
       await hetHanLenh(q, luc);
       await q.lam('UPDATE kt.lenh SET kin=NULL WHERE kin IS NOT NULL AND xong_luc < $1', luc - HAN_MK);
+      await q.lam('DELETE FROM kt.vao WHERE tao_luc < $1', luc - HAN_VAO);
+      await q.lam('DELETE FROM kt.may WHERE cho AND noi_luc < $1', luc - HAN_XIN); // yêu cầu kết nối không ai duyệt
       // Đề còn máy chờ gửi hoặc chờ nhận thì giữ lại, dù đã lâu.
       await q.lam(`DELETE FROM kt.chuyen c WHERE tao_luc < $1 AND NOT EXISTS (SELECT 1 FROM kt.lenh l WHERE l.loai IN ('gui_de','nhan_de') AND l.y->>'chuyen'=c.id AND l.trang_thai IN ('cho','da_gui'))`, luc - HAN_CHUYEN);
     } catch (e) { truoc = 0; console.error('Chưa dọn được dữ liệu quá hạn:', e.message); }
