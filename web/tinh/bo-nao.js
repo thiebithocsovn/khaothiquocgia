@@ -14,7 +14,7 @@ export async function veBoNao(khung, di, id, buoc, lap) {
   if (id) return veBanDo(khung, di, id, +buoc || 0, lap);
   const k = await api('/api/bn');
   const taoMau = ev => lam(ev.currentTarget, async () => di('bo-nao/' + (await api('/api/bn/ban-do', { mau: true })).id));
-  khung('bo-nao', h('div.tieu.dau-ca', h('div', h('span.nhan-dau', 'Soạn đề'), h('h1', 'Bộ não đề thi')),
+  khung('bo-nao', h('div.tieu', h('div', h('h1', 'Bộ não đề thi'), h('p.mo', 'Bản đồ chương trình, ma trận và câu hỏi theo yêu cầu cần đạt')),
     h('div.hang', k.quan_tri && h('button.nut', { onclick: caiDatAI }, hinh('khoa'), 'Cài đặt AI'), h('button.nut', { onclick: taoMau }, 'Thử với dữ liệu mẫu'), h('button.nut.chinh', { onclick: () => taoBanDo(di) }, hinh('them'), 'Tạo bản đồ'))),
   h('p.mo-ta', { style: 'max-width:760px;margin-bottom:18px' }, 'Nạp yêu cầu cần đạt và phân phối chương trình một lần cho mỗi môn, mỗi khối. Từ đó lập ma trận, soạn câu hỏi, và sau khi thi thì biết lớp chưa đạt yêu cầu nào.'),
   !k.co_ai && h('p.bao', { style: 'margin-bottom:16px' }, k.quan_tri ? 'Chưa có khóa AI. Bản đồ, ma trận và phân tích vẫn dùng được; phần soạn câu thì chép lời nhắc sang trợ lý AI của thầy cô rồi dán kết quả về. Muốn phần mềm tự soạn, nhập khóa ở nút “Cài đặt AI”.' : 'Máy chủ chưa có khóa AI. Mọi phần vẫn dùng được, riêng soạn câu thì chép lời nhắc sang trợ lý AI của thầy cô rồi dán kết quả về.'),
@@ -98,7 +98,7 @@ function veChuongTrinh(noi, { lay, luu, T, moLai, ve }) {
     const veKQ = () => thay(kq, h('ul.ket-nap', dong(k.yc_moi, 'yêu cầu cần đạt mới'), dong(k.yc_giu, 'yêu cầu đã có, giữ nguyên mã và mức đã sửa'), dong(k.so_bai, 'bài trong phân phối chương trình'), dong(k.noi, 'yêu cầu được máy xếp vào bài, chờ thầy cô xác nhận'), dong(k.yc_bo, 'yêu cầu đang có mà file này không nhắc tới, sẽ được ẩn đi', '.canh')),
       k.ghi_chu.length > 0 && h('ul.ds-canh', k.ghi_chu.map(x => h('li', x))),
       k.xem.length > 0 && h('div', h('h3', 'Vài yêu cầu đầu tiên'), h('ul.ds-yc', k.xem.slice(0, 5).map(y => h('li', h('span.ma-yc', y.ma), h('span', y.chu))))),
-      (b.yc.length > 0 || b.bai.length > 0) && h('label.danh', them, h('span', 'File này chỉ là một phần (ví dụ một học kì). Giữ nguyên phần đang có.')));
+      (b.yc.length > 0 || b.bai.length > 0) && h('label.danh', them, h('span', 'File này chỉ là một phần (ví dụ một học kỳ). Giữ nguyên phần đang có.')));
     veKQ();
     const xong = await hop({ ten: 'Đọc được từ ' + (fs.length > 1 ? fs.length + ' file' : fs[0].name), nut: 'Lưu vào bản đồ', rong: true, noiDung: [kq], luu: () => gui('?luu=1' + (them.checked ? '&them=1' : '')) });
     if (xong) { mach('Đã nạp chương trình'); moLai(0); }

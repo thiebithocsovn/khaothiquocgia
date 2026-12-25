@@ -85,6 +85,7 @@ table.dinh thead th { position: sticky; top: 0; background: var(--giay); }
   .dau .day button { max-width: 34vw; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dong-ca { flex-wrap: wrap; padding: 13px 16px; }
   .dong-ca .ten { flex-basis: 100%; }
+  label.dong-ca { flex-wrap: nowrap; align-items: flex-start; } label.dong-ca .ten { flex-basis: 0; }
   .dong-ca .ma-nho { margin-left: auto; }
 }
 
@@ -173,8 +174,9 @@ tr.ngay td { padding-top: 16px; border-bottom-color: #aab5c1; }
 .ben nav a[aria-current] { background:#216159; color:#fff; }
 .ben .so-cho { margin-left:auto; }
 .ben .toi { padding:10px 14px; margin-inline:10px; font-size:13px; border-color:#ffffff36; }
-.dau-ca h1 { font-size:clamp(23px,2.4vw,31px); margin-top:4px; }
-.dau-ca .nut { min-height:44px; font-size:14px; }
+.than > .tieu h1 { font-size:clamp(22px,2.1vw,27px); }
+.than > .tieu p.mo { margin-top:3px; font-size:14px; }
+.than > .tieu .nut:not(.gon) { min-height:44px; font-size:14px; }
 .tong-ca,.tien-ca { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:24px; }
 .tong-ca > div,.tien-ca a { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:12px; background:white; padding:18px; border:1px solid var(--ke); border-radius:14px; color:var(--chi-nhat); font-size:13px; }
 .tong-ca i,.dong-ca i.mon { width:40px; height:40px; display:grid; place-items:center; grid-row:span 2; color:#067060; background:#ddf3ea; border-radius:11px; font-size:17px; }

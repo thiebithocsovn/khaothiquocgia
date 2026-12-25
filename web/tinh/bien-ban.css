@@ -1,0 +1,28 @@
+/* Biên bản tổng hợp kết quả kỳ thi, khổ A4. In đen trắng vẫn đọc được. */
+body { background: var(--ban); }
+.tuy-chon { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; max-width: 210mm; margin: 18px auto 0; padding: 14px 16px; border-radius: 12px; background: #fff; box-shadow: 0 1px 6px rgb(20 40 40 / .1); }
+.tuy-chon .o { flex: 1 1 260px; margin: 0; } .tuy-chon .o.hep { flex: 0 1 190px; }
+.to-in { display: grid; justify-content: center; gap: 8mm; padding: 6mm 0; }
+.to-bb { width: 210mm; min-height: 297mm; padding: 15mm 15mm 15mm 20mm; background: #fff; color: #000; font: 13px/1.45 var(--chu); box-shadow: 0 2px 14px rgb(20 40 40 / .14); }
+.to-bb header { display: grid; grid-template-columns: 2fr 3fr; gap: 6mm; text-align: center; font-weight: 700; }
+.to-bb header span { display: block; } .to-bb .truong { text-transform: uppercase; overflow-wrap: anywhere; }
+.to-bb .gach { display: inline-block; padding-bottom: 1mm; border-bottom: 1px solid #000; }
+.to-bb h1 { max-width: 165mm; margin: 9mm auto 5mm; text-align: center; font-size: 18px; line-height: 1.4; letter-spacing: 0; text-wrap: balance; }
+.to-bb p { margin: 1.2mm 0; } .to-bb .thong-tin { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
+.to-bb table { width: 100%; margin: 3.5mm 0; border-collapse: collapse; }
+.to-bb thead { display: table-header-group; } .to-bb tr { break-inside: avoid; }
+.to-bb :is(th, td) { border: 1px solid #444; padding: 1mm 1.8mm; text-align: left; font-variant-numeric: tabular-nums; }
+.to-bb th { background: #f0f0f0; font-weight: 700; text-align: center; vertical-align: middle; } .to-bb td.g { text-align: center; }
+.to-bb .diem { font-weight: 700; } .to-bb .gop-diem td, .to-bb .gop-diem th { text-align: center; }
+.to-bb h2 { margin: 4mm 0 1mm; font-size: 13.5px; break-after: avoid; }
+.to-bb .cuoi { break-inside: avoid; }
+.ky-ten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 5mm; text-align: center; }
+.ky-ten > div { display: grid; justify-items: center; align-content: start; } .ky-ten span { margin-top: 20mm; font-weight: 700; }
+.ngay-lap { margin-top: 5mm !important; text-align: right; font-style: italic; }
+@media (max-width: 860px) { .to-in { justify-content: start; overflow-x: auto; } .tuy-chon { margin: 12px; } }
+@media print {
+  @page { size: A4 portrait; margin: 15mm 15mm 15mm 20mm; }
+  .dau, .tuy-chon, .bao, #mach { display: none !important; }
+  body { background: #fff; } .to-in { display: block; padding: 0; }
+  .to-bb { width: auto; min-height: 0; padding: 0; box-shadow: none; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .to-bb:last-child { break-after: auto; }
+}

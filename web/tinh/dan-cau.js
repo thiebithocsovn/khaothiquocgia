@@ -222,7 +222,7 @@ export function moDanCau({ T, soCau, cauXem, thang10 }) {
         r.ghi_chu.length > 0 && h('div.bao.canh', h('b', 'Cần xem lại'), h('ul.ds-canh', r.ghi_chu.slice(0, 30).map(x => h('li', x)))),
         h('div.ds-cau', r.cau.map((c, i) => h('article.the-cau' + (r.loi[c.so] ? '.sai' : ''), h('header', h('b', 'Câu ' + c.so), h('span.nhan-loai.l-' + c.loai.toLowerCase(), LOAI[c.loai]?.[0] || c.loai), oDiem.o(i)),
           r.loi[c.so] && h('ul.loi-cau', r.loi[c.so].map(x => h('li', x[0].toUpperCase() + x.slice(1)))), congThuc(cauXem(c, r.cau[i - 1]))))),
-        saiCau > 0 && h('p.mo.nho', tep ? 'Sửa trong file rồi chọn lại,' : 'Sửa trong khung rồi đọc lại,', ' hoặc cứ nhập rồi sửa từng câu trong đề. Còn câu lỗi thì chưa mở ca thi được.'));
+        saiCau > 0 && h('p.mo.nho', tep ? 'Sửa trong file rồi chọn lại,' : 'Sửa trong khung rồi đọc lại,', ' hoặc cứ nhập rồi sửa từng câu trong đề. Còn câu lỗi thì chưa mở kỳ thi được.'));
       sangBuoc(2); d.scrollTop = 0;
     }
     async function nhap() {

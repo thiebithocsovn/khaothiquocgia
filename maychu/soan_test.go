@@ -80,7 +80,7 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	x.gioChung(strings.TrimPrefix(T, "/api/tt/ky/"))
 	x.ok("PATCH", T, map[string]any{"cai_dat": map[string]bool{"thuc_hanh_chung": true}}, "")
 	if st, k, _ := x.goi("POST", T+"/mo-ca", map[string]any{"xac_nhan": true}, ""); st != 400 {
-		t.Error("mở được ca khi chưa trộn đề", k)
+		t.Error("mở được kỳ thi khi chưa trộn đề", k)
 	}
 	x.ok("POST", T+"/tron", map[string]any{}, "")
 	st, k, _ := x.goi("POST", T+"/mo-ca", map[string]any{}, "")
@@ -92,19 +92,19 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 
 	// Ca đang mở: đề khóa lại, riêng phiếu vẫn sửa được.
 	if st, _, _ := x.goi("PATCH", T, map[string]any{"ten": "Đổi"}, ""); st != 400 {
-		t.Error("đổi tên được khi ca đang mở")
+		t.Error("đổi tên được khi kỳ thi đang mở")
 	}
 	if st, _, _ := x.goi("PATCH", T, map[string]any{"cai_dat": map[string]any{"lam_tron": true}}, ""); st != 400 {
-		t.Error("đổi cách chấm được khi ca đang mở")
+		t.Error("đổi cách chấm được khi kỳ thi đang mở")
 	}
 	x.ok("PATCH", T, map[string]any{"cai_dat": map[string]any{"phieu": map[string]any{"giam_thi": "Lý Văn B", "truong": "TH & THCS Thử"}}}, "")
 
 	if st, k, _ := x.goi("POST", "/api/ts/dang-nhap", map[string]string{"sbd": "000001", "ma_ca": maCa, "may": "cu", "lop": "9A"}, ""); st != 409 || k["ly_do"] != "giao_dien_cu" {
-		t.Error("trang học sinh cũ vào được ca có câu nó không hiện", st, k)
+		t.Error("trang học sinh cũ vào được kỳ thi có câu nó không hiện", st, k)
 	}
 	// Đề mẫu có câu thực hành kèm các ý: trang học sinh bản 3.6 không hiện được nên cũng bị chặn.
 	if st, k, _ := x.goi("POST", "/api/ts/dang-nhap", map[string]any{"sbd": "000001", "ma_ca": maCa, "may": "cu", "lop": "9A", "giao_dien": 360}, ""); st != 409 || k["ly_do"] != "giao_dien_cu" {
-		t.Error("trang học sinh 3.6 vào được ca có câu nó không hiện đủ", st, k)
+		t.Error("trang học sinh 3.6 vào được kỳ thi có câu nó không hiện đủ", st, k)
 	}
 	vao := func(sbd string) string {
 		k, raw := x.ok("POST", "/api/ts/dang-nhap", map[string]any{"sbd": sbd, "ma_ca": maCa, "may": "m" + sbd, "lop": "9A", "giao_dien": 370}, "")
@@ -320,7 +320,7 @@ func TestDanCauHoiXemTruocRoiMoiLuu(t *testing.T) {
 	}
 	x.ok("POST", T+"/dan", map[string]any{"khoi": khoi, "luu": true}, "")
 	if k, _ = x.ok("GET", T, nil, ""); k["so_cau"] != 2.0 || !strings.Contains(fmt.Sprint(k["loi_cau_hoi"]), "Tô màu") {
-		t.Error("câu còn lỗi phải chặn mở ca", k)
+		t.Error("câu còn lỗi phải chặn mở kỳ thi", k)
 	}
 	if st, _, _ := x.goi("POST", T+"/dan", map[string]any{"khoi": []any{}}, ""); st != 400 {
 		t.Error("khung trống mà không báo")

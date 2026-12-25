@@ -50,7 +50,7 @@ export function veMaTran(noi, { lay, T, moLai }) {
   const tinhLai = (doi, luiLai) => lap({ o: mt.o }).catch(e => { mach(e.message, true); luiLai?.(); });
 
   function veKet(k) {
-    const l = k.tong.loai, tieu = h('input', { value: ten, maxlength: 150, placeholder: 'Kiểm tra giữa học kì I', oninput: ev => { ten = ev.target.value; giu(); } });
+    const l = k.tong.loai, tieu = h('input', { value: ten, maxlength: 150, placeholder: 'Kiểm tra giữa học kỳ I', oninput: ev => { ten = ev.target.value; giu(); } });
     const o = n => h('td.p', n || '');
     let cd = null;
     const bang = h('div.cuon', h('table.b.ma-tran', h('thead',
@@ -154,7 +154,7 @@ export async function veDuyetCau(noi, { lay, T, di, moLai, lap }) {
   const thanh = h('div.thanh-chon.to', { hidden: true });
   function veThanh() {
     const c = ds.filter(x => chon.has(x.id)); thanh.hidden = loc !== 'duyet' || !c.length;
-    thay(thanh, h('span', h('b', c.length), ` câu đã chọn, ${diem(c.reduce((s, x) => s + x.cau.diem, 0))} điểm`), h('div.hang', h('button.nut', { onclick: vaoDeCu }, 'Thêm vào đề đang soạn'), h('button.nut.chinh', { onclick: ev => lam(ev.currentTarget, () => vaoDe({ ten: nho.doc(b.id)?.ten || '' })) }, 'Tạo ca thi từ các câu này')));
+    thay(thanh, h('span', h('b', c.length), ` câu đã chọn, ${diem(c.reduce((s, x) => s + x.cau.diem, 0))} điểm`), h('div.hang', h('button.nut', { onclick: vaoDeCu }, 'Thêm vào đề đang soạn'), h('button.nut.chinh', { onclick: ev => lam(ev.currentTarget, () => vaoDe({ ten: nho.doc(b.id)?.ten || '' })) }, 'Tạo kỳ thi từ các câu này')));
   }
   async function vaoDe(them) {
     const c = ds.filter(x => chon.has(x.id)).reverse().map(x => x.id), k = await api(T('/vao-de'), { cau: c, ...them });
@@ -163,7 +163,7 @@ export async function veDuyetCau(noi, { lay, T, di, moLai, lap }) {
   async function vaoDeCu() {
     const k = await lam(null, () => api('/api/gv/viec')); if (!k) return;
     const de = k.ds.filter(x => !x.ca && x.soan && !(x.soan.da_nhap > 0));
-    await hop({ ten: 'Thêm vào đề nào?', nut: de.length ? 'Thêm vào đề' : null, noiDung: [de.length ? h('label.o', 'Ca thi đang soạn', h('select', { name: 'ky', required: true }, de.map(x => h('option', { value: x.id }, `${x.ten}${x.mon ? ', ' + x.mon : ''}, ${x.soan.so_cau} câu`)))) : h('p', 'Chưa có ca thi nào đang soạn. Dùng nút “Tạo ca thi từ các câu này”.')], luu: f => vaoDe({ ky: f.ky.value }) });
+    await hop({ ten: 'Thêm vào đề nào?', nut: de.length ? 'Thêm vào đề' : null, noiDung: [de.length ? h('label.o', 'Kỳ thi đang soạn', h('select', { name: 'ky', required: true }, de.map(x => h('option', { value: x.id }, `${x.ten}${x.mon ? ', ' + x.mon : ''}, ${x.soan.so_cau} câu`)))) : h('p', 'Chưa có kỳ thi nào đang soạn. Dùng nút “Tạo kỳ thi từ các câu này”.')], luu: f => vaoDe({ ky: f.ky.value }) });
   }
   function veKho() {
     const tt = x => DANG.findIndex(d => d[1] === x.cau.loai), c = ds.filter(x => x.trang_thai === loc).sort((x, y) => tt(x) - tt(y) || x.tao_luc - y.tao_luc);

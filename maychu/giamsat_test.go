@@ -18,7 +18,7 @@ func TestGiamSatCaDong(t *testing.T) {
 	}
 	viec, _ := x.ok("GET", "/api/gv/viec", nil, "")
 	if dem := viec["dang_mo"].(map[string]any); dem["so_em"] != float64(125) || dem["so_ca"] != float64(1) {
-		t.Fatal("đếm sai số ca hoặc học sinh", dem)
+		t.Fatal("đếm sai số kỳ thi hoặc học sinh", dem)
 	}
 	path := "/api/gt/" + id + "/phong?"
 	lay := func(q string) map[string]any { k, _ := x.ok("GET", path+q, nil, ""); return k }

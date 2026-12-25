@@ -83,7 +83,7 @@ func TestMotDeGanNhieuLop(t *testing.T) {
 	}
 	ca := k["cac_ca"].([]any)
 	if len(ca) != 1 || fmt.Sprint(ca[0].(map[string]any)["cac_lop"]) != "[6A]" {
-		t.Fatal("ca đang thi phải được ghi là của lớp 6A:", ca)
+		t.Fatal("kỳ thi đang diễn ra phải được ghi là của lớp 6A:", ca)
 	}
 	// Mở riêng lớp 6B.
 	k, _ = x.ok("POST", T+"/mo-ca", map[string]any{"lop": []string{"6B"}}, "")
@@ -97,14 +97,14 @@ func TestMotDeGanNhieuLop(t *testing.T) {
 		t.Fatal(b)
 	}
 	if n, _, _ := x.goi("POST", "/api/ts/tra-cuu", map[string]any{"ma_ca": maB, "sbd": "01", "giao_dien": 3110}, ""); n != 404 {
-		t.Fatal("em lớp 6A không được vào ca của lớp 6B:", n)
+		t.Fatal("em lớp 6A không được vào kỳ thi của lớp 6B:", n)
 	}
 	k, _ = x.ok("GET", "/api/ca/"+kyB, nil, "")
 	if k["de_chung"] != false || fmt.Sprint(k["cac_lop"]) != "[6B]" || k["goc"] != id {
 		t.Fatalf("%v %v %v", k["de_chung"], k["cac_lop"], k["goc"])
 	}
 	if n, _, _ := x.goi("POST", T+"/bo-lop", map[string]string{"lop": "6B"}, ""); n != 400 {
-		t.Fatal("lớp đang mở ca mà vẫn bỏ được:", n)
+		t.Fatal("lớp đang mở kỳ thi mà vẫn bỏ được:", n)
 	}
 	x.ok("POST", T+"/bo-lop", map[string]string{"lop": "6C"}, "")
 
@@ -120,6 +120,9 @@ func TestMotDeGanNhieuLop(t *testing.T) {
 		return strings.Count(string(raw), `"diem_truong"`) - strings.Count(string(raw), `"diem":null`)
 	}
 	cho(t, "điểm lớp 6A", func() bool { return diem() == 3 })
+	if n, _, s := x.goi("GET", "/api/gv/bien-ban?ca="+id+","+kyB, nil, ""); n != 400 || !strings.Contains(string(s), "chưa chấm bài") {
+		t.Fatal("lớp chưa thi xong mà in được biên bản:", n, string(s))
+	}
 	// Rồi tới lớp 6B.
 	x.ok("POST", "/api/ca/"+kyB+"/lenh", map[string]any{"lenh": "mo_de"}, "")
 	pB := x.vaoMoi(maB, "6B01")
@@ -133,13 +136,25 @@ func TestMotDeGanNhieuLop(t *testing.T) {
 	if len(k["ca"].([]any)) != 1 || len(k["em"].([]any)) != 5 {
 		t.Fatal("một đề nhiều lớp là một cột điểm:", k["ca"])
 	}
+	// Biên bản: hai lớp chung một đề có cùng mã kỳ thi để in gộp; số liệu khớp bảng điểm.
+	_, _, raw = x.goi("GET", "/api/gv/bien-ban?ca="+id+","+kyB, nil, "")
+	var bb []banKetQua
+	if err := json.Unmarshal(raw, &bb); err != nil || len(bb) != 2 || bb[0].KyThi != bb[1].KyThi || len(bb[0].Em) != 3 || len(bb[1].Em) != 2 {
+		t.Fatal(err, string(raw))
+	}
+	if bb[0].TieuDe != "BIÊN BẢN TỔNG HỢP KẾT QUẢ KỲ THI MỚI" || bb[0].BatDau == 0 || bb[0].Em[0].Vang || !bb[0].Em[1].Vang || bb[1].Em[0].Lop != "6B" {
+		t.Fatal(string(raw))
+	}
+	if n, _, _ := x.goi("GET", "/api/gv/bien-ban?ca=", nil, ""); n != 400 {
+		t.Fatal(n)
+	}
 	_, raw = x.ok("GET", "/api/gv/viec", nil, "")
 	if !strings.Contains(string(raw), `"so_lop":2`) || !strings.Contains(string(raw), `"lop":["6A","6B"]`) {
 		t.Fatal(string(raw))
 	}
 	x.ok("DELETE", T, nil, "")
 	if n, _, _ := x.goi("GET", "/api/ca/"+kyB, nil, ""); n != 404 {
-		t.Fatal("xóa kỳ thi thì ca của mọi lớp phải mất theo:", n)
+		t.Fatal("xóa kỳ thi thì kỳ thi của mọi lớp phải mất theo:", n)
 	}
 }
 
@@ -257,7 +272,7 @@ func TestDungLaiDeCuChoLopKhac(t *testing.T) {
 		t.Error("phiếu dự thi của lớp mới phải in giờ mới:", g)
 	}
 	if g := gio(id); !g.Equal(cu) {
-		t.Error("ca của lớp đã thi bị đổi giờ:", g)
+		t.Error("kỳ thi của lớp đã thi bị đổi giờ:", g)
 	}
 	x.coDiem(id, "01", 2)
 	_, raw := x.ok("GET", "/api/gv/viec", nil, "")
@@ -268,7 +283,7 @@ func TestDungLaiDeCuChoLopKhac(t *testing.T) {
 	}
 	json.Unmarshal(raw, &ds)
 	if len(ds.DS) != 1 || !ds.DS[0].GioDuKien.Equal(moi) {
-		t.Errorf("danh sách phải xếp theo giờ của ca mới mở: %s", raw)
+		t.Errorf("danh sách phải xếp theo giờ của kỳ thi mới mở: %s", raw)
 	}
 	x.thiXong(b["ky"].(string), b["ma"].(string), "5B01")
 	if _, raw := x.ok("GET", T+"/bang-diem", nil, ""); strings.Count(string(raw), `"diem_truong"`) != 5 {

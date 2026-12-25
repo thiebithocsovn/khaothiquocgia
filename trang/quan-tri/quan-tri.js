@@ -16,7 +16,7 @@ const so = n => n.toLocaleString('vi-VN');
 const api = (d, than) => { const [a, b] = d.split('?'); return goi(`/api/qt/${a}/${b ? '?' + b : ''}`, than); };
 const nghi = ms => new Promise(r => setTimeout(r, ms));
 
-let toi = null, K = { may: [], xin: [], don: [], phan: {}, gio: 0, bam: '' }, trang = null, moLuc = Date.now(), nhanLuc = 0, tenTrang = '', daBiet = null;
+let toi = null, K = { may: [], xin: [], don: [], phan: {}, moc: {}, gio: 0, bam: '' }, trang = null, moLuc = Date.now(), nhanLuc = 0, tenTrang = '', daBiet = null;
 
 if (/\.github\.io$/.test(location.hostname)) location.replace(TRANG_CHINH + location.hash); // GitHub Pages không chạy được phần này
 else batDau();
@@ -52,7 +52,7 @@ async function batDau() {
   toi = await api('toi');
   if (toi.phai_doi) return veDatMatKhau();
   if (vao) return veVao(vao);
-  K = { may: [], xin: [], don: [], phan: {}, gio: 0, bam: '' };
+  K = { may: [], xin: [], don: [], phan: {}, moc: {}, gio: 0, bam: '' };
   moTrang();
 }
 const veThietLap = ma => theCong('Tạo tài khoản quản trị tổng', bieuMau([
@@ -77,7 +77,7 @@ const hetPhien = e => { if (e.ma === 401 || e.k?.ly_do === 'doi_mat_khau') { tra
 
 // ---------- Khung trang và số liệu ----------
 
-const MUC = [['Theo dõi', [['', 'Tổng quan', 'may'], ['ca', 'Ca thi', 'lich'], ['thong-ke', 'Thống kê', 'bieu'], ['lenh', 'Việc đã giao', 'so']]], ['Quản lý', [['don', 'Đơn đăng ký', 'dung'], ['may', 'Máy chủ', 'chu'], ['truong', 'Trường', 'truong'], ['giao-vien', 'Giáo viên', 'nhom'], ['de', 'Đề thi', 'chia']]], ['Trung tâm', [['quan-tri', 'Người quản trị', 'khien']]]];
+const MUC = [['Theo dõi', [['', 'Tổng quan', 'may'], ['ca', 'Kỳ thi', 'lich'], ['thong-ke', 'Thống kê', 'bieu'], ['lenh', 'Việc đã giao', 'so']]], ['Quản lý', [['don', 'Đơn đăng ký', 'dung'], ['may', 'Máy chủ', 'chu'], ['truong', 'Trường', 'truong'], ['giao-vien', 'Giáo viên', 'nhom'], ['de', 'Đề thi', 'chia']]], ['Trung tâm', [['quan-tri', 'Người quản trị', 'khien']]]];
 const TRANG = { '': veTongQuan, ca: veCa, lenh: veLenh, don: veDon, 'thong-ke': veThongKe, may: veMay, truong: veTruong, 'giao-vien': veGiaoVien, de: veDe, 'quan-tri': veQuanTri };
 
 // Số việc chờ trên menu và trên tên thẻ trình duyệt đổi theo số liệu mới, không đợi chuyển trang. Đơn vừa tới thì nhắc một câu.
@@ -117,23 +117,36 @@ const doiMatKhau = () => hop({ ten: 'Đổi mật khẩu', nut: 'Lưu', noiDung:
 const moi = ten => K.may.flatMap(m => (K.phan[ten]?.[m.id] || []).map(x => ({ ...x, may: m, khoa_dong: m.id + '/' + (x.id || x.ky) })));
 const mayCua = id => K.may.find(m => m.id === id);
 const bayGio = () => K.gio + Date.now() - nhanLuc;
-const batKhong = m => !m.khoa && bayGio() - m.lan_cuoi < 210_000;
+// Vắng người xem thì máy hỏi thưa (K.nghi giây một lần) và gửi số liệu mười lăm phút một lần. Trang vừa mở thì tin lần gửi gần nhất đó, đợi quá một nhịp mới kết luận là tắt.
+const vuaMo = () => Date.now() - moLuc < ((K.nghi || 60) + 45) * 1000, batKhong = m => !m.khoa && bayGio() - m.lan_cuoi < (vuaMo() ? 20 * 60_000 : 210_000);
 // Máy trường tắt giữa chừng thì số liệu cuối cùng vẫn ghi “đang thi”. Quá giờ kết thúc mà máy chưa gửi gì thêm thì không tính là đang thi nữa.
 const cacCa = () => moi('ca').map(c => c.trang_thai === 'dang_thi' && !batKhong(c.may) && bayGio() > c.bat_dau + c.thoi_luong * 1000 + 900_000 ? { ...c, trang_thai: 'treo' } : c);
 function den(m) {
   if (m.khoa) return h('span.den.khoa', 'Tạm khóa');
   if (batKhong(m)) return h('span.den.bat', 'Đang bật');
-  if (Date.now() - moLuc < 95_000) return h('span.den.hoi', 'Đang kiểm tra');
+  if (vuaMo()) return h('span.den.hoi', 'Đang kiểm tra');
   return h('span.den.tat', { title: ngayGio(m.lan_cuoi) }, 'Đang tắt, ' + (vaoLuc({ vao_luc: m.lan_cuoi - (bayGio() - Date.now()) }).toLowerCase()));
 }
 
+// Máy chưa lên bản 3.21.0 còn gửi tên mặc định “Ca thi thử”, “Ca thi mới”.
+const tenMoi = x => /^Ca thi (thử|mới)/.test(x.ten) ? { ...x, ten: 'Kỳ thi' + x.ten.slice(6) } : x;
 async function tai() {
   const t = trang; if (!t) return;
-  const phan = [...new Set(['truong', 'tai_khoan', ...t.phan])].join(','), giong = phan === K.ds;
-  const k = await api(`tong?phan=${phan}&bam=${giong ? K.bam : ''}`);
+  const ten = [...new Set(['truong', 'tai_khoan', ...t.phan])], phan = ten.join(','), giong = phan === K.ds, kho = K;
+  let k, sau = '', doi = false, dau = 0;
+  do { // chỉ nhận phần vừa đổi; nhiều máy quá một lượt thì hỏi tiếp cho đủ
+    k = await api(`tong?phan=${phan}&moc=${ten.map(p => p + ':' + (kho.moc[p] || 0))}&bam=${giong && !sau ? kho.bam : ''}&sau=${sau}`);
+    if (K.moc !== kho.moc) return; // đã đăng xuất hoặc vào lại bằng người khác
+    for (const [p, cac] of Object.entries(k.phan || {})) for (const [m, ds] of Object.entries(cac)) { (kho.phan[p] ||= {})[m] = p === 'ca' || p === 'de' ? ds.map(tenMoi) : ds; doi = true; }
+    dau ||= k.gio; sau = k.con || '';
+  } while (sau);
+  // Lần sau xin từ nửa phút trước lượt này, vì các hàm chạy song song trên Vercel có thể ghi xong lệch nhau vài giây.
+  for (const p of ten) kho.moc[p] = dau - 30_000;
+  const con = new Set(k.may.map(m => m.id));
+  for (const cac of Object.values(kho.phan)) for (const m of Object.keys(cac)) if (!con.has(m)) { delete cac[m]; doi = true; } // máy đã gỡ
   if (t !== trang) return;
-  K = { ...k, xin: k.xin || [], don: k.don || [], phan: k.phan || K.phan, ds: phan }; nhanLuc = Date.now();
-  if (!giong || k.phan) nhacDon();
+  K = { may: k.may, xin: k.xin || [], don: k.don || [], phan: kho.phan, moc: kho.moc, gio: k.gio, nghi: k.nghi, bam: k.gio === dau ? k.bam : '', ds: phan }; nhanLuc = Date.now();
+  if (!giong || doi) nhacDon();
   if ($('.ben')) veDem();
   if (!$('dialog[open]') && !$('.menu-tha')) t.ve?.();
 }
@@ -167,14 +180,14 @@ async function giao(loai, dong, y, chu) {
   const lenh = [];
   for (const [m, ids] of theo) lenh.push(...(await api('lenh', { may: [m], loai, y: { ...y, ...(ids.length > 1 ? { ids } : { id: ids[0] }) } })).lenh);
   const ds = [...theo.keys()].map(mayCua), tat = ds.filter(m => !batKhong(m));
-  if (chu) mach(`${chu}. ` + (tat.length ? `${tenNhieu(tat)} đang tắt, lệnh chờ tới khi máy bật.` : 'Máy chủ làm trong vòng một phút.'));
+  if (chu) mach(`${chu}. ` + (tat.length ? `${tenNhieu(tat)} đang tắt, lệnh chờ tới khi máy bật.` : 'Máy chủ nhận lệnh trong ít phút.'));
   theoLenh(lenh, chu);
   tai().catch(hetPhien);
   return lenh;
 }
-// theoLenh chờ kết quả trong hai phút rồi thôi, kết quả vẫn nằm ở mục Việc đã giao.
+// theoLenh chờ kết quả quá một nhịp hỏi của máy rồi thôi, kết quả vẫn nằm ở mục Việc đã giao.
 async function theoLenh(ids, bao) {
-  for (let i = 0; i < 30; i++) {
+  for (const het = Date.now() + ((K.nghi || 60) + 75) * 1000; Date.now() < het;) {
     await nghi(4000);
     let ds; try { ds = (await api('lenh')).ds.filter(l => ids.includes(l.id)); } catch { return null; }
     if (ds.every(l => ['xong', 'hong', 'huy'].includes(l.trang_thai))) {
@@ -188,7 +201,7 @@ async function theoLenh(ids, bao) {
 }
 // choMatKhau hiện hộp chờ máy chủ tạo mật khẩu tạm rồi đưa ra, chỉ một lần.
 async function choMatKhau(ids, may, ten) {
-  const than = h('div.xep', h('div.dang-doi', h('i.xoay'), h('p', batKhong(may) ? `Đang chờ ${may.ten} tạo mật khẩu, mất từ vài giây tới một phút.` : `${may.ten} đang tắt. Khi máy bật lên, mật khẩu tạm nằm ở mục Việc đã giao.`)));
+  const than = h('div.xep', h('div.dang-doi', h('i.xoay'), h('p', batKhong(may) ? `Đang chờ ${may.ten} tạo mật khẩu, mất từ vài giây tới vài phút.` : `${may.ten} đang tắt. Khi máy bật lên, mật khẩu tạm nằm ở mục Việc đã giao.`)));
   let mo = true;
   hop({ ten, nut: null, huy: 'Đóng', rong: ids.length > 1, noiDung: than }).then(() => { mo = false; });
   const ds = await theoLenh(ids);
@@ -215,7 +228,9 @@ function bang({ lay, cot, tim, loc = [], menu, hangLoat, xep = 0, nguoc = false,
   let q = khongDau(dauTim), chon = new Set(), so1 = 1, theo = xep, ng = nguoc;
   const gt = loc.map(l => l.dau || ''), than = h('div.bang-gv.bang-qt' + lop), dem = h('span.so-tron'), oLoc = h('div.hang-loc'), thanh = h('div');
   const oTim = h('input', { type: 'search', placeholder: tim.nhac, value: dauTim, 'aria-label': 'Tìm', oninput: () => { q = khongDau(oTim.value.trim()); so1 = 1; ve(); } });
-  const loccc = (ds, bo) => ds.filter(d => loc.every((l, i) => i === bo || !gt[i] || l.lay(d) === gt[i]) && (!q || q.split(/\s+/).every(t => khongDau(tim.chu(d)).includes(t))));
+  // Bỏ dấu một lần cho mỗi dòng rồi nhớ lại theo mã dòng: mỗi lần gõ phải lọc nhiều lượt, có khi hàng chục nghìn tài khoản.
+  const nhoChu = new Map(), chuTim = d => { const s = tim.chu(d); let c = nhoChu.get(d.khoa_dong); if (c?.[0] !== s) nhoChu.set(d.khoa_dong, c = [s, khongDau(s)]); return c[1]; };
+  const loccc = (ds, bo) => { const tu = q.split(/\s+/); return ds.filter(d => loc.every((l, i) => i === bo || !gt[i] || l.lay(d) === gt[i]) && (!q || tu.every(t => chuTim(d).includes(t)))); };
   function veLoc(ds) {
     thay(oLoc, loc.map((l, i) => { // mỗi ô lọc chỉ có những giá trị đang có trong bảng
       const co = [...new Set(loccc(ds, i).map(l.lay))].filter(Boolean).sort((a, b) => String(l.nhan?.(a) || a).localeCompare(l.nhan?.(b) || b, 'vi'));
@@ -250,21 +265,22 @@ const cacViec = ds => ds.map(([chu, viec, kieu]) => h('button.nut.gon' + (kieu |
 
 // ---------- Tổng quan ----------
 
+const HIEN_TQ = 12; // số dòng mỗi danh sách ở Tổng quan, phần còn lại xem ở mục riêng
 function veTongQuan(t) {
   const theSo = h('div.the-so'), viec = h('div'), thi = h('section.to'), ds = h('section.to', { style: 'margin-top:16px' });
   const the = (ten, n, phu, i, mau, d) => h('a.the-1' + mau, { href: '#/' + d, style: 'text-decoration:none' }, h('i', hinh(i)), h('span', h('small', ten), h('strong', n), h('small.mo', phu)));
   t.ve = () => {
     const ca = cacCa(), dang = ca.filter(c => c.trang_thai === 'dang_thi'), bat = K.may.filter(batKhong).length, tr = moi('truong'), gv = moi('tai_khoan');
-    thay(theSo, the('Máy chủ đang bật', `${bat}/${K.may.length}`, 'Đã kết nối trung tâm', 'chu', '.t-luc', 'may'), the('Trường', so(tr.filter(x => x.trang_thai === 'hoat_dong').length), 'Đang dùng hệ thống', 'truong', '.t-lam', 'truong'), the('Tài khoản', so(gv.length), 'Giáo viên và quản trị', 'nhom', '.t-xanh', 'giao-vien'),
-      the('Ca đang thi', so(dang.length), `${so(dang.reduce((s, c) => s + c.so_em, 0))} học sinh`, 'lich', '.t-vang', 'ca'), the('Đang làm bài', so(dang.reduce((s, c) => s + c.da_vao - c.da_nop, 0)), `${so(dang.reduce((s, c) => s + c.da_nop, 0))} em đã nộp`, 'but', '.t-xam', 'ca'));
+    thay(theSo, the('Máy chủ đang bật', so(bat), `Trên ${so(K.may.length)} máy đã kết nối`, 'chu', '.t-luc', 'may'), the('Trường', so(tr.filter(x => x.trang_thai === 'hoat_dong').length), 'Đang dùng hệ thống', 'truong', '.t-lam', 'truong'), the('Tài khoản', so(gv.length), 'Giáo viên và quản trị', 'nhom', '.t-xanh', 'giao-vien'),
+      the('Kỳ thi đang diễn ra', so(dang.length), `${so(dang.reduce((s, c) => s + c.so_em, 0))} học sinh`, 'lich', '.t-vang', 'ca'), the('Đang làm bài', so(dang.reduce((s, c) => s + c.da_vao - c.da_nop, 0)), `${so(dang.reduce((s, c) => s + c.da_nop, 0))} em đã nộp`, 'but', '.t-xam', 'ca'));
     const cTr = tr.filter(x => x.trang_thai === 'cho_duyet').length + donMoi('truong').length, cGV = gv.filter(x => x.trang_thai === 'cho_duyet').length + donMoi('giao_vien').length, cu = K.may.filter(banCu), treo = ca.filter(c => c.trang_thai === 'treo').length;
-    thay(viec, [K.xin.length > 0 && [K.xin.length === 1 ? `${K.xin[0].ten} xin kết nối, đang chờ duyệt.` : `${K.xin.length} máy xin kết nối, đang chờ duyệt.`, 'don'], ...K.may.filter(m => m.trung).map(m => [`${m.ten}: ${CHU_TRUNG}`, 'may']), treo && [`${treo} ca thi chưa có kết quả mới vì máy chủ của trường đang tắt.`, 'ca'], cTr && [`${cTr} trường xin vào hệ thống.`, 'don'], cGV && [`${cGV} giáo viên chờ duyệt.`, 'don'], cu.length > 0 && [`${cu.length} máy chủ chưa cập nhật lên bản ${BAN}, file mẫu học sinh có thể còn kiểu cũ: ${cu.slice(0, 4).map(m => `${m.ten} (${m.phien_ban})`).join(', ')}${cu.length > 4 ? '…' : ''}.`, 'may']].filter(Boolean).map(([c, d]) => h('p.bao.canh', { style: 'margin-bottom:12px' }, c + ' ', h('a', { href: '#/' + d }, 'Xem'))));
+    thay(viec, [K.xin.length > 0 && [K.xin.length === 1 ? `${K.xin[0].ten} xin kết nối, đang chờ duyệt.` : `${K.xin.length} máy xin kết nối, đang chờ duyệt.`, 'don'], ...K.may.filter(m => m.trung).map(m => [`${m.ten}: ${CHU_TRUNG}`, 'may']), treo && [`${treo} kỳ thi chưa có kết quả mới vì máy chủ của trường đang tắt.`, 'ca'], cTr && [`${cTr} trường xin vào hệ thống.`, 'don'], cGV && [`${cGV} giáo viên chờ duyệt.`, 'don'], cu.length > 0 && [`${cu.length} máy chủ chưa cập nhật lên bản ${BAN}, file mẫu học sinh có thể còn kiểu cũ: ${cu.slice(0, 4).map(m => `${m.ten} (${m.phien_ban})`).join(', ')}${cu.length > 4 ? '…' : ''}.`, 'may']].filter(Boolean).map(([c, d]) => h('p.bao.canh', { style: 'margin-bottom:12px' }, c + ' ', h('a', { href: '#/' + d }, 'Xem'))));
     if (!K.may.length) return thay(thi, h('h2', 'Chưa có máy chủ nào kết nối'), CACH_NOI()), ds.hidden = true;
     ds.hidden = false;
-    thay(thi, h('div.dau-to', h('h2', 'Đang thi'), h('span.mo.nho', dang.length ? 'Cập nhật mỗi phút' : '')), !dang.length ? h('p.mo', 'Không có ca thi nào đang diễn ra trên các máy chủ đang bật.') : dang.sort((a, b) => a.bat_dau - b.bat_dau).map(c => h('div.dong-ca-tt',
+    thay(thi, h('div.dau-to', h('h2', 'Đang thi'), h('span.mo.nho', dang.length ? 'Cập nhật mỗi phút' : '')), !dang.length ? h('p.mo', 'Không có kỳ thi nào đang diễn ra trên các máy chủ đang bật.') : dang.sort((a, b) => a.bat_dau - b.bat_dau).slice(0, HIEN_TQ).map(c => h('div.dong-ca-tt',
       h('div', h('b', c.ten + (c.lop ? ', lớp ' + c.lop : '')), h('div.mo.nho', [tenTruong(c), c.chu, `mở đề lúc ${gioGon(c.bat_dau)}`].filter(Boolean).join(', '))),
-      h('div', h('div.thanh-nop', h('i', { style: `width:${100 * c.da_nop / Math.max(1, c.so_em)}%` })), h('span.nho.mo', `${c.da_vao}/${c.so_em} em đã vào, ${c.da_nop} em đã nộp`)), den(c.may))));
-    thay(ds, h('div.dau-to', h('h2', 'Các máy chủ'), h('a.nut.gon', { href: '#/may' }, 'Quản lý')), K.may.map(m => h('div.ky', h('div', h('b', m.ten), h('div.mo.nho', [m.ten_he_thong !== m.ten && m.ten_he_thong, 'bản ' + m.phien_ban, `${(K.phan.truong?.[m.id] || []).length} trường`, `${(K.phan.tai_khoan?.[m.id] || []).length} tài khoản`].filter(Boolean).join(', '))), m.lenh_cho > 0 && h('a.nho', { href: '#/lenh' }, `${m.lenh_cho} lệnh đang chờ`), den(m))));
+      h('div', h('div.thanh-nop', h('i', { style: `width:${100 * c.da_nop / Math.max(1, c.so_em)}%` })), h('span.nho.mo', `${c.da_vao}/${c.so_em} em đã vào, ${c.da_nop} em đã nộp`)), den(c.may))), dang.length > HIEN_TQ && h('p.mo.nho', { style: 'margin-top:12px' }, `Còn ${so(dang.length - HIEN_TQ)} kỳ thi khác. `, h('a', { href: '#/ca' }, 'Xem tất cả')));
+    thay(ds, h('div.dau-to', h('h2', 'Các máy chủ'), h('a.nut.gon', { href: '#/may' }, 'Quản lý')), [...K.may].sort((a, b) => b.lan_cuoi - a.lan_cuoi).slice(0, HIEN_TQ).map(m => h('div.ky', h('div', h('b', m.ten), h('div.mo.nho', [m.ten_he_thong !== m.ten && m.ten_he_thong, 'bản ' + m.phien_ban, `${(K.phan.truong?.[m.id] || []).length} trường`, `${(K.phan.tai_khoan?.[m.id] || []).length} tài khoản`].filter(Boolean).join(', '))), m.lenh_cho > 0 && h('a.nho', { href: '#/lenh' }, `${m.lenh_cho} lệnh đang chờ`), den(m))), K.may.length > HIEN_TQ && h('p.mo.nho', { style: 'margin-top:12px' }, `Còn ${so(K.may.length - HIEN_TQ)} máy chủ khác. `, h('a', { href: '#/may' }, 'Xem tất cả')));
   };
   khung('', 'Tổng quan', 'Mọi máy chủ Khảo Thí Số EDU đã kết nối', null, theSo, viec, thi, ds);
   t.ve();
@@ -423,11 +439,11 @@ function veTruong(t) {
   const L = (d, y, chu) => giao('truong', d, y, chu);
   const b = bang({ ten: 'Danh sách trường', lay: () => moi('truong'), trong: 'Chưa có trường nào.', tim: { nhac: 'Tìm mã, tên trường, tỉnh, địa chỉ', chu: x => [x.ma_chung, x.ten, x.tinh, x.noi, x.lien_he].join(' ') },
     loc: [{ ten: 'Tỉnh, thành phố', lay: x => x.tinh || 'Chưa khai tỉnh' }, { ten: 'Máy chủ', lay: x => x.may.ten }, { ten: 'Trạng thái', lay: x => x.trang_thai, nhan: v => TT_TK[v] }],
-    cot: [{ ten: 'Trường', lop: '.o-ten', xep: x => x.ten, o: x => [h('b', x.ten), h('small.mo', [x.tinh || 'Chưa khai tỉnh', x.noi, x.lien_he].filter(Boolean).join(' · '))] }, { ten: 'Mã trường', xep: x => x.ma_chung || '~', o: x => x.ma_chung ? h('button.nut-chu.ma', { type: 'button', title: 'Chép mã', 'aria-label': `Chép mã ${x.ma_chung} của ${x.ten}`, onclick: () => chep(x.ma_chung) }, x.ma_chung) : h('small.mo', 'Cấp khi duyệt') }, oMay, { ten: 'Giáo viên', lop: '.p', nguoc: true, xep: x => x.giao_vien, o: x => [x.giao_vien, x.cho_duyet > 0 && h('small', `${x.cho_duyet} chờ duyệt`)] }, { ten: 'Ca thi', lop: '.p', nguoc: true, xep: x => x.so_ca, o: x => x.so_ca }, { ten: 'Trạng thái', xep: x => x.trang_thai, o: x => tag(x.trang_thai, TT_TK[x.trang_thai]) }],
+    cot: [{ ten: 'Trường', lop: '.o-ten', xep: x => x.ten, o: x => [h('b', x.ten), h('small.mo', [x.tinh || 'Chưa khai tỉnh', x.noi, x.lien_he].filter(Boolean).join(' · '))] }, { ten: 'Mã trường', xep: x => x.ma_chung || '~', o: x => x.ma_chung ? h('button.nut-chu.ma', { type: 'button', title: 'Chép mã', 'aria-label': `Chép mã ${x.ma_chung} của ${x.ten}`, onclick: () => chep(x.ma_chung) }, x.ma_chung) : h('small.mo', 'Cấp khi duyệt') }, oMay, { ten: 'Giáo viên', lop: '.p', nguoc: true, xep: x => x.giao_vien, o: x => [x.giao_vien, x.cho_duyet > 0 && h('small', `${x.cho_duyet} chờ duyệt`)] }, { ten: 'Kỳ thi', lop: '.p', nguoc: true, xep: x => x.so_ca, o: x => x.so_ca }, { ten: 'Trạng thái', xep: x => x.trang_thai, o: x => tag(x.trang_thai, TT_TK[x.trang_thai]) }],
     menu: x => x.trang_thai === 'cho_duyet' ? [{ ten: 'Duyệt', hinh: 'dung', lam: () => L([x], { lenh: 'duyet' }, 'Đã giao lệnh duyệt').catch(e => mach(e.message, true)) }, { ten: 'Từ chối', hinh: 'xoa', nguy: true, lam: () => hop({ ten: `Từ chối ${x.ten}?`, nut: 'Từ chối', kieu: 'nguy', noiDung: [h('p', 'Yêu cầu của trường và tài khoản người đăng ký bị xóa.')], luu: () => L([x], { lenh: 'tu_choi' }, 'Đã giao lệnh từ chối') }) }]
       : [{ ten: 'Sửa thông tin', hinh: 'but', lam: () => hop({ ten: 'Sửa trường', nut: 'Lưu', noiDung: [o('Tên trường', 'ten', { value: x.ten, minlength: 3, maxlength: 80 }), h('div.luoi-o', oTinh(x.tinh), o0('Địa chỉ', 'noi', { value: x.noi, maxlength: 120 })), h('div.luoi-o', o0('Điện thoại hoặc email', 'lh', { value: x.lien_he, maxlength: 80 }), o0('Số em thi cùng lúc nhiều nhất', 'td', { type: 'number', min: 0, max: 100000, value: x.toi_da_em }, '0 là không giới hạn'))],
         luu: f => L([x], { lenh: 'sua', ten: f.ten.value, tinh: f.tinh.value, noi: f.noi.value, lien_he: f.lh.value, toi_da_em: Number(f.td.value) || 0 }, 'Đã giao lệnh sửa') }) },
-      { ten: x.duyet_ca ? 'Cho giáo viên tự mở ca thi' : 'Bắt duyệt từng ca thi', hinh: 'khien', lam: () => L([x], { lenh: 'duyet_ca', bat: !x.duyet_ca }, 'Đã giao lệnh').catch(e => mach(e.message, true)) }, '-',
+      { ten: x.duyet_ca ? 'Cho giáo viên tự mở kỳ thi' : 'Bắt duyệt từng kỳ thi', hinh: 'khien', lam: () => L([x], { lenh: 'duyet_ca', bat: !x.duyet_ca }, 'Đã giao lệnh').catch(e => mach(e.message, true)) }, '-',
       x.trang_thai === 'khoa' ? { ten: 'Mở khóa trường', hinh: 'mo-khoa', lam: () => L([x], { lenh: 'mo' }, 'Đã giao lệnh mở khóa').catch(e => mach(e.message, true)) }
         : { ten: 'Khóa trường', hinh: 'khoa', nguy: true, lam: () => hop({ ten: `Khóa ${x.ten}?`, nut: 'Khóa trường', kieu: 'nguy', noiDung: [h('p', 'Mọi giáo viên của trường bị đưa ra khỏi hệ thống ngay khi máy chủ nhận lệnh. Đề, bài làm và điểm giữ nguyên.')], luu: () => L([x], { lenh: 'khoa' }, 'Đã giao lệnh khóa') }) }] });
   khung('truong', 'Trường', 'Mọi trường trên các máy chủ đã kết nối', h('button.nut.chinh', { onclick: themTruong }, hinh('them'), 'Thêm trường'), b.e);
@@ -454,8 +470,8 @@ function veGiaoVien(t) {
     const k = await hop({ ten: ds.length > 1 ? `Đặt lại mật khẩu cho ${ds.length} người?` : `Đặt lại mật khẩu của ${ds[0].ten}?`, nut: 'Đặt lại mật khẩu', noiDung: [h('p', 'Mật khẩu đang dùng hết hiệu lực khi máy chủ nhận lệnh. Bạn nhận mật khẩu tạm để gửi cho người đó.')], luu: async () => ({ lenh: await giao('tai_khoan', ds, { lenh: 'dat_lai' }) }) });
     if (k?.lenh) { xong?.(); choMatKhau(k.lenh, nhieuMay ? ds.find(d => !batKhong(d.may))?.may || ds[0].may : ds[0].may, 'Mật khẩu tạm'); }
   };
-  const quyen = d => hop({ ten: 'Cấp quyền cho ' + d.ten, nut: 'Lưu quyền', noiDung: [h('div.chon-vai', [['giao_vien', 'Soạn đề, mở ca thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi ca thi của trường.'], ['quan_tri', 'Toàn quyền trên máy chủ này, gồm mọi trường của máy.']].filter(([v]) => v === 'quan_tri' ? !d.may.tt.mot_quan_tri || d.vai === v : d.truong).map(([v, y]) => h('label', h('input', { type: 'radio', name: 'vai', value: v, checked: d.vai === v }), h('span', h('b', VAI[v]), h('small.mo', y))))),
-    d.vai === 'giao_vien' && h('fieldset.quyen-rieng', h('legend', 'Quyền riêng của giáo viên'), h('label.danh', h('input', { type: 'checkbox', name: 'tu_mo', checked: d.tu_mo_ca }), h('span', 'Tự mở ca thi, không phải chờ duyệt')), h('label.danh', h('input', { type: 'checkbox', name: 'chia', checked: !d.khong_chia }), h('span', 'Chia sẻ đề cho đồng nghiệp')))],
+  const quyen = d => hop({ ten: 'Cấp quyền cho ' + d.ten, nut: 'Lưu quyền', noiDung: [h('div.chon-vai', [['giao_vien', 'Soạn đề, mở kỳ thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi kỳ thi của trường.'], ['quan_tri', 'Toàn quyền trên máy chủ này, gồm mọi trường của máy.']].filter(([v]) => v === 'quan_tri' ? !d.may.tt.mot_quan_tri || d.vai === v : d.truong).map(([v, y]) => h('label', h('input', { type: 'radio', name: 'vai', value: v, checked: d.vai === v }), h('span', h('b', VAI[v]), h('small.mo', y))))),
+    d.vai === 'giao_vien' && h('fieldset.quyen-rieng', h('legend', 'Quyền riêng của giáo viên'), h('label.danh', h('input', { type: 'checkbox', name: 'tu_mo', checked: d.tu_mo_ca }), h('span', 'Tự mở kỳ thi, không phải chờ duyệt')), h('label.danh', h('input', { type: 'checkbox', name: 'chia', checked: !d.khong_chia }), h('span', 'Chia sẻ đề cho đồng nghiệp')))],
     luu: async f => {
       const ds = [f.vai.value !== d.vai && { lenh: 'vai', vai_moi: f.vai.value }, f.tu_mo && f.tu_mo.checked !== d.tu_mo_ca && { lenh: 'tu_mo_ca', bat: f.tu_mo.checked }, f.chia && f.chia.checked === d.khong_chia && { lenh: 'chia_de', bat: f.chia.checked }].filter(Boolean);
       for (const [i, y] of ds.entries()) await L([d], y, i === ds.length - 1 && 'Đã giao lệnh đổi quyền');
@@ -469,7 +485,7 @@ function veGiaoVien(t) {
         x.trang_thai !== 'khoa' && { ten: 'Cấp quyền', hinh: 'khien', lam: () => quyen(x) }, { ten: 'Đặt lại mật khẩu', hinh: 'ma-khoa', lam: () => datLai([x]) },
         x.trang_thai !== 'khoa' && { ten: 'Đăng xuất khỏi mọi máy', hinh: 'ra', lam: () => L([x], { lenh: 'dang_xuat' }, 'Đã giao lệnh đăng xuất').catch(loiMach) }, '-',
         x.trang_thai === 'khoa' ? { ten: 'Mở khóa', hinh: 'mo-khoa', lam: () => L([x], { lenh: 'mo' }, 'Đã giao lệnh mở khóa').catch(loiMach) } : { ten: 'Khóa tài khoản', hinh: 'khoa', nguy: true, lam: () => khoa([x]) },
-        { ten: 'Xóa tài khoản', hinh: 'xoa', nguy: true, lam: () => hop({ ten: `Xóa tài khoản của ${x.ten}?`, nut: 'Xóa hẳn', kieu: 'nguy', noiDung: [h('p', 'Chỉ xóa được tài khoản không còn đề và ca thi nào. Xóa rồi thì không lấy lại được.')], luu: () => L([x], { lenh: 'xoa' }, 'Đã giao lệnh xóa') }) }],
+        { ten: 'Xóa tài khoản', hinh: 'xoa', nguy: true, lam: () => hop({ ten: `Xóa tài khoản của ${x.ten}?`, nut: 'Xóa hẳn', kieu: 'nguy', noiDung: [h('p', 'Chỉ xóa được tài khoản không còn đề và kỳ thi nào. Xóa rồi thì không lấy lại được.')], luu: () => L([x], { lenh: 'xoa' }, 'Đã giao lệnh xóa') }) }],
     hangLoat: (ds, xong) => { const co = tt => ds.filter(d => d.trang_thai === tt); return cacViec([co('cho_duyet').length && ['Duyệt', async () => { await L(co('cho_duyet'), { lenh: 'duyet' }, 'Đã giao lệnh duyệt'); xong(); }], co('hoat_dong').length && ['Khóa', () => khoa(co('hoat_dong'), xong)], co('khoa').length && ['Mở khóa', async () => { await L(co('khoa'), { lenh: 'mo' }, 'Đã giao lệnh mở khóa'); xong(); }], ds.length > co('cho_duyet').length && ['Đặt lại mật khẩu', () => datLai(ds.filter(d => d.trang_thai !== 'cho_duyet'), xong)]].filter(Boolean)); } });
   khung('giao-vien', 'Giáo viên', 'Tài khoản và quyền trên mọi máy chủ', h('button.nut.chinh', { onclick: themGV }, hinh('them'), 'Thêm giáo viên'), b.e);
   t.ve = b.ve;
@@ -479,11 +495,11 @@ function veGiaoVien(t) {
 
 function veCa(t) {
   const luc = c => c.bat_dau || c.gio_du_kien;
-  const b = bang({ ten: 'Các ca thi', lay: cacCa, xep: 2, nguoc: true, trong: 'Chưa có ca thi nào.', tim: { nhac: 'Tìm tên ca, môn, lớp, trường, giáo viên', chu: c => [c.ten, c.mon, c.lop, c.chu, tenTruong(c), maTruong(c), c.may.ten].join(' ') },
+  const b = bang({ ten: 'Các kỳ thi', lay: cacCa, xep: 2, nguoc: true, trong: 'Chưa có kỳ thi nào.', tim: { nhac: 'Tìm tên kỳ thi, môn, lớp, trường, giáo viên', chu: c => [c.ten, c.mon, c.lop, c.chu, tenTruong(c), maTruong(c), c.may.ten].join(' ') },
     loc: [{ ten: 'Tình trạng', lay: c => c.trang_thai, nhan: v => TT_CA[v] }, { ten: 'Tỉnh, thành phố', lay: tinhCua }, { ten: 'Trường', lay: tenTruong }, { ten: 'Môn', lay: c => c.mon }],
-    cot: [{ ten: 'Ca thi', lop: '.o-ten', xep: c => c.ten, o: c => [h('b', c.ten), h('small.mo', [c.mon, c.lop && 'lớp ' + c.lop, c.chu].filter(Boolean).join(' · '))] }, { ten: 'Trường', lop: '.o-dv', xep: tenTruong, o: c => [tenTruong(c), maTruong(c) && h('small.mo', maTruong(c)), !batKhong(c.may) && ['cho', 'dang_thi', 'treo'].includes(c.trang_thai) && h('small', den(c.may))] }, { ten: 'Thời gian', nguoc: true, xep: luc, lop: '.mot-dong', o: c => [`${gioPhut(luc(c))}, ${ngay(luc(c))}`, !c.bat_dau && h('small.mo', 'dự kiến')] },
+    cot: [{ ten: 'Kỳ thi', lop: '.o-ten', xep: c => c.ten, o: c => [h('b', c.ten), h('small.mo', [c.mon, c.lop && 'lớp ' + c.lop, c.chu].filter(Boolean).join(' · '))] }, { ten: 'Trường', lop: '.o-dv', xep: tenTruong, o: c => [tenTruong(c), maTruong(c) && h('small.mo', maTruong(c)), !batKhong(c.may) && ['cho', 'dang_thi', 'treo'].includes(c.trang_thai) && h('small', den(c.may))] }, { ten: 'Thời gian', nguoc: true, xep: luc, lop: '.mot-dong', o: c => [`${gioPhut(luc(c))}, ${ngay(luc(c))}`, !c.bat_dau && h('small.mo', 'dự kiến')] },
       { ten: 'Tình trạng', xep: c => c.trang_thai, o: c => tag(c.trang_thai === 'cho' ? 'cho_thi' : c.trang_thai, TT_CA[c.trang_thai]) }, { ten: 'Đã vào', lop: '.p', nguoc: true, xep: c => c.da_vao, o: c => `${c.da_vao}/${c.so_em}` }, { ten: 'Đã nộp', lop: '.p', nguoc: true, xep: c => c.da_nop, o: c => c.da_nop }, { ten: 'Điểm trung bình', lop: '.p', nguoc: true, xep: c => c.co_diem ? c.diem_tb : -1, o: c => c.co_diem ? [h('b', diem(c.diem_tb)), h('small.mo', `${c.co_diem} em`)] : '' }] });
-  khung('ca', 'Ca thi', 'Tên học sinh, bài làm và điểm từng em chỉ có trên máy chủ của trường', null, b.e);
+  khung('ca', 'Kỳ thi', 'Tên học sinh, bài làm và điểm từng em chỉ có trên máy chủ của trường', null, b.e);
   t.ve = b.ve;
 }
 
@@ -519,7 +535,7 @@ async function veLenh(t) {
     cot: [{ ten: 'Lúc', lop: '.mot-dong', nguoc: true, xep: l => l.tao_luc, o: l => h('span.nho', gioGon(l.tao_luc)) }, { ten: 'Việc', lop: '.o-viec', xep: l => l.mo_ta, o: l => [l.mo_ta, h('small.mo', l.nguoi_ten)] }, { ten: 'Máy chủ', xep: l => l.ten_may, o: l => l.ten_may },
       { ten: 'Tình trạng', xep: l => l.trang_thai, o: l => [tag(l.trang_thai, TT_LENH[l.trang_thai]), l.loi && h('small.mo', l.loi), l.ket_qua?.chua?.length > 0 && h('small.mo', `Còn ${l.ket_qua.chua.length} người chưa làm được: ${l.ket_qua.chua.slice(0, 3).join('; ')}`)] },
       { ten: '', lop: '.p', o: l => l.co_mk ? h('button.nut.gon.chinh', { type: 'button', onclick: async () => { const than = h('div.xep'); await hienMatKhau(than, [l]).catch(e => mach(e.message, true)); l.co_mk = false; hop({ ten: 'Mật khẩu tạm', nut: null, huy: 'Đóng', rong: true, noiDung: than }).then(() => tai()); } }, 'Xem mật khẩu tạm') : l.trang_thai === 'cho' ? h('button.nut.gon', { type: 'button', onclick: ev => lam(ev.target, async () => { await api('lenh/huy', { id: l.id }); mach('Đã hủy lệnh'); await tai(); }) }, 'Hủy') : '' }] });
-  khung('lenh', 'Việc đã giao', 'Máy chủ đang bật nhận lệnh trong vòng một phút. Máy đang tắt nhận khi bật lên.', null, b.e);
+  khung('lenh', 'Việc đã giao', 'Máy chủ đang bật nhận lệnh sau vài giây tới vài phút. Máy đang tắt nhận khi bật lên.', null, b.e);
   t.ve = async () => { const m = (await api('lenh')).ds, k = JSON.stringify(m); if (t !== trang || k === chuKy) return; chuKy = k; ds = m; b.ve(); };
 }
 

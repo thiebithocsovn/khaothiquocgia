@@ -117,7 +117,7 @@ var hangMau = []struct {
 	{"5-6", "Bài 6. Ước chung lớn nhất, bội chung nhỏ nhất", 4, "Tính chia hết", "– Tìm được ước chung lớn nhất, bội chung nhỏ nhất của hai hoặc ba số.\n– Vận dụng được ước chung, bội chung để giải quyết bài toán chia nhóm, xếp hàng."},
 	{"7", "Bài 7. Số nguyên âm", 2, "Số nguyên", "– Nhận biết được số nguyên âm trong tình huống thực tế.\n– So sánh được hai số nguyên."},
 	{"7-8", "Bài 8. Cộng, trừ số nguyên", 4, "Số nguyên", "– Thực hiện được phép cộng, trừ hai số nguyên.\n– Vận dụng được phép cộng, trừ số nguyên để tính nhiệt độ, độ cao, lỗ lãi."},
-	{"9", "Ôn tập và kiểm tra giữa kì", 4, "", ""},
+	{"9", "Ôn tập và kiểm tra giữa kỳ", 4, "", ""},
 }
 
 // MauExcel là file mẫu để giáo viên điền chương trình.

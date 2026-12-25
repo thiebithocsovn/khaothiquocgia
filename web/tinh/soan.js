@@ -6,9 +6,15 @@ import { LOAI, moSoanCau } from './soan-cau.js';
 import { moDanCau } from './dan-cau.js';
 
 const LOAI_HINH = [
-  ['tai_truong', 'Kiểm tra tại trường', 'Giao diện từng câu, điều hướng tự do, chấm điểm hiện hành.'],
-  ['', 'Cả đề trên một trang', 'Đề chia theo từng phần, phiếu trả lời nằm bên cạnh như bài thi giấy. Đây là giao diện của các bản trước.'],
+  ['tai_truong', 'Kiểm tra tại trường', 'Mỗi màn hình một câu. Học sinh chuyển câu tự do và thấy câu nào chưa làm.'],
+  ['', 'Cả đề trên một trang', 'Đề chia theo từng phần, phiếu trả lời nằm bên cạnh như bài thi giấy.'],
 ];
+// Vì sao đề chỉ xem, theo tình trạng của kỳ thi.
+export const VI_SAO_KHOA = {
+  cho: 'Kỳ thi đang mở nên phần này chỉ xem. Muốn sửa thì đóng kỳ thi ở bước Tổ chức thi trước.',
+  dang_thi: 'Kỳ thi đang diễn ra nên phần này chỉ xem.',
+  xong: 'Kỳ thi đã xong nên phần này chỉ xem. Muốn dùng đề này cho kỳ thi khác thì bấm “Tạo bản sao” ở đầu trang.',
+};
 const PHAN = ['TN', 'DS', 'TLN', 'GN', 'TL', 'TH'];
 
 // Việc lưu đang chạy dở. Trang khác chờ xong rồi mới đọc, để không thấy số liệu cũ.
@@ -21,7 +27,7 @@ export async function moCaThi(id, lop, gio) {
   try { await api(T, { lop, gio_du_kien: gio }); return true; }
   catch (e) {
     if (!e.k?.canh_bao) throw e;
-    const k = await hop({ ten: 'Mở ca thi khi còn cảnh báo?', nut: 'Vẫn mở ca thi', huy: 'Quay lại sửa', noiDung: [h('p', 'Đọc kỹ các điểm sau trước khi mở:'), h('ul.ds-canh', e.k.canh_bao.map(x => h('li', x)))], luu: () => api(T, { lop, gio_du_kien: gio, xac_nhan: true }) });
+    const k = await hop({ ten: 'Mở kỳ thi khi còn cảnh báo?', nut: 'Vẫn mở kỳ thi', huy: 'Quay lại sửa', noiDung: [h('p', 'Đọc kỹ các điểm sau trước khi mở:'), h('ul.ds-canh', e.k.canh_bao.map(x => h('li', x)))], luu: () => api(T, { lop, gio_du_kien: gio, xac_nhan: true }) });
     return !!k;
   }
 }
@@ -37,7 +43,7 @@ export async function guiLop(gui) {
   catch (e) {
     if (e.k?.ly_do !== 'trung_sbd') throw e;
     const ten = e.k.lop.join(', ');
-    r = await hop({ ten: 'Đổi số báo danh?', nut: 'Đổi số và thêm lớp', noiDung: [h('p', `Lớp ${ten} có số báo danh trùng với lớp khác trong ca thi này.`), h('p', 'Chương trình ghép tên lớp vào trước số, ví dụ ', h('b', e.k.cu), ' thành ', h('b', e.k.moi), `. Học sinh lớp ${ten} vào thi bằng số mới.`)], luu: () => gui(true) });
+    r = await hop({ ten: 'Đổi số báo danh?', nut: 'Đổi số và thêm lớp', noiDung: [h('p', `Lớp ${ten} có số báo danh trùng với lớp khác trong kỳ thi này.`), h('p', 'Chương trình ghép tên lớp vào trước số, ví dụ ', h('b', e.k.cu), ' thành ', h('b', e.k.moi), `. Học sinh lớp ${ten} vào thi bằng số mới.`)], luu: () => gui(true) });
     if (!r) return false;
   }
   mach(`Đã thêm ${r.so} học sinh`);
@@ -148,15 +154,17 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     const g = d.git_hub;
     thay(noiGH, h('i.cham' + (g.dia_chi ? '.xanh' : ''), { 'aria-hidden': 'true' }),
       g.dia_chi ? h('span', 'Mở được từ khaothiso.vercel.app, dùng chung dữ liệu với máy này', g.tam && ' (địa chỉ tạm, đổi mỗi lần bật)') : h('span', 'Chưa mở được từ khaothiso.vercel.app vì máy này chưa có địa chỉ Internet.'),
-      g.dia_chi ? h('button.nut.gon', { type: 'button', onclick: () => chep(g.link) }, 'Chép link của ca này') : quanTri ? h('a', { href: '#/may-chu' }, 'Khai địa chỉ') : h('span.mo', 'Nhờ quản trị khai ở mục Máy chủ.'));
+      g.dia_chi ? h('button.nut.gon', { type: 'button', onclick: () => chep(g.link) }, 'Chép link của kỳ thi này') : quanTri ? h('a', { href: '#/may-chu' }, 'Khai địa chỉ') : h('span.mo', 'Nhờ quản trị khai ở mục Máy chủ.'));
   }
 
   // ---- Khung 1: sẵn sàng ----
-  const dsSS = h('div.ds-ss', { role: 'status' });
+  const dsSS = h('div.ds-ss', { role: 'status' }), soSS = h('span.vien');
   const toi = { 'cau-hoi': () => $('#k-cau').scrollIntoView({ behavior: 'smooth' }), phieu: () => $('#k-phieu').scrollIntoView({ behavior: 'smooth' }), 'thong-tin': () => $('#k-tt').scrollIntoView({ behavior: 'smooth' }), 'hoc-sinh': () => moLai(1), tron: () => moLai(2) };
   function veTrangThai() {
     const s = d.san_sang;
-    thay(dsSS, khoa || !s.length ? h('div.ss.duoc', khoa ? 'Ca thi đã mở với đề này.' : 'Sẵn sàng mở ca thi.') : s.map(x => h('button.ss.' + x.kieu, { type: 'button', onclick: toi[x.den] }, x.kieu === 'loi' ? 'Cần sửa: ' : 'Cảnh báo: ', x.chu)));
+    const can = s.filter(x => x.kieu === 'loi').length, y = s.length - can;
+    thay(dsSS, s.map(x => h('button.ss.' + x.kieu, { type: 'button', onclick: toi[x.den] }, h('b', x.kieu === 'loi' ? 'Cần làm' : 'Lưu ý'), h('span', x.chu))));
+    soSS.className = 'vien ' + (can ? 'can' : y ? 'y' : ''); soSS.textContent = can ? `Còn ${can} việc cần làm` : y ? `Mở được, có ${y} lưu ý` : 'Đủ điều kiện mở';
     const n = l => d.so_loai[l] || 0, p = l => d.diem_loai[l] || 0, tn = n('TN'), tay = p('TL') + p('TH');
     thay(cauTruc, d.so_cau ? PHAN.filter(n).map((l, i) => h('span', h('b', `Phần ${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}`), ` ${n(l)} câu ${LOAI[l][0].toLowerCase()}, ${diem(p(l))} điểm`)) : h('span.mo', 'Các phần của đề hiện ở đây khi có câu hỏi.'));
     thay(soPhieu, `Phiếu có đúng ${tn} câu trắc nghiệm; ${d.so_cau - tn} câu thuộc các phần khác. Số ô tự cập nhật theo đề, không thêm câu trống.`);
@@ -168,9 +176,9 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
 
   // ---- Khung 2 đến 4 ----
   const cauTruc = h('div.cau-truc'), moTaLoai = h('p.mo-ta'), soPhieu = h('p.bao'), tong = h('div.tong-diem'), soCau = h('span');
-  const chonLoai = h('select', { 'aria-label': 'Chế độ giao diện thí sinh' }, LOAI_HINH.map(([v, t]) => h('option', { value: v }, t)));
+  const chonLoai = h('select', { 'aria-label': 'Giao diện làm bài của học sinh' }, LOAI_HINH.map(([v, t]) => h('option', { value: v }, t)));
   gan(chonLoai, 'cai_dat.loai_hinh', x => x.cai_dat.loai_hinh || '');
-  const chonGio = h('select', { 'aria-label': 'Cách tính giờ làm bài' }, h('option', { value: 'rieng' }, 'Riêng từng em, tính từ lúc em bấm “Làm bài”'), h('option', { value: 'chung' }, 'Chung cả ca, bắt đầu và hết giờ cùng lúc'));
+  const chonGio = h('select', { 'aria-label': 'Cách tính giờ làm bài' }, h('option', { value: 'rieng' }, 'Riêng từng em, tính từ lúc em bấm “Làm bài”'), h('option', { value: 'chung' }, 'Chung cả kỳ thi, bắt đầu và hết giờ cùng lúc'));
   gan(chonGio, 'cai_dat.gio_chung', x => x.cai_dat.gio_chung ? 'chung' : 'rieng', e => e.value === 'chung');
   const chonTH = h('select', { 'aria-label': 'Cách làm phần thực hành' }, h('option', { value: 'sau' }, 'Nộp phần trắc nghiệm xong mới mở phần thực hành'), h('option', { value: 'chung' }, 'Làm chung, lúc nào làm thực hành cũng được'));
   gan(chonTH, 'cai_dat.thuc_hanh_chung', x => x.cai_dat.thuc_hanh_chung ? 'chung' : 'sau', e => e.value === 'chung');
@@ -178,12 +186,12 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
   const khung = (id, ten, phu, ...con) => h('section.to.khung-soan', { id }, h('div.dau-khung', h('h2', ten), phu), con);
   const so = e => +e.value;
 
-  const kSS = khung('k-ss', 'Kiểm tra tính sẵn sàng', h('span.vien', 'Không thay đổi dữ liệu'), dsSS, h('p.chu-nho', 'Bản nháp vẫn được lưu bình thường. Khi mở thi, hệ thống chặn các lỗi nghiêm trọng và yêu cầu xác nhận các cảnh báo.'));
-  const kLoai = khung('k-loai', 'Loại hình khảo thí & cấu trúc đề', null, h('label.o', 'Chế độ giao diện thí sinh', chonLoai), moTaLoai, cauTruc, oTH, h('p.chu-nho', 'Cấu hình mới là tùy chọn; đề cũ, mã đề, bài nộp và điểm đã lưu không được chuyển đổi.'));
+  const kSS = khoa ? null : khung('k-ss', 'Kiểm tra trước khi mở kỳ thi', soSS, dsSS, h('p.chu-nho', 'Bấm vào từng dòng để tới chỗ cần điền. Đủ các việc “Cần làm” thì mở được kỳ thi; các mục “Lưu ý” sẽ được hỏi lại lúc mở.'));
+  const kLoai = khung('k-loai', 'Giao diện và cấu trúc đề', null, h('label.o', 'Giao diện làm bài của học sinh', chonLoai), moTaLoai, cauTruc, oTH);
   const kTT = khung('k-tt', 'Thông tin chung', null, h('div.luoi-o',
     nhap('Tên kỳ thi', 'ten', x => x.ten, { required: true, maxlength: 200 }), nhap('Thời gian làm bài (phút)', 'phut', x => x.thoi_luong / 60, { type: 'number', min: 1, max: 360, required: true }, null, so),
     nhap('Thời gian mở thi', 'gio_du_kien', x => gioO(x.gio_du_kien), { type: 'datetime-local', required: true, het: true }, 'Giờ dự kiến, in trên phiếu dự thi. Đề chỉ mở khi thầy cô bấm mở ở bước Tổ chức thi.', e => new Date(e.value).toISOString()),
-    h('label.o.het', 'Cách tính giờ làm bài', chonGio, h('small', 'Riêng từng em: em vào sau vẫn đủ thời gian làm bài. Chung cả ca: em vào sau hết giờ cùng lúc với cả ca.')),
+    h('label.o.het', 'Cách tính giờ làm bài', chonGio, h('small', 'Riêng từng em: em vào sau vẫn đủ thời gian làm bài. Chung cả kỳ thi: em vào sau hết giờ cùng lúc với cả kỳ thi.')),
     nhap('Môn thi', 'mon', x => x.mon, { maxlength: 100, placeholder: 'Ví dụ: Toán 8' }, null, null, 'mon'),
     h('div.luoi-o.hep', nhap('Số mã đề', 'so_ma_de', x => x.so_ma_de, { type: 'number', min: 1, max: 48, required: true }, null, so), nhap('Mã đề đầu tiên', 'ma_de_dau', x => x.ma_de_dau, { type: 'number', min: 1, max: 9000, required: true }, null, so))));
   const kPhieu = khung('k-phieu', [hinh('in'), 'Phiếu xác nhận nộp bài'], null,
@@ -238,7 +246,7 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     them('Thêm câu hỏi Ghép nối', 'GN'), them('Thêm câu hỏi Trả lời ngắn', 'TLN'), them('Thêm câu hỏi Đúng/Sai', 'DS'), them('Thêm câu hỏi', 'TN'))), dsCau);
 
   thay(noi, h('div.soan',
-    khoa && h('p.bao', 'Ca thi đang mở nên đề và thông tin chỉ xem. Muốn sửa thì đóng ca thi ở bước Tổ chức thi trước. Riêng phiếu nộp bài vẫn sửa được.'),
+    khoa && h('p.bao', VI_SAO_KHOA[khoa], ' Riêng phiếu nộp bài vẫn sửa được.'),
     h('div.thanh-luu', noiGH, tt), kSS, kLoai, kTT, kPhieu, kCau,
     h('div.hang.tiep', d.so_cau > 0 && !khoa && h('button.nut.gon.nguy', { type: 'button', onclick: () => hop({ ten: 'Xóa mọi câu hỏi?', nut: 'Xóa hết', noiDung: [h('p', `${d.so_cau} câu trong đề sẽ bị xóa và không lấy lại được.`)], luu: () => viecCau({ viec: 'xoa_het' }, 'Đã xóa mọi câu hỏi') }) }, 'Xóa mọi câu'),
       h('button.nut.chinh', { type: 'button', onclick: () => moLai(1) }, 'Tiếp: danh sách học sinh'))));

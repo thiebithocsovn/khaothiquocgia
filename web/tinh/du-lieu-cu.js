@@ -18,7 +18,7 @@ async function nhap(than, bao) {
     try { v = (await api(D)).viec; hong = 0; } catch (e) { if (e.ma || ++hong > 20) throw e; continue; } // máy chủ bận chép, chưa kịp trả lời
     if (v.loi) throw new LoiAPI(400, { loi: v.loi });
     if (!v.dang) return v.kq;
-    if (v.tong) bao(v.xong < v.tong ? `Đang chép ca thi ${so(v.xong + 1)}/${so(v.tong)}…` : 'Đang đưa vào danh sách…');
+    if (v.tong) bao(v.xong < v.tong ? `Đang chép kỳ thi ${so(v.xong + 1)}/${so(v.tong)}…` : 'Đang đưa vào danh sách…');
   }
 }
 
@@ -84,18 +84,18 @@ async function guiThuMuc(ds, bao) {
 
 // tomTat là những gì vừa nhập, kèm phần cần người dùng để ý.
 function tomTat(k) {
-  const them = [k.ca && so(k.ca) + ' ca thi', k.de && so(k.de) + ' đề', k.tai_khoan && so(k.tai_khoan) + ' tài khoản', k.truong && so(k.truong) + ' trường', k.ban_do && so(k.ban_do) + ' bản đồ chương trình'].filter(Boolean);
+  const them = [k.ca && so(k.ca) + ' kỳ thi', k.de && so(k.de) + ' đề', k.tai_khoan && so(k.tai_khoan) + ' tài khoản', k.truong && so(k.truong) + ' trường', k.ban_do && so(k.ban_do) + ' bản đồ chương trình'].filter(Boolean);
   return [
-    h('p.bao.duoc', them.length ? `Đã thêm ${them.join(', ')}.` : 'Mọi ca thi trong thư mục đó đã có sẵn ở đây.', them.length > 0 && k.da_co > 0 && ` ${so(k.da_co)} ca đã có sẵn nên giữ nguyên.`),
+    h('p.bao.duoc', them.length ? `Đã thêm ${them.join(', ')}.` : 'Mọi kỳ thi trong thư mục đó đã có sẵn ở đây.', them.length > 0 && k.da_co > 0 && ` ${so(k.da_co)} kỳ thi đã có sẵn nên giữ nguyên.`),
     k.hong.length > 0 && h('div.bao.loi', h('p', 'Phần không đọc được:'), k.hong.map(x => h('p.nho', x)), h('p.nho', 'Thư mục cũ còn nguyên. Nếu còn bản sao lưu khác thì nhập thêm từ bản đó.')),
-    k.khac.length > 0 && h('p.bao.canh', `Ở máy cũ có nhiều bài nộp hơn, nhưng ca này ở đây cũng đã có học sinh làm nên giữ bản ở đây: ${k.khac.join(', ')}.`),
-    k.thieu_tep > 0 && h('p.bao.canh', `Thư mục cũ thiếu ${so(k.thieu_tep)} tệp học sinh đã nộp. Các tệp này nằm trong những thư mục có đuôi .db.tep, cạnh tệp ca thi.`),
-    k.bo_ca > 0 && h('p.bao.canh', `Máy này chỉ soạn đề nên ${so(k.bo_ca)} ca thi không được nhập. Nhập các ca đó ở máy tổ chức thi.`),
+    k.khac.length > 0 && h('p.bao.canh', `Ở máy cũ có nhiều bài nộp hơn, nhưng kỳ thi này ở đây cũng đã có học sinh làm nên giữ bản ở đây: ${k.khac.join(', ')}.`),
+    k.thieu_tep > 0 && h('p.bao.canh', `Thư mục cũ thiếu ${so(k.thieu_tep)} tệp học sinh đã nộp. Các tệp này nằm trong những thư mục có đuôi .db.tep, cạnh tệp kỳ thi.`),
+    k.bo_ca > 0 && h('p.bao.canh', `Máy này chỉ soạn đề nên ${so(k.bo_ca)} kỳ thi không được nhập. Nhập các kỳ thi đó ở máy tổ chức thi.`),
   ];
 }
 
 const canXem = k => k.hong.length + k.khac.length + k.thieu_tep + k.bo_ca > 0;
-const dongNguon = n => h('div', h('b', [n.ten, n.so_ca ? so(n.so_ca) + ' ca thi' : 'Đề đã soạn, chưa có ca thi'].filter(Boolean).join(', ')),
+const dongNguon = n => h('div', h('b', [n.ten, n.so_ca ? so(n.so_ca) + ' kỳ thi' : 'Đề đã soạn, chưa có kỳ thi'].filter(Boolean).join(', ')),
   h('div.mo.nho', { style: 'overflow-wrap:anywhere' }, `Dùng lần cuối ngày ${ngay(n.luc)}. ${n.duong}`));
 
 // khungNhap: danh sách thư mục tìm thấy, nút chọn thư mục khác và tiến độ. xong(kết quả) chạy sau mỗi lượt nhập.
@@ -120,7 +120,7 @@ function khungNhap({ chuNut, loc = () => true, tu = true, khiChay, khiHong, xong
     thay(ds, co.map(n => {
       const b = h('button.nut.gon' + (n.moi ? '.chinh' : ''), { type: 'button', onclick: () => chay(s => nhap({ duong: n.duong }, s)).then(() => tai()) }, n.moi || !n.so_ca ? chuNut : 'Nhập lại');
       nut.push(b);
-      return h('div.ky', dongNguon(n), tu && n.so_ca > 0 && h('span.nho', n.moi ? `${so(n.moi)} ca chưa có ở đây` : 'Đã có đủ ở đây'), b);
+      return h('div.ky', dongNguon(n), tu && n.so_ca > 0 && h('span.nho', n.moi ? `${so(n.moi)} kỳ thi chưa có ở đây` : 'Đã có đủ ở đây'), b);
     }));
     return co;
   };
@@ -135,7 +135,7 @@ export function mucDuLieuCu(toi) {
   const k = khungNhap({ chuNut: 'Nhập vào đây' });
   if (toi.tai_cho) k.tai();
   return h('section.to.xep', h('h2', 'Dữ liệu cũ'),
-    h('p', 'Ca thi cũ nằm trong thư mục KhaoThi-DuLieu của bản trước hoặc của máy cũ. Nhập vào đây thì thấy lại đủ đề, danh sách, bài làm, điểm và tài khoản giáo viên. Thư mục cũ giữ nguyên, ca đang có ở đây không bị đè.'),
+    h('p', 'Kỳ thi cũ nằm trong thư mục KhaoThi-DuLieu của bản trước hoặc của máy cũ. Nhập vào đây thì thấy lại đủ đề, danh sách, bài làm, điểm và tài khoản giáo viên. Thư mục cũ giữ nguyên, kỳ thi đang có ở đây không bị đè.'),
     k.ds, k.bao, k.kq, h('div.hang', k.chon, toi.tai_cho && k.lai),
     h('p.mo.nho', 'Đóng chương trình cũ trước khi nhập. Trình duyệt hỏi có tải các tệp lên không thì chọn Tải lên: tệp chỉ đi vào máy chủ này.'));
 }
@@ -149,13 +149,13 @@ export async function nhacDuLieuCu(noi, toi, xong) {
   try { ds = (await timDuLieuCu()).tim.filter(n => n.moi > 0 && !bo.includes(n.duong + n.moi)); } catch { return; }
   const n = ds[0];
   if (!n || !noi.isConnected) return;
-  const chu = h('p', h('b', `Tìm thấy ${so(n.moi)} ca thi cũ chưa có ở đây.`), h('span.nho', { style: 'display:block;overflow-wrap:anywhere' }, n.duong));
+  const chu = h('p', h('b', `Tìm thấy ${so(n.moi)} kỳ thi cũ chưa có ở đây.`), h('span.nho', { style: 'display:block;overflow-wrap:anywhere' }, n.duong));
   const nhanh = h('button.nut.gon.chinh', { onclick: async () => {
     nhanh.disabled = sau.disabled = true;
     try {
       const k = await nhap({ duong: n.duong }, s => { chu.textContent = s; });
       thay(noi);
-      if (canXem(k)) hop({ ten: 'Đã nhập dữ liệu cũ', nut: null, huy: 'Đóng', noiDung: tomTat(k) }); else mach(`Đã thêm ${so(k.ca)} ca thi cũ`);
+      if (canXem(k)) hop({ ten: 'Đã nhập dữ liệu cũ', nut: null, huy: 'Đóng', noiDung: tomTat(k) }); else mach(`Đã thêm ${so(k.ca)} kỳ thi cũ`);
       await xong();
       nhacDuLieuCu(noi, toi, xong);
     } catch (e) { chu.textContent = e.message; nhanh.disabled = sau.disabled = false; }
@@ -175,7 +175,7 @@ export function dungTiepDuLieuCu(bieuMau) {
   } });
   const nhieu = h('p.mo.nho', { hidden: true }, 'Chọn thư mục dùng gần đây nhất. Các thư mục còn lại nhập thêm được sau khi đăng nhập, ở mục Máy chủ.');
   const e = h('section.to.xep', { hidden: true }, h('h2', 'Đã dùng KhaoThi trước đây?'),
-    h('p', 'Tìm thấy dữ liệu cũ trên máy này. Bấm Dùng tiếp để chuyển ca thi, đề, điểm và tài khoản sang bản này rồi đăng nhập như cũ.'), nhieu, k.ds, k.bao, k.kq);
+    h('p', 'Tìm thấy dữ liệu cũ trên máy này. Bấm Dùng tiếp để chuyển kỳ thi, đề, điểm và tài khoản sang bản này rồi đăng nhập như cũ.'), nhieu, k.ds, k.bao, k.kq);
   const chan = h('div.xep', h('p.mo.nho', 'Đã dùng KhaoThi trước đây mà chưa thấy dữ liệu cũ? Đóng chương trình cũ rồi chọn thư mục KhaoThi-DuLieu của bản đó.'), h('div', k.chon));
   k.tai().then(co => { if (co?.length) e.hidden = false; nhieu.hidden = !(co?.length > 1); });
   return { khung: e, chan };

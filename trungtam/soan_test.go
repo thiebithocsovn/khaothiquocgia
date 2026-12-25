@@ -140,7 +140,7 @@ func TestSuaDeThiPhaiTronLai(t *testing.T) {
 		t.Fatal(err)
 	}
 	if k, _ := tt.Ky(id); !k.DaTron || len(k.SanSang(time.Now(), "Trường")) != 0 {
-		t.Fatalf("ca thi thử phải sẵn sàng ngay: %+v", k.SanSang(time.Now(), "Trường"))
+		t.Fatalf("kỳ thi thử phải sẵn sàng ngay: %+v", k.SanSang(time.Now(), "Trường"))
 	}
 	if _, err := tt.SuaMot(id, func(k *KyThi) error { k.CaiDat.Phieu.GiamThi = "B"; return nil }); err != nil {
 		t.Fatal(err)
@@ -187,7 +187,7 @@ func TestNangCapDuLieuCu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	id, _ := tt.TaoKy(KyThi{Ten: "Ca cũ", Mon: "Toán", GioDuKien: time.Now().Add(-1000 * time.Hour), ThoiLuong: 2700, SoMaDe: 2, MaDeDau: 101, Chu: "gv"})
+	id, _ := tt.TaoKy(KyThi{Ten: "Kỳ thi cũ", Mon: "Toán", GioDuKien: time.Now().Add(-1000 * time.Hour), ThoiLuong: 2700, SoMaDe: 2, MaDeDau: 101, Chu: "gv"})
 	tt.NhapCauHoi(id, strings.NewReader(string(excel.MauCauHoi())))
 	tt.Dong()
 	db, _ := sql.Open("sqlite3", f)
@@ -208,7 +208,7 @@ func TestNangCapDuLieuCu(t *testing.T) {
 	}
 	for _, x := range k.SanSang(time.Now(), "") {
 		if x.Kieu == "canh" {
-			t.Errorf("ca cũ không được hỏi thêm: %+v", x)
+			t.Errorf("kỳ thi cũ không được hỏi thêm: %+v", x)
 		}
 	}
 	ds, _ := tt.CauHoi(id)
@@ -218,5 +218,30 @@ func TestNangCapDuLieuCu(t *testing.T) {
 	}
 	if ds, _ = tt.CauHoi(id); ds[3].NoiDung != "đã sửa" || ds[4].ID != "g5" {
 		t.Errorf("%+v", ds[3])
+	}
+}
+
+// Đề tạo từ các bản trước mang tên mặc định “Ca thi mới”, “Ca thi thử”: mở bằng bản này thì đổi sang “Kỳ thi”.
+func TestDoiTenMacDinhCu(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "tt.db")
+	tt, err := Mo(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var id [2]string
+	for i, ten := range []string{"Ca thi mới", "Ca thi tối thứ hai"} {
+		if id[i], err = tt.TaoKy(KyThi{Ten: ten, Mon: "Toán", GioDuKien: time.Now(), ThoiLuong: 2700, SoMaDe: 1, MaDeDau: 101}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tt.Dong()
+	if tt, err = Mo(f); err != nil {
+		t.Fatal(err)
+	}
+	defer tt.Dong()
+	for i, muon := range []string{"Kỳ thi mới", "Ca thi tối thứ hai"} {
+		if k, err := tt.Ky(id[i]); err != nil || k.Ten != muon {
+			t.Error(k.Ten, err)
+		}
 	}
 }

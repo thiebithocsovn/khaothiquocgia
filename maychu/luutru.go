@@ -24,7 +24,7 @@ import (
 
 // Ca thi kết thúc thì máy chủ tự lưu thành một thư mục trong thư mục dữ liệu, xếp theo năm, tháng, ngày, giờ và lớp:
 //
-//	luu-tru/Năm 2026/Tháng 12/Ngày 24/07h30 - Lớp 6A - Kiểm tra giữa kì/
+//	luu-tru/Năm 2026/Tháng 12/Ngày 24/07h30 - Lớp 6A - Kiểm tra giữa kỳ/
 //	    Thông tin ca thi.txt, Kết quả.xlsx, Đáp án.xlsx, Bài thực hành/…, ca/<mã ca>.db
 //
 // Chấm thêm, chấm lại hay nhận bài gửi muộn thì chính thư mục đó được cập nhật. Vòng lưu so số lần ghi của ca với lần
@@ -40,7 +40,7 @@ const (
 	chuaDiaLuu   = 1 << 30     // luôn chừa lại ổ đĩa cho bài thi
 	tepKetQua    = "Kết quả.xlsx"
 	tepDapAn     = "Đáp án.xlsx"
-	tepThongTin  = "Thông tin ca thi.txt"
+	tepThongTin  = "Thông tin kỳ thi.txt"
 	thuMucTHNop  = "Bài thực hành"
 	soLopGhiTen  = 4
 	daiTenCa     = 50
@@ -205,7 +205,7 @@ func (m *MayChu) luuTruCa(ky string, c *truong.Ca) error {
 		return nil
 	}
 	if s := loiLuuTru(err); s != v.loi {
-		log.Printf("Chưa lưu được ca %s ra thư mục: %v", ky, err)
+		log.Printf("Chưa lưu được kỳ thi %s ra thư mục: %v", ky, err)
 		v.loi = s
 	}
 	v.sau = time.Now().Add(choThuLai)
@@ -320,6 +320,7 @@ func (m *MayChu) ghiLuuTru(ky string, c *truong.Ca) error {
 		}
 	}
 	ghi(tepThongTin, m.chuLuuTru(c, the, lop, len(tep)))
+	os.Remove(filepath.Join(d, "Thông tin ca thi.txt")) // tên file của bản 3.20.0 về trước
 	return errors.Join(append(hong, m.luuBaiThucHanh(c, d, db, lop, tep))...)
 }
 
@@ -501,9 +502,9 @@ func (m *MayChu) chuLuuTru(c *truong.Ca, the TheCa, lop []string, soTep int) []b
 		fmt.Sprintf("Tệp thực hành: %d", soTep),
 		"Chấm bài: " + cham,
 		"",
-		"Thư mục này do Khảo Thí Số EDU tự lưu khi ca thi kết thúc và tự cập nhật khi chấm thêm.",
-		"Muốn xem lại trong chương trình sau khi đã xóa ca hoặc trên máy khác: đăng nhập quản trị, vào mục Máy chủ,",
-		"phần Dữ liệu cũ, bấm “Chọn thư mục khác” rồi chọn chính thư mục này. Đừng đổi tên thư mục “ca” bên trong.",
+		"Thư mục này do Khảo Thí Số EDU tự lưu khi kỳ thi kết thúc và tự cập nhật khi chấm thêm.",
+		"Muốn xem lại trong chương trình sau khi đã xóa kỳ thi hoặc trên máy khác: đăng nhập quản trị, vào mục Máy chủ,",
+		"phần Dữ liệu cũ, bấm “Chọn thư mục khác” rồi chọn chính thư mục này. Đừng đổi tên thư mục “kỳ thi” bên trong.",
 		"",
 	}
 	return []byte("\ufeff" + strings.Join(d, "\r\n"))
@@ -540,7 +541,7 @@ func (m *MayChu) moThuMucCa(_ nguoiDung, _ string, _ *truong.Ca, t TheCa, _ http
 	}
 	d := m.tep(t.LuuTru)
 	if t.LuuTru == "" || !coTep(d) {
-		return nil, loi(404, "Không còn thư mục lưu của ca thi này.")
+		return nil, loi(404, "Không còn thư mục lưu của kỳ thi này.")
 	}
 	if err := moThuMuc(d); err != nil {
 		return nil, loi(500, "Windows chưa mở được thư mục. Hãy tự mở theo đường dẫn đang hiện.")

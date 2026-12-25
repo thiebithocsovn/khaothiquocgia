@@ -43,9 +43,9 @@ func TestHetGioTuKetThucVaChamDiem(t *testing.T) {
 		t.Fatal("tắt tự kết thúc mà vẫn báo giờ")
 	}
 	gio.Add(47 * 60_000)
-	cho(t, "ca tự kết thúc và chấm", func() bool { return x.trangThai(id) == truong.DaCham })
+	cho(t, "kỳ thi tự kết thúc và chấm", func() bool { return x.trangThai(id) == truong.DaCham })
 	if s := x.trangThai(idTay); s != truong.DangThi {
-		t.Fatal("ca giáo viên tự kết thúc lại bị máy chủ kết thúc:", s)
+		t.Fatal("kỳ thi giáo viên tự kết thúc lại bị máy chủ kết thúc:", s)
 	}
 	_, raw := x.ok("GET", "/api/ca/"+id+"/ket-qua", nil, "")
 	if !bytes.Contains(raw, []byte(`"nop_kieu":"het_gio"`)) {
@@ -78,7 +78,7 @@ func TestVuaBatLaiThiChuaThuBai(t *testing.T) {
 	x.m.mu.Unlock()
 	x.m.hetGioCacCa()
 	if s := x.trangThai(id); s != truong.DangThi {
-		t.Fatal("vừa bật lại máy đã kết thúc ca:", s)
+		t.Fatal("vừa bật lại máy đã kết thúc kỳ thi:", s)
 	}
 	x.ok("POST", "/api/gt/"+id+"/lenh", map[string]any{"lenh": "cong_gio", "ca_phong": true, "phut": 30, "ly_do": "mất điện"}, "")
 	gio.Add(choSauKhiBat + 1000)

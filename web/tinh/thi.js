@@ -406,7 +406,7 @@ function manCho() {
 // Giờ riêng từng em: đồng hồ chỉ chạy khi em bấm nút này và máy chủ đã nhận.
 function phanLamBai() {
   const phut = Math.round(b.ca.thoi_luong / 60), mo = nhip.trang_thai === 'dang_thi', het = mo && nhip.han_vao && nhip.gio > nhip.han_vao;
-  if (het) return h('p.bao.loi', { role: 'alert' }, 'Đã quá giờ vào làm bài của ca thi này. Em báo thầy cô.');
+  if (het) return h('p.bao.loi', { role: 'alert' }, 'Đã quá giờ vào làm bài của kỳ thi này. Em báo thầy cô.');
   const duoc = mo && deKin && !muonLam;
   return h('div.xep', h('p.bao' + (duoc ? '.duoc' : ''), { role: 'status' }, muonLam ? 'Đang mở đề…' : !deKin ? 'Đang tải đề về máy (đề còn khóa)…' : mo ? `Đề đã mở. Em có ${phut} phút, tính từ lúc bấm “Làm bài”.` : `Máy này đã sẵn sàng. Khi thầy cô mở đề, em bấm “Làm bài” để bắt đầu. Em có ${phut} phút, tính từ lúc bấm.`),
     h('p.bao.canh', { id: 'che-mang', role: 'alert', hidden: !loiLienTiep }, 'Máy này đang mất kết nối nên chưa mở được đề. Có mạng lại thì trang tự vào tiếp.'),
@@ -474,11 +474,11 @@ function manXong() {
   dongCanhBao();
   const chuaLam = nhip.gio_rieng && !nhip.lam_luc;
   const hetGio1 = nhip.nop_luc && nhip.nop_luc >= nhip.han_nop;
-  khung(h('h1', hetGio1 ? 'Hết giờ, bài đã tự nộp' : nhip.nop_luc ? 'Đã nộp bài' : 'Ca thi đã kết thúc'),
-    chuaLam ? h('p.bao.canh', 'Em chưa bấm “Làm bài” nên chưa có bài trong ca này. Em báo thầy cô.') : b.muon || chuaLuu() ? h('p.bao.canh', 'Có câu trả lời chưa được xác nhận đúng hạn. Em giữ nguyên màn hình và báo giám thị.')
+  khung(h('h1', hetGio1 ? 'Hết giờ, bài đã tự nộp' : nhip.nop_luc ? 'Đã nộp bài' : 'Kỳ thi đã kết thúc'),
+    chuaLam ? h('p.bao.canh', 'Em chưa bấm “Làm bài” nên chưa có bài trong kỳ thi này. Em báo thầy cô.') : b.muon || chuaLuu() ? h('p.bao.canh', 'Có câu trả lời chưa được xác nhận đúng hạn. Em giữ nguyên màn hình và báo giám thị.')
       : h('p.bao.duoc', nhip.nop_luc ? `Máy chủ nhận bài lúc ${gioGiay(nhip.nop_luc)}. Em đã trả lời ${da} câu.` : 'Bài của em nằm trên máy chủ.'),
     theEm(), h('p.mo', 'Em ngồi tại chỗ và chờ giám thị hướng dẫn.'),
-    !chuaLuu() && h('button.nut-chu', { onclick: () => { boPhien(); maTrenDuong = ''; manVao(); } }, 'Vào ca thi khác'));
+    !chuaLuu() && h('button.nut-chu', { onclick: () => { boPhien(); maTrenDuong = ''; manVao(); } }, 'Vào kỳ thi khác'));
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 

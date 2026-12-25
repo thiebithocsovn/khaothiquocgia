@@ -192,7 +192,7 @@ func TestVongTronVenQuaWeb(t *testing.T) {
 	x := dungTruong(t)
 	id, ma := x.moCaMau()
 	k, _ := x.ok("GET", "/api/ts/ca?ma="+ma, nil, "")
-	if k["ten"] != "Ca thi thử" || k["trang_thai"] != "cho" {
+	if k["ten"] != "Kỳ thi thử" || k["trang_thai"] != "cho" {
 		t.Fatal(k)
 	}
 	p := x.vaoThi(ma, "000001")
@@ -209,7 +209,7 @@ func TestVongTronVenQuaWeb(t *testing.T) {
 	x.ok("POST", "/api/ts/nhip", lam(1, 1, "A"), p)
 	x.ok("POST", "/api/ts/nhip", map[string]any{"nop": "tu_nop"}, p)
 	if ma, _, _ := x.goi("PUT", "/api/tt/ky/"+id, map[string]any{"ten": "Đổi", "phut": 45, "so_ma_de": 4, "ma_de_dau": 101}, ""); ma != 400 {
-		t.Fatal("sửa được đề khi ca thi đang mở", ma)
+		t.Fatal("sửa được đề khi kỳ thi đang mở", ma)
 	}
 	x.ok("POST", lenh, map[string]any{"lenh": "ket_thuc", "ep": true}, "")
 	x.ok("POST", lenh, map[string]any{"lenh": "mo_dap_an"}, "")
@@ -229,7 +229,7 @@ func TestNhieuCaCungLuc(t *testing.T) {
 	idA, maA := a.moCaMau()
 	idB, maB := b.moCaMau()
 	if maA == maB {
-		t.Fatal("hai ca trùng mã")
+		t.Fatal("hai kỳ thi trùng mã")
 	}
 	pA, pB := x.vaoThi(maA, "000001"), x.vaoThi(maB, "000001")
 	a.ok("POST", "/api/ca/"+idA+"/lenh", map[string]any{"lenh": "mo_de"}, "")
@@ -239,7 +239,7 @@ func TestNhieuCaCungLuc(t *testing.T) {
 	}
 	k, _ = x.ok("POST", "/api/ts/nhip", map[string]any{}, pB)
 	if k["trang_thai"] != "cho" || k["so_luu"].(float64) != 0 {
-		t.Fatal("ca của giáo viên kia bị ảnh hưởng:", k)
+		t.Fatal("kỳ thi của giáo viên kia bị ảnh hưởng:", k)
 	}
 	// Phiên của ca A mang sang ca B thì không dùng được.
 	if ma, _, _ := x.goi("POST", "/api/ts/nhip", map[string]any{}, idB+"."+strings.SplitN(pA, ".", 2)[1]); ma != 401 {
@@ -252,7 +252,7 @@ func TestNhieuCaCungLuc(t *testing.T) {
 	}{{a, 1}, {b, 1}, {x, 2}} {
 		k, _ := c.y.ok("GET", "/api/gv/viec", nil, "")
 		if n := len(k["ds"].([]any)); n != c.n {
-			t.Errorf("thấy %d ca, phải là %d", n, c.n)
+			t.Errorf("thấy %d kỳ thi, phải là %d", n, c.n)
 		}
 	}
 	for _, d := range []string{"/api/ca/" + idA, "/api/ca/" + idA + "/phieu", "/api/ca/" + idA + "/ket-qua", "/api/ca/" + idA + "/bang-diem.xlsx", "/api/tt/ky/" + idA, "/api/tt/ky/" + idA + "/ma", "/api/tt/ky/" + idA + "/cau-hoi", "/api/tt/ky/" + idA + "/de/101", "/api/gt/" + idA + "/phong"} {
@@ -290,7 +290,7 @@ func TestHaiWebTachRieng(t *testing.T) {
 		}
 	}
 	if ma, den, _ := xem("/?ca=123456"); ma != 303 || den != "/hoc-sinh?ca=123456" {
-		t.Errorf("đường dẫn cũ có mã ca phải sang web học sinh: %d %q", ma, den)
+		t.Errorf("đường dẫn cũ có mã kỳ thi phải sang web học sinh: %d %q", ma, den)
 	}
 	if ma, den, _ := xem("/"); ma != 303 || den != "/giao-vien" {
 		t.Errorf("mở ngay trên máy chủ: %d %q", ma, den)
@@ -339,7 +339,7 @@ func TestMaCaVaSoBaoDanh(t *testing.T) {
 	em := x.trinhDuyetMoi()
 	lop := x.lop(ma, "000001")
 	if k, _ := em.ok("GET", "/api/ts/ca?ma="+ma, nil, ""); k["vao_bang_sbd"] != true {
-		t.Fatal("Ca mới phải cho vào bằng số báo danh và mã kỳ thi")
+		t.Fatal("Kỳ thi mới phải cho vào bằng số báo danh và mã kỳ thi")
 	}
 	for _, c := range []struct {
 		than map[string]string
@@ -364,7 +364,7 @@ func TestMaCaVaSoBaoDanh(t *testing.T) {
 	}
 	y["lop"] = x.lop(ma, "000002")
 	if m, _, _ := em.goi("POST", "/api/ts/dang-nhap", y, ""); m != 400 {
-		t.Error("ca đòi mã riêng mà vào được chỉ bằng lớp", m)
+		t.Error("kỳ thi đòi mã riêng mà vào được chỉ bằng lớp", m)
 	}
 	k, _ := x.ok("GET", "/api/ca/"+id+"/phieu", nil, "")
 	y["ma_rieng"] = k["thi_sinh"].([]any)[1].(map[string]any)["ma_rieng"].(string)
@@ -380,7 +380,7 @@ func TestMaCaVaSoBaoDanh(t *testing.T) {
 	x.ok("POST", "/api/tt/ky/"+id+"/tron", map[string]any{}, "")
 	k2, _ := x.ok("POST", "/api/tt/ky/"+id+"/mo-ca", map[string]any{}, "")
 	if k2["ma"] != k["ma"] {
-		t.Error("mở lại ca mà mã đổi", k["ma"], k2["ma"])
+		t.Error("mở lại kỳ thi mà mã đổi", k["ma"], k2["ma"])
 	}
 }
 
@@ -391,7 +391,7 @@ func TestDoMaCaBiChan(t *testing.T) {
 		x.goi("GET", "/api/ts/ca?ma=000000", nil, "")
 	}
 	if m, _, _ := x.goi("GET", "/api/ts/ca?ma="+ma, nil, ""); m != 429 {
-		t.Fatal("dò mã ca thi không bị chặn", m)
+		t.Fatal("dò mã kỳ thi không bị chặn", m)
 	}
 }
 
@@ -496,7 +496,7 @@ func TestQuyenTruyCap(t *testing.T) {
 	}
 	ho.ok("POST", lenh, map[string]any{"lenh": "cong_gio", "sbd": []string{"000001"}, "phut": 5}, "")
 	if ma, _, _ := ho.goi("GET", "/api/ca/"+id, nil, ""); ma != 403 {
-		t.Error("người coi hộ vào được trang điều khiển ca thi", ma)
+		t.Error("người coi hộ vào được trang điều khiển kỳ thi", ma)
 	}
 }
 
@@ -562,7 +562,7 @@ func TestCaCuaBanCuVanDungDuoc(t *testing.T) {
 	y = bat(t, x.dir) // mã đã đọc cho học sinh thì tắt mở máy chủ không được đổi
 	y.ok("POST", "/api/gv/dang-nhap", map[string]string{"dang_nhap": "quantri", "mat_khau": mk}, "")
 	if k2, _ := y.ok("GET", "/api/ca/"+id, nil, ""); k2["ma"] != k["ma"] {
-		t.Fatalf("mã ca thi đổi sau khi mở lại máy chủ: %v thành %v", k["ma"], k2["ma"])
+		t.Fatalf("mã kỳ thi đổi sau khi mở lại máy chủ: %v thành %v", k["ma"], k2["ma"])
 	}
 	p := y.vaoThi(k["ma"].(string), "000001")
 	for _, l := range []map[string]any{{"lenh": "mo_de"}, {"lenh": "ket_thuc", "ep": true}, {"lenh": "mo_dap_an"}} {

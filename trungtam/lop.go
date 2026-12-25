@@ -195,7 +195,7 @@ func (t *TrungTam) ThemLop(id string, ds []ThiSinh, doiSBD bool) error {
 		}
 		for _, s := range ds {
 			if lop[KhoaLop(s.Lop)] {
-				return fmt.Errorf("lớp %s đã có trong ca thi này. Muốn thay danh sách thì bỏ lớp đó trước", s.Lop)
+				return fmt.Errorf("lớp %s đã có trong kỳ thi này. Muốn thay danh sách thì bỏ lớp đó trước", s.Lop)
 			}
 		}
 		if err := tranhTrung(ds, sbdCu, doiSBD); err != nil {

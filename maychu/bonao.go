@@ -430,7 +430,7 @@ func (m *MayChu) duongBoNao(x *http.ServeMux) {
 				return nil, loi(403, "Kỳ thi này của giáo viên khác.")
 			}
 			if len(m.caCuaKy(y.Ky)) > 0 {
-				return nil, loi(400, "Ca thi của đề này đang mở. Đóng ca thi trước rồi mới thêm câu được.")
+				return nil, loi(400, "Kỳ thi của đề này đang mở. Đóng kỳ thi trước rồi mới thêm câu được.")
 			}
 			m.boDuyet(y.Ky)
 		}

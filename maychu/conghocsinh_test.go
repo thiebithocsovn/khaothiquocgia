@@ -13,7 +13,7 @@ func TestCongHocSinhTraTenRoiVao(t *testing.T) {
 	const vao = "/api/ts/dang-nhap"
 	y := map[string]string{"sbd": "000001", "ma_ca": "123456"}
 	if m, k, _ := em.goi("POST", tra, y, ""); m != 404 || k["ho_ten"] != nil {
-		t.Fatal("chưa mở ca", m, k)
+		t.Fatal("chưa mở kỳ thi", m, k)
 	}
 	id, ma := x.moCaMau()
 	_, c, _, _ := x.m.caTheoMa(ma)
@@ -60,7 +60,7 @@ func TestCongHocSinhTraTenRoiVao(t *testing.T) {
 	em.ok("POST", tra, map[string]string{"sbd": "000002", "ma_ca": ma}, "")
 	x.ok("POST", lenh, map[string]any{"lenh": "ket_thuc", "ep": true}, "")
 	if m, k, _ := em.goi("POST", tra, y, ""); m != 409 || k["ho_ten"] != nil {
-		t.Fatal("vẫn hiện tên sau khi kết thúc ca", m, k)
+		t.Fatal("vẫn hiện tên sau khi kết thúc kỳ thi", m, k)
 	}
 }
 
@@ -93,11 +93,11 @@ func TestCongHocSinhBaoVeVaTrungCa(t *testing.T) {
 	id2, ma2 := x.moCaMau()
 	k, _ = em.ok("POST", tra, map[string]string{"sbd": "000001", "ma_ca": ma2}, "")
 	if k["ca"] != id2 || k["ho_ten"] == nil {
-		t.Fatal("không vào được ca thứ hai", k)
+		t.Fatal("không vào được kỳ thi thứ hai", k)
 	}
 	// Đã xem tên ở ca này thì không vào nhầm sang ca kia được.
 	if m, _, _ := em.goi("POST", "/api/ts/dang-nhap", map[string]string{"sbd": "000001", "ma_ca": ma2, "ca": id, "ho_ten": y["ho_ten"]}, ""); m != 409 {
-		t.Fatal("vào nhầm ca", m)
+		t.Fatal("vào nhầm kỳ thi", m)
 	}
 	em.ok("POST", "/api/ts/dang-nhap", y, "")
 }

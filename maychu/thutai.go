@@ -27,7 +27,7 @@ func ThuTai(n int, bao func(string, ...any)) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	bao("Một ca thử · %d em giả lập · 10 câu mỗi em. Chỉ đo máy và ổ đĩa tạm, chưa đo mạng hay trình duyệt.", n)
+	bao("Một kỳ thi thử · %d em giả lập · 10 câu mỗi em. Chỉ đo máy và ổ đĩa tạm, chưa đo mạng hay trình duyệt.", n)
 	m, err := Mo(dir)
 	if err != nil {
 		return err
@@ -150,7 +150,7 @@ func ThuTai(n int, bao func(string, ...any)) error {
 			return err
 		}
 		if p.Ca != id || p.HoTen != ds[i].HoTen || p.Lop != ds[i].Lop {
-			return fmt.Errorf("sai họ tên, lớp hoặc sai ca")
+			return fmt.Errorf("sai họ tên, lớp hoặc sai kỳ thi")
 		}
 		p.SBD, p.MaCa, p.May, p.GiaoDien = ds[i].SBD, ma, "may-"+ds[i].SBD, trungtam.GiaoDienHaiPhan
 		var k truong.KetQuaDangNhap

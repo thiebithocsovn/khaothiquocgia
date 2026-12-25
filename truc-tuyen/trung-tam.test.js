@@ -142,7 +142,7 @@ test('máy chủ gửi số liệu, chỉ phải gửi lại phần đã đổi;
 test('lệnh chờ máy chủ bật lên, làm đúng một lượt, mật khẩu tạm chỉ xem được một lần', async () => {
   const q = await chuHe(), m = await noiMay(q);
   await dongBo(m);
-  assert.deepEqual(await khach().ok('/api/may/goi?may=' + m.id), { co: false, xem: false });
+  assert.deepEqual(await khach().ok('/api/may/goi?may=' + m.id), { co: false, xem: false, sau: 0 });
   const { lenh: [id] } = await q.ok('/api/qt/lenh', { may: [m.id], loai: 'tai_khoan', y: { id: 'a1', lenh: 'dat_lai' } });
   assert.equal((await khach().ok('/api/may/goi?may=' + m.id)).co, true, 'máy hỏi nhanh thì biết có lệnh');
   let r = await dongBo(m);
@@ -520,9 +520,9 @@ test('bộ nhớ đệm của Vercel hỏng hay trống thì máy vẫn biết c
   for (const dem of [{ get: async () => { throw new Error('hỏng'); }, set: async () => { throw new Error('hỏng'); } }, { get: async () => null, set: async () => {} }]) {
     const b = taoBao(dem, () => gio);
     await b.coLenh(['m1']); await b.dangXem();
-    assert.deepEqual(await b.hoi('m1'), { co: true, xem: true });
+    assert.deepEqual(await b.hoi('m1'), { co: true, xem: true, sau: 15 });
     await b.het('m1');
-    assert.deepEqual(await b.hoi('m1'), { co: false, xem: true });
+    assert.deepEqual(await b.hoi('m1'), { co: false, xem: true, sau: 15 });
   }
   let kho = null; const chung = { get: async () => kho, set: async (k, v) => { kho = JSON.parse(JSON.stringify(v)); } };
   const a = taoBao(chung, () => gio), b = taoBao(chung, () => gio); // hai hàm chạy song song
@@ -536,4 +536,56 @@ test('chưa nối cơ sở dữ liệu thì báo rõ, không sập', async () =>
   app = taoUngDung({ pool: null, maThietLap: MA, biMat: 'x' });
   assert.deepEqual(await khach().ok('/api/qt/tinh-trang'), { csdl: false, da_thiet_lap: false, dang_nhap: false });
   assert.equal((await khach()('/api/qt/dang-nhap', { dang_nhap: 'a', mat_khau: 'b' })).ma, 503);
+});
+
+test('trang tổng chỉ tải phần vừa đổi, đông máy thì chia nhiều lượt', async () => {
+  const q = await chuHe(), a = await noiMay(q, 'Máy A'), b = await noiMay(q, 'Máy B');
+  await dongBo(a); await dongBo(b);
+  const hoi = (moc, them = '') => q.ok(`/api/qt/tong?phan=truong,tai_khoan&moc=truong:${moc},tai_khoan:${moc}${them}`);
+  let k = await hoi(0);
+  assert.deepEqual(Object.keys(k.phan.tai_khoan).sort(), [a.id, b.id].sort());
+  assert.equal(k.con, undefined);
+  assert.match(k.phan.truong[a.id][0].ma_chung, /^KT/);
+  // Không có gì đổi thì không gửi gì.
+  gio += 120_000;
+  const cu = k; k = await hoi(cu.gio, '&bam=' + cu.bam);
+  assert.equal(k.phan, undefined);
+  // Một máy đổi thì chỉ gửi phần đó của máy đó, dù máy ấy gửi kèm cả phần không đổi.
+  await dongBo(b, {}, { ...PHAN, tai_khoan: [...PHAN.tai_khoan, { ...PHAN.tai_khoan[0], id: 'a2', dang_nhap: 'hai' }] });
+  k = await hoi(cu.gio, '&bam=' + cu.bam);
+  assert.deepEqual(k.phan, { truong: {}, tai_khoan: { [b.id]: k.phan.tai_khoan[b.id] } });
+  assert.equal(k.phan.tai_khoan[b.id].length, 2);
+  // Trang mở từ trước khi có cách tải này vẫn nhận đủ như cũ.
+  assert.equal(Object.keys((await q.ok('/api/qt/tong?phan=truong,tai_khoan')).phan.tai_khoan).length, 2);
+});
+
+test('số liệu quá cỡ một lần trả lời thì chia trang, ghép lại không sót', async () => {
+  const q = await chuHe(), id = [], to = n => Array.from({ length: 2500 }, (_, i) => ({ id: `${n}-${i}`, ten: 'Nguyễn Thị Minh Khai ' + i, dang_nhap: `gv${i}`, truong: 't1', ten_truong: 'Trường '.repeat(60) }));
+  for (let i = 0; i < 5; i++) { const m = await noiMay(q, 'Máy ' + i); id.push(m.id); const n = to(i); await dongBo(m, { bam: { tai_khoan: bam(n) }, phan: { tai_khoan: n } }); }
+  const co = {}; let sau = '', luot = 0;
+  do {
+    const r = await q('/api/qt/tong?phan=tai_khoan&moc=tai_khoan:0&sau=' + sau); assert.equal(r.ma, 200);
+    assert.ok(Buffer.byteLength(JSON.stringify(r.k)) < 4_400_000, 'một lần trả lời phải nằm trong giới hạn 4,5 MB của Vercel');
+    for (const [m, ds] of Object.entries(r.k.phan.tai_khoan)) { assert.equal(co[m], undefined, 'gửi lặp'); co[m] = ds.length; }
+    sau = r.k.con || ''; luot++;
+  } while (sau && luot < 20);
+  assert.ok(luot > 1);
+  assert.deepEqual(co, Object.fromEntries(id.map(x => [x, 2500])));
+});
+
+test('trang tổng điều nhịp hỏi của các máy: có người xem thì hỏi dày, vắng thì theo số máy', async () => {
+  const q = await chuHe(), m = await noiMay(q), sau = async () => (await khach().ok('/api/may/goi?may=' + m.id)).sau;
+  assert.equal(await sau(), 0);
+  await q.ok('/api/qt/tong?phan=truong');
+  assert.equal(await sau(), 15);
+  gio += 5 * 60_000;
+  assert.equal(await sau(), 60, 'vừa có người xem: họ hay mở lại');
+  gio += 30 * 60_000;
+  assert.equal(await sau(), 0);
+  assert.equal((await dongBo(m)).nghi, 60, 'ít máy thì lệnh tới trong vòng một phút');
+  await pool.query("INSERT INTO kt.may (id, ten, bam_khoa, khoa_cong, noi_luc) SELECT 'gia'||i, 'Máy '||i, '', '', 0 FROM generate_series(1,20) i");
+  assert.equal((await dongBo(m)).nghi, 180);
+  await pool.query("INSERT INTO kt.may (id, ten, bam_khoa, khoa_cong, noi_luc) SELECT 'dong'||i, 'Máy '||i, '', '', 0 FROM generate_series(1,40) i");
+  assert.equal((await dongBo(m)).nghi, 300);
+  assert.equal((await q.ok('/api/qt/tong?phan=truong')).nghi, 300, 'trang tổng biết để không vội báo máy tắt');
 });

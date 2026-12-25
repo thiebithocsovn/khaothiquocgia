@@ -75,7 +75,7 @@ ON CONFLICT (sbd, cau) DO UPDATE SET gia_tri=excluded.gia_tri, lan=excluded.lan,
 )
 
 var (
-	errDaDong     = errors.New("ca thi đã đóng")
+	errDaDong     = errors.New("kỳ thi đã đóng")
 	ErrCanChepLai = errors.New("bản sao không còn khớp, cần chép lại từ đầu")
 )
 

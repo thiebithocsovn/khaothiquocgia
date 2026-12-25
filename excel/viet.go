@@ -82,14 +82,14 @@ func viet(them func(*excelize.File), ds ...Trang) []byte {
 }
 
 func MauCauHoi() []byte {
-	dan := "Một phòng máy có 40 máy tính, trong đó 10% đang bảo trì. Trong một ca thi, mỗi máy còn lại phục vụ một học sinh."
+	dan := "Một phòng máy có 40 máy tính, trong đó 10% đang bảo trì. Trong một đợt thi, mỗi máy còn lại phục vụ một học sinh."
 	h := [][]any{
 		{1, "TN", "Nghiệm của phương trình $2x - 6 = 0$ là", "$x = 3$", "$x = -3$", "$x = 2$", "$x = 6$", "A", 0.75, "", "", "", ""},
 		{2, "TN", "Giá trị của biểu thức $\\sqrt{16} + \\sqrt{9}$ là", "5", "7", "12", "25", "B", 0.75, "", "", "", ""},
 		{3, "TN", "Cho tam giác $ABC$ vuông tại $A$ như hình vẽ, $AB = 3$ cm, $AC = 4$ cm. Độ dài cạnh $BC$ là", "5 cm", "7 cm", "$\\sqrt{7}$ cm", "25 cm", "A", 0.75, "", "", "", ""},
 		{4, "TN", "Đồ thị hàm số $y = 2x^2$ đi qua điểm nào sau đây?", "$(1;\\,2)$", "$(2;\\,1)$", "$(-1;\\,-2)$", "$(0;\\,2)$", "A", 0.75, "", "", "", ""},
-		{5, "TN", "Số học sinh nhiều nhất có thể thi trong một ca là", "36", "30", "40", "4", "A", 0.75, "", "Phòng máy", dan, ""},
-		{6, "TN", "Cần ít nhất bao nhiêu ca để 100 học sinh thi xong?", "2", "3", "4", "5", "B", 0.75, "", "Phòng máy", "", "x"},
+		{5, "TN", "Số học sinh nhiều nhất có thể thi trong một đợt là", "36", "30", "40", "4", "A", 0.75, "", "Phòng máy", dan, ""},
+		{6, "TN", "Cần ít nhất bao nhiêu đợt để 100 học sinh thi xong?", "2", "3", "4", "5", "B", 0.75, "", "Phòng máy", "", "x"},
 		{7, "DS", "Cho phương trình $x^2 - 5x + 6 = 0$.", "Biệt thức $\\Delta = 1$.", "Phương trình có hai nghiệm phân biệt.", "Tổng hai nghiệm bằng $-5$.", "$x = 2$ là một nghiệm.", "Đ,Đ,S,Đ", 1.75, "", "", "", ""},
 		{8, "DS", "Cho đường tròn $(O)$ có bán kính 5 cm.", "Đường kính bằng 10 cm.", "Chu vi bằng $10\\pi$ cm.", "Diện tích bằng $10\\pi$ cm².", "Dây lớn nhất dài 5 cm.", "Đ,Đ,S,S", 1.75, "", "", "", ""},
 		{9, "TLN", "Tính $\\dfrac{3}{4} + \\dfrac{7}{4}$. Viết kết quả ở dạng số thập phân.", "", "", "", "", "2,5", 1, "", "", "", ""},

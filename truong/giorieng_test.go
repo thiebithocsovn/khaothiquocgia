@@ -85,11 +85,11 @@ func TestGioRiengTuThuBaiTheoTungEm(t *testing.T) {
 	b.gio += 30 * motPhut
 	b.lam(p2)
 	if l := b.ca.TuKetLuc(); l != mo+90*motPhut+anHan {
-		t.Fatal("ca tự kết thúc khi em cuối cùng hết giờ:", (l-mo)/motPhut)
+		t.Fatal("kỳ thi tự kết thúc khi em cuối cùng hết giờ:", (l-mo)/motPhut)
 	}
 	b.gio = mo + motGio + anHan + 1
 	if b.hetGio(true) {
-		t.Fatal("em 2 còn 30 phút mà ca đã kết thúc")
+		t.Fatal("em 2 còn 30 phút mà kỳ thi đã kết thúc")
 	}
 	if b.dong1("001").NopKieu != "het_gio" || b.dong1("002").NopLuc != 0 {
 		t.Fatal("chỉ được thu bài em đã hết giờ")
@@ -99,7 +99,7 @@ func TestGioRiengTuThuBaiTheoTungEm(t *testing.T) {
 	}
 	b.gio = mo + 90*motPhut + anHan + 1
 	if !b.hetGio(true) {
-		t.Fatal("mọi em đã hết giờ và đã quá giờ nhận vào thì ca phải tự kết thúc")
+		t.Fatal("mọi em đã hết giờ và đã quá giờ nhận vào thì kỳ thi phải tự kết thúc")
 	}
 	if err := b.ca.MoDapAn(b.ma.DapAn, "Máy chủ"); err != nil {
 		t.Fatal(err)

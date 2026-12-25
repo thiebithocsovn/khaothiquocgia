@@ -345,7 +345,7 @@ func (m *MayChu) motLenhTK(n nguoiDung, y lenhTK) (map[string]string, error) {
 				return nil, err
 			}
 			if len(ds) > 0 {
-				return nil, loi(400, fmt.Sprintf("Người này còn %d đề và ca thi. Khóa tài khoản thì vẫn giữ được đề, bài làm và điểm.", len(ds)))
+				return nil, loi(400, fmt.Sprintf("Người này còn %d đề và kỳ thi. Khóa tài khoản thì vẫn giữ được đề, bài làm và điểm.", len(ds)))
 			}
 		}
 	}
@@ -391,7 +391,7 @@ func (m *MayChu) motLenhTK(n nguoiDung, y lenhTK) (map[string]string, error) {
 			ct += " thành " + tenVai[y.VaiMoi]
 		case "tu_mo_ca":
 			t.TuMoCa = y.Bat
-			ct += map[bool]string{true: ": được tự mở ca thi", false: ": phải xin duyệt từng ca"}[y.Bat]
+			ct += map[bool]string{true: ": được tự mở kỳ thi", false: ": phải xin duyệt từng kỳ thi"}[y.Bat]
 		case "chia_de":
 			t.KhongChia = !y.Bat
 			ct += map[bool]string{true: ": được chia sẻ đề", false: ": không được chia sẻ đề"}[y.Bat]
@@ -441,13 +441,13 @@ func (m *MayChu) motLenhTK(n nguoiDung, y lenhTK) (map[string]string, error) {
 		case "xoa":
 			for ky, x := range ch.Ca {
 				if x.Chu == y.ID {
-					return loi(400, "Người này còn ca thi trên máy chủ. Khóa tài khoản thì vẫn giữ được bài làm và điểm.")
+					return loi(400, "Người này còn kỳ thi trên máy chủ. Khóa tài khoản thì vẫn giữ được bài làm và điểm.")
 				}
 				if x.PhuTrach == y.ID {
 					if c := m.ca[ky]; c != nil {
 						ky = c.ThongTin().Ten
 					}
-					return loi(400, "Người này đang được giao trông coi ca thi “"+ky+"”. Giao cho người khác trước.")
+					return loi(400, "Người này đang được giao phụ trách kỳ thi “"+ky+"”. Giao cho người khác trước.")
 				}
 			}
 			ch.boTaiKhoan(y.ID)

@@ -96,7 +96,7 @@ func (m *MayChu) tsDangNhap(w http.ResponseWriter, r *http.Request) (any, error)
 		// Kiểm tra lại đúng ca và đúng học sinh đã hiện trước khi bấm nút.
 		ky, c, the, err = m.caCuaPhieu(r, &y)
 		if err == nil && ky != y.Ca {
-			err = loi(409, "Ca thi đã thay đổi. Em kiểm tra lại số báo danh.")
+			err = loi(409, "Kỳ thi đã thay đổi. Em kiểm tra lại số báo danh.")
 		}
 		if err == nil {
 			var ten string

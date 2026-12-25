@@ -2,7 +2,7 @@
 import { $, h, thay, api, diem, gioGiay, gioPhut, ngay, congThuc, lam } from './chung.js';
 
 const q = new URLSearchParams(location.search), ca = encodeURIComponent(q.get('ca') || ''), T = `/api/ca/${ca}/phieu-nop`;
-const CACH = { tu_nop: 'Học sinh tự nộp', het_gio: 'Tự nộp khi hết giờ', giam_thi: 'Giám thị thu bài', tu_khoa: 'Khóa khi kết thúc ca thi' };
+const CACH = { tu_nop: 'Học sinh tự nộp', het_gio: 'Tự nộp khi hết giờ', giam_thi: 'Giám thị thu bài', tu_khoa: 'Khóa khi kết thúc kỳ thi' };
 const chu = i => String.fromCharCode(65 + i);
 const o = (a, b) => b && h('div', h('dt', a), h('dd', b));
 
@@ -69,7 +69,7 @@ async function tram() {
   const nut = h('button.nut', { onclick: () => { dung = !dung; nut.textContent = dung ? 'In tiếp' : 'Tạm dừng'; dat(dung ? 'Đang tạm dừng. Bài mới nộp vẫn được giữ lại, chờ in.' : 'Đang chờ bài nộp…'); } }, 'Tạm dừng');
   const dat = (s, loi) => { tt.textContent = s; tt.classList.toggle('loi', !!loi); };
   const ten = h('h1', 'Trạm in phiếu nộp bài');
-  thay($('#goc'), h('section.tram', h('div.to.xep', ten, tt, h('p.dem-lon', so, ' phiếu đã gửi lệnh in từ khi mở trạm'), h('div.hang', nut), h('p.mo.nho', 'Để cửa sổ này mở và ở phía trước trong suốt ca thi. Mở thêm trạm in ở máy khác cũng không in trùng.'), ds)), to);
+  thay($('#goc'), h('section.tram', h('div.to.xep', ten, tt, h('p.dem-lon', so, ' phiếu đã gửi lệnh in từ khi mở trạm'), h('div.hang', nut), h('p.mo.nho', 'Để cửa sổ này mở và ở phía trước trong suốt kỳ thi. Mở thêm trạm in ở máy khác cũng không in trùng.'), ds)), to);
   document.title = 'Trạm in phiếu nộp bài';
   dat('Đang chờ bài nộp…');
   while (true) {
@@ -87,7 +87,7 @@ async function tram() {
         ds.prepend(h('li', `${gioPhut(Date.now())}  ${b.sbd}  ${b.ho_ten}`));
         while (ds.children.length > 12) ds.lastChild.remove();
         nghi = d.con ? 200 : 1000;
-      } else dat(d.trang_thai === 'cho' ? 'Ca thi chưa bắt đầu. Trạm in tự chạy khi có bài nộp.' : 'Đang chờ bài nộp…');
+      } else dat(d.trang_thai === 'cho' ? 'Kỳ thi chưa bắt đầu. Trạm in tự chạy khi có bài nộp.' : 'Đang chờ bài nộp…');
     } catch (e) {
       if (e.ma === 401) return thay($('#goc'), h('main.giua', h('div.to.xep', h('h1', 'Trạm in cần đăng nhập'), h('p', 'Đăng nhập tài khoản giáo viên trong cửa sổ này, rồi mở lại trạm in từ bước Tổ chức thi hoặc chạy lại Tram-in.cmd.'), h('a.nut.chinh', { href: '/giao-vien' }, 'Đăng nhập'))));
       dat(e.message + ' Trạm in tự thử lại.', true); nghi = 4000;

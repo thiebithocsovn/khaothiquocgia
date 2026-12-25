@@ -421,7 +421,7 @@ const (
 // Nap ghép các bảng vừa đọc vào bản đồ. File được coi là đủ cả chương trình: yêu cầu không còn trong file thì đánh dấu.
 func (b *BanDo) Nap(bs [][][]string) (KetNap, error) { return b.nap(bs, false) }
 
-// NapThem ghép một phần, như phân phối chương trình của một học kì, và giữ nguyên phần đang có.
+// NapThem ghép một phần, như phân phối chương trình của một học kỳ, và giữ nguyên phần đang có.
 func (b *BanDo) NapThem(bs [][][]string) (KetNap, error) { return b.nap(bs, true) }
 
 func (b *BanDo) nap(bs [][][]string, them bool) (k KetNap, err error) {

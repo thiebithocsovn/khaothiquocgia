@@ -123,6 +123,12 @@ func Mo(f string) (*TrungTam, error) {
 			return nil, err
 		}
 	}
+	for _, cu := range []string{"Ca thi mới", "Ca thi thử"} { // tên mặc định của các bản trước
+		if _, err := db.Exec("UPDATE ky_thi SET ten=? WHERE ten=?", TenKyThi(cu), cu); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
 	return &TrungTam{db: db}, nil
 }
 
@@ -843,7 +849,7 @@ func (t *TrungTam) XuatBangDiem(id string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	bd := excel.Trang{Ten: "Bảng điểm", Dau: []string{k.Ten, k.Mon}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Trường", "Phòng", "Mã đề", "Điểm", "Lần rời màn hình", "Cảnh báo gian lận", "Cộng giờ (phút)", "Bài muộn"}, Rong: []float64{12, 28, 13, 8, 28, 10, 9, 9, 16, 17, 15, 11}}
+	bd := excel.Trang{Ten: "Bảng điểm", Dau: []string{TieuDeBienBan(k.Ten), k.Mon}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Trường", "Phòng", "Mã đề", "Điểm", "Lần rời màn hình", "Cảnh báo gian lận", "Cộng giờ (phút)", "Bài muộn"}, Rong: []float64{12, 28, 13, 8, 28, 10, 9, 9, 16, 17, 15, 11}}
 	theoCau := map[int][2]int{} // câu gốc -> số em đúng trọn, số em làm
 	dapAn := map[string]DapAnDe{}
 	for _, d := range da {
@@ -933,7 +939,7 @@ func (t *TrungTam) XuatDapAn(id string) ([]byte, error) {
 
 // TaoMau dựng sẵn một kỳ thi thử với câu hỏi và danh sách mẫu, đã trộn xong.
 func (t *TrungTam) TaoMau(soEm int, chu string, truong ...[2]string) (string, error) {
-	id, err := t.TaoKy(KyThi{Chu: chu, Ten: "Ca thi thử", Mon: "Toán", GioDuKien: time.Now().Add(15 * time.Minute).Truncate(5 * time.Minute), ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101,
+	id, err := t.TaoKy(KyThi{Chu: chu, Ten: "Kỳ thi thử", Mon: "Toán", GioDuKien: time.Now().Add(15 * time.Minute).Truncate(5 * time.Minute), ThoiLuong: 45 * 60, SoMaDe: 4, MaDeDau: 101,
 		CaiDat: CaiDat{LoaiHinh: TaiTruong, Thang10: true, Phieu: PhieuNop{InDapAn: true, InCauHoi: true}}})
 	if err != nil {
 		return "", err

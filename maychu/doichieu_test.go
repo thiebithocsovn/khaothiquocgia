@@ -237,7 +237,7 @@ func TestSoLieuKhopOMoiNoiLuu(t *testing.T) {
 			}
 			for i, g := range bai {
 				if trongTep[e][i+1] != g {
-					t.Errorf("tệp ca thi, em %v câu %d: có %q, muốn %q", e, i+1, trongTep[e][i+1], g)
+					t.Errorf("tệp kỳ thi, em %v câu %d: có %q, muốn %q", e, i+1, trongTep[e][i+1], g)
 				}
 			}
 		}
@@ -313,7 +313,7 @@ func TestSoLieuKhopOMoiNoiLuu(t *testing.T) {
 	_, raw := x.ok("GET", "/api/gv/tong-hop?ca="+strings.Join(kys, ","), nil, "")
 	var th struct{ Em []map[string]any }
 	json.Unmarshal(raw, &th)
-	theoEm("tổng hợp nhiều ca", th.Em, func(d map[string]any) (float64, bool) {
+	theoEm("tổng hợp nhiều kỳ thi", th.Em, func(d map[string]any) (float64, bool) {
 		v, _ := d["diem"].([]any)[0].(float64)
 		return v, d["vang"].([]any)[0].(bool)
 	})

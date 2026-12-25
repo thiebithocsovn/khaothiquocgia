@@ -41,7 +41,7 @@ func dungCa(t *testing.T, soEm int) *bo {
 
 func dungCaVoi(t *testing.T, soEm int, cau []CauThi, da DapAnDe, cd CaiDat, them ...func(*goi.ThongTin)) *bo {
 	t.Helper()
-	b := &bo{t: t, gio: 1_800_000_000_000, f: filepath.Join(t.TempDir(), "Ca thi số 1.db")}
+	b := &bo{t: t, gio: 1_800_000_000_000, f: filepath.Join(t.TempDir(), "Kỳ thi số 1.db")}
 	b.ma = goi.Ma{Nap: matma.TaoMa(), MoDe: matma.TaoMa(), DapAn: matma.TaoMa()}
 	var ts []ThiSinh
 	for i := 1; i <= soEm; i++ {

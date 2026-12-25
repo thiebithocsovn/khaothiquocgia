@@ -9,8 +9,8 @@ import { LOAI } from './soan-cau.js';
 
 const NHAC = 'Người nhận xem được câu hỏi và đáp án, không thấy danh sách học sinh và điểm. Họ lấy bản riêng để dùng, đề gốc không đổi.';
 const dangThi = x => ['cho', 'dang_thi'].includes(x.ca?.trang_thai) || x.cac_ca?.some(c => ['cho', 'dang_thi'].includes(c.trang_thai));
-const canhThi = x => dangThi(x) && h('p.bao.canh', 'Đề này đang có ca thi chưa xong. Chia bây giờ là người nhận biết đề và đáp án trước khi thi xong.');
-const oNhan = () => h('label.o', 'Lời nhắn', h('textarea', { name: 'loi_nhan', rows: 2, maxlength: 300, placeholder: 'Ví dụ: đề kiểm tra giữa kì khối 6, thầy cô dùng chung' }), h('small', 'Không bắt buộc'));
+const canhThi = x => dangThi(x) && h('p.bao.canh', 'Đề này đang có kỳ thi chưa xong. Chia bây giờ là người nhận biết đề và đáp án trước khi thi xong.');
+const oNhan = () => h('label.o', 'Lời nhắn', h('textarea', { name: 'loi_nhan', rows: 2, maxlength: 300, placeholder: 'Ví dụ: đề kiểm tra giữa kỳ khối 6, thầy cô dùng chung' }), h('small', 'Không bắt buộc'));
 
 /** hopChia mở hộp chọn người nhận của một đề, kèm danh sách đang chia để thu hồi. Trả về true khi có thay đổi. */
 export async function hopChia(k) {
@@ -67,7 +67,7 @@ export async function veChiaDe(khung, di, toi) {
   const noi = h('div'), qt = toi.vai_tro !== 'giao_vien';
   const taiLai = async () => { [nhan, da] = await doc(); ve(); };
   const chiaMoi = async ev => { const nut = ev.currentTarget; await lam(nut, async () => { const x = await chonDe({ ten: 'Chia đề nào?', moTa: qt ? 'Chọn đề của bất kỳ giáo viên nào bạn quản lý.' : 'Chọn một đề của bạn.', moi: true }); if (x && await hopChia(x)) await taiLai(); }); };
-  const dungDe = d => async () => { const r = await api(`/api/tt/duoc-chia/${d.ky}/dung`, {}); mach('Đã có bản riêng của bạn. Thêm danh sách học sinh rồi mở ca thi.'); di('thi/' + r.id); };
+  const dungDe = d => async () => { const r = await api(`/api/tt/duoc-chia/${d.ky}/dung`, {}); mach('Đã có bản riêng của bạn. Thêm danh sách học sinh rồi mở kỳ thi.'); di('thi/' + r.id); };
   function ve() {
     thay(noi, h('section.nhom', h('h2', 'Đề được chia cho bạn', h('small', nhan.ds.length)), !nhan.ds.length ? h('div.to', h('p.mo', 'Chưa có đề nào. Đề đồng nghiệp hoặc quản trị chia cho bạn sẽ hiện ở đây.')) : h('div.luoi-de', nhan.ds.map(d => h('article.to.the-de', h('div.dau-de', h('h3', d.ten), d.moi && h('span.nhan-moi', 'Mới')), h('p.mo.nho', [d.mon, `${d.so_cau} câu`, `${d.thoi_luong / 60} phút`].filter(Boolean).join(' · ')),
       h('p.nho', 'Người soạn: ', h('b', d.chu_ten || 'Không rõ'), toi.nhieu_truong && d.ten_truong && d.ten_truong !== toi.ten_truong && ', ' + d.ten_truong, h('br'), `Chia ngày ${ngay(d.luc)}`, d.nguoi_ten && d.nguoi !== d.chu && ` bởi ${d.nguoi_ten}`), d.loi_nhan && h('p.loi-nhan', d.loi_nhan),

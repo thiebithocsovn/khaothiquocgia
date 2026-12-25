@@ -22,7 +22,7 @@ func TestChepCaSangThuMucKhac(t *testing.T) {
 		t.Fatal(err)
 	}
 	if ds, _ := os.ReadDir(filepath.Dir(den)); len(ds) != 2 {
-		t.Fatal("chỉ được có tệp ca và thư mục tệp nộp:", ds)
+		t.Fatal("chỉ được có tệp kỳ thi và thư mục tệp nộp:", ds)
 	}
 	cuoi := filepath.Join(t.TempDir(), "ca1.db")
 	if err := DoiChoCa(den, cuoi); err != nil {
@@ -45,7 +45,7 @@ func TestChepCaSangThuMucKhac(t *testing.T) {
 	// Máy cũ vẫn chạy tiếp được.
 	b.gui(p, TraLoiGui{1, 2, "B"})
 	if b.cau("001")[1] != "B" {
-		t.Error("chép xong thì ca ở thư mục cũ hỏng")
+		t.Error("chép xong thì kỳ thi ở thư mục cũ hỏng")
 	}
 
 	// Người dùng chỉ chép tệp .db, quên thư mục tệp nộp.

@@ -20,8 +20,8 @@ const di = d => { if (location.hash === '#/' + d) veTrang(); else location.hash 
 
 // ---------- Đăng nhập, đăng ký ----------
 
-const HUONG_DAN = () => h('section', h('h2', 'Tài khoản giáo viên'), h('ul', h('li', 'Đăng ký một lần, dùng cho mọi ca thi.'), h('li', 'Có mã đăng ký của trường thì dùng được ngay. Không có mã thì chờ quản trị trường duyệt.'), h('li', 'Quên mật khẩu thì nhờ quản trị của trường đặt lại.')));
-const HUONG_DAN_TRUONG = () => h('section', h('h2', 'Sau khi gửi'), h('ul', h('li', 'Quản trị hệ thống gọi cho trường để xác minh rồi duyệt.'), h('li', 'Bạn đăng nhập, tạo mã đăng ký và gửi cho giáo viên của trường.'), h('li', 'Giáo viên trường nào chỉ thấy ca thi của trường đó.')));
+const HUONG_DAN = () => h('section', h('h2', 'Tài khoản giáo viên'), h('ul', h('li', 'Đăng ký một lần, dùng cho mọi kỳ thi.'), h('li', 'Có mã đăng ký của trường thì dùng được ngay. Không có mã thì chờ quản trị trường duyệt.'), h('li', 'Quên mật khẩu thì nhờ quản trị của trường đặt lại.')));
+const HUONG_DAN_TRUONG = () => h('section', h('h2', 'Sau khi gửi'), h('ul', h('li', 'Quản trị hệ thống gọi cho trường để xác minh rồi duyệt.'), h('li', 'Bạn đăng nhập, tạo mã đăng ký và gửi cho giáo viên của trường.'), h('li', 'Giáo viên trường nào chỉ thấy kỳ thi của trường đó.')));
 let ghiChu = HUONG_DAN;
 function theVao(con, ky = true) {
   dungLai?.(); dungLai = null;
@@ -110,7 +110,7 @@ async function dangKyTruong() {
   const cacTinh = (await api('/api/truong-mo').catch(() => ({}))).cac_tinh || [];
   ghiChu = HUONG_DAN_TRUONG;
   theVao(bieuMau('Đăng ký trường', [
-    h('p.mo', 'Người đăng ký sẽ là quản trị của trường: duyệt giáo viên, cho phép mở ca thi và xem mọi ca thi của trường.'),
+    h('p.mo', 'Người đăng ký sẽ là quản trị của trường: duyệt giáo viên, cho phép mở kỳ thi và xem mọi kỳ thi của trường.'),
     o('Tên trường', 'tt', { minlength: 3, maxlength: 80, autocomplete: 'organization', placeholder: 'Trường THCS Nguyễn Trãi' }), o('Địa chỉ', 'noi', { required: false, maxlength: 120, placeholder: 'Xã, phường' }, 'Giúp phân biệt với trường trùng tên'), oTinh(cacTinh),
     o('Điện thoại hoặc email của trường', 'lh', { maxlength: 80 }, 'Quản trị hệ thống gọi số này để xác minh'),
     o('Họ và tên của bạn', 'ten', { autocomplete: 'name', maxlength: 60 }), o('Tên đăng nhập', 'dn', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 60 }, 'Email, số điện thoại, hoặc chữ không dấu viết liền'),
@@ -129,7 +129,7 @@ function cacMuc() {
   if (toi.vai === 'du_phong') return [['Hệ thống', [['may-chu', 'Máy chủ']]]];
   const thi = toi.vai !== 'trung_tam';
   return [
-    ['Thi', [thi && ['theo-doi', 'Theo dõi'], ['', 'Ca thi'], thi && ['tong-hop', 'Tổng hợp điểm'], thi && ['coi-thi', 'Coi thi hộ']]],
+    ['Thi', [thi && ['theo-doi', 'Theo dõi'], ['', 'Kỳ thi'], thi && ['tong-hop', 'Tổng hợp điểm'], thi && ['coi-thi', 'Coi thi hộ']]],
     ['tat_ca', 'trung_tam'].includes(toi.vai) && ['Soạn đề', [['chia-de', 'Chia sẻ đề', toi.de_moi], ['bo-nao', 'Bộ não đề thi']]],
     qt && ['Quản trị', [['duyet', 'Chờ duyệt', cho], toi.quan_tri && toi.nhieu_truong && ['truong', 'Các trường'], ['tai-khoan', 'Giáo viên'], ['nhat-ky', 'Nhật ký'], (toi.quan_tri || toi.coi_may) && ['may-chu', 'Máy chủ']]],
   ].filter(Boolean).map(([t, ds]) => [t, ds.filter(Boolean)]);
@@ -144,7 +144,7 @@ function nhacViecCho(moi) {
   if (!cu || !a) return;
   if (moi.truong > cu.truong) mach('Có trường mới đăng ký. Mở mục Chờ duyệt để xem.');
   else if (moi.tai_khoan > cu.tai_khoan) mach('Có giáo viên mới đăng ký. Mở mục Chờ duyệt để xem.');
-  else if (moi.ca > cu.ca) mach('Có ca thi mới xin mở. Mở mục Chờ duyệt để xem.');
+  else if (moi.ca > cu.ca) mach('Có kỳ thi mới xin mở. Mở mục Chờ duyệt để xem.');
   if (n > soCho(cu) && location.hash === '#/duyet' && !$('dialog[open]')) veTrang();
 }
 setInterval(async () => {
@@ -202,20 +202,20 @@ function tinhTrang(x) {
 function viTriDuLieu() {
   const ten = toi.tai_cho ? 'Lưu trên máy này' : 'Lưu trên máy chủ trường';
   const xem = () => hop({ ten: 'Dữ liệu và thử tải', nut: null, huy: 'Đóng', noiDung: [
-      h('p', 'Chương trình lưu đề, bài làm và điểm bằng SQLite trên máy chạy KhaoThi.exe. Mỗi ca có một tệp riêng.'),
+      h('p', 'Chương trình lưu đề, bài làm và điểm bằng SQLite trên máy chạy KhaoThi.exe. Mỗi kỳ thi có một tệp riêng.'),
       toi.thu_muc && h('p.link-thi', toi.thu_muc),
-      h('h3', 'Trước ca thi đông học sinh'),
-      h('p', 'Khi chưa có ca thi thật, chạy Thu-tai-3000.cmd trong thư mục chương trình. Phép thử dùng dữ liệu tạm, sau đó mở lại và đối chiếu từng câu.'),
+      h('h3', 'Trước kỳ thi đông học sinh'),
+      h('p', 'Khi chưa có kỳ thi thật, chạy Thu-tai-3000.cmd trong thư mục chương trình. Phép thử dùng dữ liệu tạm, sau đó mở lại và đối chiếu từng câu.'),
       h('p', 'Thi thử qua mạng trường với đủ thiết bị. Kiểm tra số máy đã tải đề và các máy mất kết nối trước khi tính giờ.'),
       h('h3', 'Sao lưu sau kỳ thi'), h('p', 'Đóng chương trình rồi sao lưu cả thư mục dữ liệu vào nơi chỉ người được phân quyền mới mở được.'),
-      toi.quan_tri && [h('h3', 'Đổi máy hoặc chuyển sang bản mới'), h('p', 'Vào mục Máy chủ, phần Dữ liệu cũ, để đưa ca thi, đề và điểm từ thư mục cũ vào đây.')]] });
+      toi.quan_tri && [h('h3', 'Đổi máy hoặc chuyển sang bản mới'), h('p', 'Vào mục Máy chủ, phần Dữ liệu cũ, để đưa kỳ thi, đề và điểm từ thư mục cũ vào đây.')]] });
   return h('button.noi-luu', { onclick: xem }, hinh('disk'), ten, hinh('dong'));
 }
 
 function thongKe(t) {
   const muc = (i, ten, so) => h('div', h('i', hinh(i)), h('span', ten), h('strong', so.toLocaleString('vi-VN')));
-  return h('div.tong-ca', { 'aria-label': 'Các ca đang mở trong danh sách' },
-    muc('lich', 'Ca đang mở', t.so_ca), muc('nhom', 'Đã vào phòng', t.da_vao),
+  return h('div.tong-ca', { 'aria-label': 'Các kỳ thi đang mở trong danh sách' },
+    muc('lich', 'Kỳ thi đang mở', t.so_ca), muc('nhom', 'Đã vào phòng', t.da_vao),
     muc('gio', 'Chưa vào', t.so_em - t.da_vao), muc('dung', 'Đã nộp bài', t.da_nop));
 }
 
@@ -226,13 +226,13 @@ async function trangDanhSach() {
   const cacTruong = toi.quan_tri && toi.nhieu_truong ? (await api('/api/qt/truong')).ds : [];
   if (l !== luot) return;
   const locTruong = cacTruong.length > 1 && h('select.chon-lop', { 'aria-label': 'Lọc theo trường', onchange: ev => { truong = ev.target.value; tai(); } }, h('option', { value: '' }, 'Mọi trường'), cacTruong.map(t => h('option', { value: t.id }, t.ten)));
-  const ds = h('div'), tim = h('input', { type: 'search', placeholder: 'Tìm theo tên, môn hoặc mã kỳ thi', 'aria-label': 'Tìm ca thi', oninput: ev => { loc = ev.target.value.toLowerCase(); ve(); } });
-  const thu = h('button.nut', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api('/api/tt/mau', {})).id), 'Đã tạo ca thi thử với 10 câu hỏi và 30 em mẫu') }, 'Tạo ca thi thử');
+  const ds = h('div'), tim = h('input', { type: 'search', placeholder: 'Tìm theo tên, môn hoặc mã kỳ thi', 'aria-label': 'Tìm kỳ thi', oninput: ev => { loc = ev.target.value.toLowerCase(); ve(); } });
+  const thu = h('button.nut', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api('/api/tt/mau', {})).id), 'Đã tạo kỳ thi thử với 10 câu hỏi và 30 em mẫu') }, 'Tạo kỳ thi thử');
   const soLieu = h('div'), nhac = h('div'), bao = h('p.bao.canh', { hidden: true, role: 'status' });
-  const muc = h('select.chon-lop', { 'aria-label': 'Trạng thái ca thi', onchange: () => ve() },
+  const muc = h('select.chon-lop', { 'aria-label': 'Trạng thái kỳ thi', onchange: () => ve() },
     h('option', { value: '' }, 'Tất cả trạng thái'), NHOM.map(([ten]) => h('option', { value: ten }, ten)));
-  khung('', h('div.tieu.dau-ca', h('div', h('span.nhan-dau', 'Tổ chức thi'), h('h1', toi.quan_tri ? 'Quản lý ca thi' : toi.vai_tro === 'qt_truong' ? 'Ca thi của trường' : 'Ca thi của bạn')),
-    h('div.hang', soan && thu, toi.vai === 'tat_ca' && h('button.nut', { onclick: ev => lam(ev.currentTarget, async () => { const id = await dungLaiDeCu(toi.phai_xin); if (id && l === luot) di('thi/' + id); }) }, hinh('so'), 'Dùng lại đề cũ'), soan && h('button.nut.chinh', { onclick: ev => lam(ev.currentTarget, async () => di('thi/' + await taoNhap())) }, hinh('them'), 'Tạo ca thi'), toi.vai === 'chinh' && h('button.nut.chinh', { onclick: napGoi }, 'Nạp gói đề'))),
+  khung('', h('div.tieu', h('div', h('h1', 'Kỳ thi'), h('p.mo', toi.quan_tri ? 'Mọi kỳ thi trên hệ thống' : toi.vai_tro === 'qt_truong' ? 'Kỳ thi của ' + toi.ten_truong : 'Các kỳ thi của bạn')),
+    h('div.hang', soan && thu, toi.vai === 'tat_ca' && h('button.nut', { onclick: ev => lam(ev.currentTarget, async () => { const id = await dungLaiDeCu(toi.phai_xin); if (id && l === luot) di('thi/' + id); }) }, hinh('so'), 'Dùng lại đề cũ'), soan && h('button.nut.chinh', { onclick: ev => lam(ev.currentTarget, async () => di('thi/' + await taoNhap())) }, hinh('them'), 'Tạo kỳ thi'), toi.vai === 'chinh' && h('button.nut.chinh', { onclick: napGoi }, 'Nạp gói đề'))),
     nhac, bao, soLieu, h('div.hang.loc-ca', h('label.tim-ca', hinh('tim'), tim), muc, locTruong, viTriDuLieu()), ds);
   let d = [], con1 = 0, dangMo = false, lan = 0, cu = '', het = false;
   const moNhanh = x => {
@@ -244,11 +244,11 @@ async function trangDanhSach() {
       try {
         await lam(ev.currentTarget, async () => {
           if (!await moCaThi(x.id)) return;
-          mach('Đã mở ca thi');
+          mach('Đã mở kỳ thi');
           if (l === luot) di('thi/' + x.id);
         });
       } finally { dangMo = false; }
-    } }, 'Mở ca thi');
+    } }, 'Mở kỳ thi');
   };
   const ve = () => {
     const co = d.filter(x => !loc || [x.ten,x.mon,x.chu_ten,x.ten_truong,x.ca?.ma].join(' ').toLowerCase().includes(loc));
@@ -268,10 +268,10 @@ async function trangDanhSach() {
           mo && x.ca.ma && h('span.ma-nho', x.ca.ma), hinh('dong')), moNhanh(x));
       }))));
     }
-    thay(ds, !d.length ? h('section.to.xep.trong', hinh('lich'), h('h2', 'Chưa có ca thi nào'),
-      h('p.mo', soan ? 'Tạo ca thi và nhập đề cùng danh sách học sinh từ Excel. Để làm quen, hãy thử trước với 10 câu và 30 học sinh mẫu.' : 'Nạp gói đề do trung tâm gửi để bắt đầu.'))
-      : nhom.length ? nhom : h('p.to', 'Không có ca thi phù hợp.'),
-      con1 > 0 && h('p.mo.nho', 'Còn ' + con1.toLocaleString('vi-VN') + ' ca cũ hơn. ', h('button.nut-chu', { onclick: ev => { het = true; lam(ev.target, tai); } }, 'Hiện tất cả')));
+    thay(ds, !d.length ? h('section.to.xep.trong', hinh('lich'), h('h2', 'Chưa có kỳ thi nào'),
+      h('p.mo', soan ? 'Tạo kỳ thi và nhập đề cùng danh sách học sinh từ Excel. Để làm quen, hãy thử trước với 10 câu và 30 học sinh mẫu.' : 'Nạp gói đề do trung tâm gửi để bắt đầu.'))
+      : nhom.length ? nhom : h('p.to', 'Không có kỳ thi phù hợp.'),
+      con1 > 0 && h('p.mo.nho', 'Còn ' + con1.toLocaleString('vi-VN') + ' kỳ thi cũ hơn. ', h('button.nut-chu', { onclick: ev => { het = true; lam(ev.target, tai); } }, 'Hiện tất cả')));
   };
   const tai = async () => {
     if (dangMo) return;
@@ -324,27 +324,29 @@ async function trangThi(id, chon, chiCa) {
   const theoLop = !!k?.ca_theo_lop;
   if (theoLop) c = null;
   if (!k && !c && cam) return khung('', h('p.bao.loi', cam), h('p', { style: 'margin-top:14px' }, h('a', { href: '#/' }, 'Về danh sách')));
-  if (!k && !c) return khung('', h('p.bao.loi', 'Không có ca thi này. Có thể ca thi đã bị xóa.'), h('p', { style: 'margin-top:14px' }, h('a', { href: '#/' }, 'Về danh sách')));
+  if (!k && !c) return khung('', h('p.bao.loi', 'Không có kỳ thi này. Có thể kỳ thi đã bị xóa.'), h('p', { style: 'margin-top:14px' }, h('a', { href: '#/' }, 'Về danh sách')));
   const moLai = b => { luot++; trangThi(id, b, chiCa).catch(loiTrang); };
   const loiTrang = e => { if (e.ma === 401) batDau(); else mach(e.message, true); };
   const tt = c?.thong_tin || k, trungTam = toi.vai === 'trung_tam', chung = !theoLop && k?.cac_ca.length > 1 && k.cac_ca;
+  const ttKy = c ? [c.trang_thai] : (k?.cac_ca || []).map(x => x.trang_thai);
+  const khoa = (c || chung || theoLop) && ttKy.length > 0 && (ttKy.every(x => x === 'ket_thuc' || x === 'da_cham') ? 'xong' : ttKy.includes('dang_thi') ? 'dang_thi' : 'cho');
   const lopXong = t => k.cac_ca.length > 0 && !lopChuaMo(k).length && k.cac_ca.every(x => t.includes(x.trang_thai));
   const buoc = [
-    ...(k ? cacBuocSoan(k, { moLai, khoa: !!c || !!chung || theoLop && k.cac_ca.length > 0, trungTam, laLuot: () => l === luot, lap, capDau: x => capDau(x), quanTri: toi.quan_tri }) : []),
+    ...(k ? cacBuocSoan(k, { moLai, khoa, trungTam, laLuot: () => l === luot, lap, capDau: x => capDau(x), quanTri: toi.quan_tri }) : []),
     ...(theoLop ? [{ ten: 'Tổ chức thi', xong: lopXong(['ket_thuc', 'da_cham']), ve: noi => veCaLop(noi, { id, k, moLai, lap }) }, { ten: 'Kết quả', xong: lopXong(['da_cham']), ve: noi => veKetQuaLop(noi, { id, k }) }]
       : chung ? [{ ten: 'Tổ chức thi', xong: chung.every(x => ['ket_thuc', 'da_cham'].includes(x.trang_thai)), ve: noi => veCaChung(noi, { id, k, moLai, lap }) }, { ten: 'Kết quả', xong: chung.every(x => x.trang_thai === 'da_cham'), ve: noi => veKetQuaChung(noi, { id, k }) }]
       : !trungTam ? [{ ten: 'Tổ chức thi', xong: ['ket_thuc', 'da_cham'].includes(c?.trang_thai), ve: noi => veToChuc(noi, { id, k, c, moLai, lap, laLuot: () => l === luot }) },
       { ten: 'Kết quả', xong: c?.trang_thai === 'da_cham', ve: noi => veKetQuaCa(noi, { id, k, c, moLai, lap }) }] : []),
   ];
   let i = chon ?? (theoLop && k.cac_ca.length ? buoc.findIndex(b => b.ten === (lopXong(['da_cham']) ? 'Kết quả' : 'Tổ chức thi')) : chung ? buoc.findIndex(b => b.ten === (chung.every(x => x.trang_thai === 'da_cham') ? 'Kết quả' : 'Tổ chức thi')) : c ? buoc.findIndex(b => b.ten === (c.trang_thai === 'da_cham' ? 'Kết quả' : 'Tổ chức thi')) : buoc.findIndex(b => !b.xong));
-  if (i < 0) i = buoc.length - 1;
-  const xoa = () => hop({ ten: 'Xóa ca thi này?', nut: 'Xóa hẳn', noiDung: [h('p.bao.loi', `Đề, đáp án, danh sách học sinh và mọi bài làm của “${tt.ten}” sẽ bị xóa khỏi máy chủ, không lấy lại được.`),
-    (c?.luu_tru?.duong || (k?.cac_ca || []).some(x => ['ket_thuc', 'da_cham'].includes(x.trang_thai))) && h('p', 'Thư mục mà máy chủ đã tự lưu khi ca thi kết thúc thì vẫn còn. Muốn bỏ hẳn thì xóa cả thư mục đó trong ', h('b', 'KhaoThi-DuLieu\\luu-tru'), '.'), h('label.o', 'Gõ XOA để xác nhận', h('input', { name: 'xn', required: true, pattern: 'XOA|xoa|XÓA|xóa', autocomplete: 'off' }))], luu: async () => { if (k) await api('/api/tt/ky/' + id, undefined, 'DELETE'); else await api(`/api/ca/${id}/lenh`, { lenh: 'xoa' }); di(''); } });
+  if (!buoc[i]) i = buoc.length - 1; // địa chỉ ghi số bước không có
+  const xoa = () => hop({ ten: 'Xóa kỳ thi này?', nut: 'Xóa hẳn', noiDung: [h('p.bao.loi', `Đề, đáp án, danh sách học sinh và mọi bài làm của “${tt.ten}” sẽ bị xóa khỏi máy chủ, không lấy lại được.`),
+    (c?.luu_tru?.duong || (k?.cac_ca || []).some(x => ['ket_thuc', 'da_cham'].includes(x.trang_thai))) && h('p', 'Thư mục mà máy chủ đã tự lưu khi kỳ thi kết thúc thì vẫn còn. Muốn bỏ hẳn thì xóa cả thư mục đó trong ', h('b', 'KhaoThi-DuLieu\\luu-tru'), '.'), h('label.o', 'Gõ XOA để xác nhận', h('input', { name: 'xn', required: true, pattern: 'XOA|xoa|XÓA|xóa', autocomplete: 'off' }))], luu: async () => { if (k) await api('/api/tt/ky/' + id, undefined, 'DELETE'); else await api(`/api/ca/${id}/lenh`, { lenh: 'xoa' }); di(''); } });
   const noi = h('div', { id: 'noi-dung' }), tenCa = h('h1'), motDong = h('p.mo');
   // Trang soạn sửa tên, môn, giờ ngay tại chỗ thì dòng đầu trang đổi theo.
   const capDau = x => { tenCa.textContent = x.ten + (c?.cac_lop?.some(Boolean) ? ', lớp ' + c.cac_lop.filter(Boolean).join(', ') : ''); motDong.textContent = [x.mon && `Môn ${x.mon}`, `${x.thoi_luong / 60} phút`, ngayGio(x.gio_du_kien), k?.chu_ten, toi.nhieu_truong && toi.quan_tri && c?.ten_truong].filter(Boolean).join(', '); };
   capDau(tt);
-  khung('', h('div.tieu', h('div', chiCa && c.goc ? h('a', { href: '#/thi/' + c.goc }, 'Các lớp thi đề này') : h('a', { href: '#/' }, 'Tất cả ca thi'), tenCa, motDong),
+  khung('', h('div.tieu', h('div', chiCa && c.goc ? h('a', { href: '#/thi/' + c.goc }, 'Các lớp thi đề này') : h('a', { href: '#/' }, 'Tất cả kỳ thi'), tenCa, motDong),
     h('div.hang', k?.chia_duoc && k.so_cau > 0 && h('button.nut.gon', { onclick: ev => lam(ev.currentTarget, () => hopChia(k)) }, hinh('chia'), 'Chia sẻ'), k && h('button.nut.gon', { onclick: ev => lam(ev.target, async () => di('thi/' + (await api(`/api/tt/ky/${id}/nhan-ban`, {})).id), 'Đã tạo bản sao: giữ câu hỏi, chưa có danh sách học sinh') }, 'Tạo bản sao'), (k || c.quyen.chu) && !c?.cac_lop?.length && c?.trang_thai !== 'dang_thi' && !k?.cac_ca.some(x => x.trang_thai === 'dang_thi') && h('button.nut.gon.nguy', { onclick: xoa }, 'Xóa'))),
   k && daiDuyet(k, () => moLai(i)), buoc.length > 1 && h('ol.buoc', buoc.map((b, j) => h(b.xong ? 'li.xong' : 'li', { 'aria-current': j === i && 'step' }, h('button', { onclick: () => moLai(j) }, h('span.tron', j + 1), b.ten)))), noi);
   await buoc[i].ve(noi);
@@ -358,7 +360,7 @@ async function trangThi(id, chon, chiCa) {
 // ---------- Coi thi hộ ----------
 
 function trangCoiThi() {
-  khung('coi-thi', h('section.to', { style: 'max-width:480px' }, bieuMau('Coi thi hộ một phòng', [h('p', 'Giáo viên phụ trách ca thi đưa cho bạn hai mã dưới đây. Bạn theo dõi được phòng đó, cộng giờ và cho học sinh đổi máy.'),
+  khung('coi-thi', h('div.tieu', h('div', h('h1', 'Coi thi hộ'), h('p.mo', 'Theo dõi một phòng thi do giáo viên khác phụ trách'))), h('section.to', { style: 'max-width:480px' }, bieuMau('', [h('p', 'Giáo viên phụ trách kỳ thi đưa cho bạn hai mã dưới đây. Bạn theo dõi được phòng đó, cộng giờ và cho học sinh đổi máy.'),
     o('Mã kỳ thi', 'ca', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số, giống mã học sinh dùng'), o('Mã phòng', 'phong', { inputmode: 'numeric', autocomplete: 'off', maxlength: 7 }, '6 chữ số')],
   'Vào phòng', async f => { const k = await api('/api/gt/vao', { ma_ca: f.ca.value, ma_phong: f.phong.value }); location.href = '/giam-thi?ca=' + k.ky; })));
 }

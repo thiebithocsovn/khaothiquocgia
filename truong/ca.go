@@ -45,9 +45,9 @@ var (
 	ErrThuNhieu  = errors.New("Em đã gõ sai nhiều lần. Chờ 30 giây rồi thử lại.")
 	ErrChoDoiMay = errors.New("Em đang thi ở máy khác. Chờ giám thị cho phép đổi máy.")
 	ErrDaNop     = errors.New("Bài của em đã được nộp.")
-	ErrHetCa     = errors.New("Ca thi đã kết thúc.")
+	ErrHetCa     = errors.New("Kỳ thi đã kết thúc.")
 	ErrHetGio    = errors.New("Em đã hết giờ làm bài.")
-	ErrHetHanVao = errors.New("Đã quá giờ vào làm bài của ca thi này. Em báo thầy cô.")
+	ErrHetHanVao = errors.New("Đã quá giờ vào làm bài của kỳ thi này. Em báo thầy cô.")
 )
 
 // TraLoiGui là một câu gửi từ máy học sinh: số câu, số thứ tự lần sửa, giá trị.
@@ -284,6 +284,7 @@ func (c *Ca) nap() error {
 	if err := json.Unmarshal([]byte(vo), &c.vo); err != nil {
 		return err
 	}
+	c.vo.Ten = TenKyThi(c.vo.Ten)
 	if khoa != "" {
 		if err := json.Unmarshal([]byte(khoa), &c.khoa); err != nil {
 			return err
@@ -842,7 +843,7 @@ func (c *Ca) MoDeDen(ma, nguoi string, hanVao int64) error {
 	c.lenh.Lock()
 	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != Cho {
-		return errors.New("ca thi này đã bắt đầu rồi")
+		return errors.New("kỳ thi này đã bắt đầu rồi")
 	}
 	bd := c.gio()
 	switch {
@@ -882,7 +883,7 @@ func (c *Ca) DatHanVao(han int64, nguoi string) error {
 	c.lenh.Lock()
 	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != DangThi || !c.vo.GioRieng {
-		return errors.New("chỉ đổi được khi ca thi tính giờ riêng đang diễn ra")
+		return errors.New("chỉ đổi được khi kỳ thi tính giờ riêng đang diễn ra")
 	}
 	luc := c.gio()
 	if err := kiemHanVao(han, luc); err != nil {
@@ -1004,7 +1005,7 @@ func (c *Ca) datNop(sbd, nguoi, loai string, nopLuc int64, kieu string) error {
 	c.lenh.Lock()
 	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != DangThi {
-		return errors.New("chỉ làm được khi ca thi đang diễn ra")
+		return errors.New("chỉ làm được khi kỳ thi đang diễn ra")
 	}
 	b, luc := ds[0], c.gio()
 	return <-c.kho.xep(func(tx *sql.Tx, rev int64) error {
@@ -1028,7 +1029,7 @@ func (c *Ca) MoLaiPhan1(sbd, nguoi string) error {
 	c.lenh.Lock()
 	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != DangThi {
-		return errors.New("chỉ làm được khi ca thi đang diễn ra")
+		return errors.New("chỉ làm được khi kỳ thi đang diễn ra")
 	}
 	b, luc := ds[0], c.gio()
 	b.mu.Lock()
@@ -1135,7 +1136,7 @@ func (c *Ca) KetThuc(ep bool, nguoi string) error {
 	c.lenh.Lock()
 	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != DangThi {
-		return errors.New("ca thi chưa bắt đầu hoặc đã kết thúc")
+		return errors.New("kỳ thi chưa bắt đầu hoặc đã kết thúc")
 	}
 	if n := c.ConDangLam(); n > 0 && !ep {
 		return fmt.Errorf("còn %d em chưa nộp và chưa hết giờ, hoặc đang gửi nốt tệp", n)
@@ -1275,7 +1276,7 @@ func (c *Ca) MoDapAn(ma, nguoi string) error {
 	c.lenh.Lock()
 	defer c.lenh.Unlock()
 	if tt, _ := c.TrangThai(); tt != KetThuc {
-		return errors.New("chỉ chấm được sau khi ca thi kết thúc")
+		return errors.New("chỉ chấm được sau khi kỳ thi kết thúc")
 	}
 	da, err := c.vo.MoDapAn(ma)
 	if err != nil {
@@ -1536,7 +1537,7 @@ func (c *Ca) KetQua() KetQua {
 // XuatKetQua tạo file gửi về trung tâm: đã niêm phong và ký.
 func (c *Ca) XuatKetQua() ([]byte, error) {
 	if tt, _ := c.TrangThai(); tt != KetThuc && tt != DaCham {
-		return nil, errors.New("chỉ xuất được sau khi ca thi kết thúc")
+		return nil, errors.New("chỉ xuất được sau khi kỳ thi kết thúc")
 	}
 	k := c.KetQua()
 	k.NhatKy = c.NhatKy(0)

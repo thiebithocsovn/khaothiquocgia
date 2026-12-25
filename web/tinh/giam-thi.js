@@ -2,7 +2,7 @@ import { $, h, thay, api, mach, lam, hop, dongHo, gioGiay, gioPhut, khongMatKhi 
 
 const goc = $('#goc');
 const TEN = { chua_vao: 'Chưa vào', san_sang: 'Đã vào phòng', dang_lam: 'Đang làm', mat_ket_noi: 'Mất kết nối', roi_man_hinh: 'Rời màn hình', da_nop: 'Đã nộp', vang: 'Vắng' };
-const CACH_NOP = { tu_nop: 'Tự nộp', het_gio: 'Hết giờ', giam_thi: 'Giám thị thu', tu_khoa: 'Khóa khi kết thúc ca' };
+const CACH_NOP = { tu_nop: 'Tự nộp', het_gio: 'Hết giờ', giam_thi: 'Giám thị thu', tu_khoa: 'Khóa khi kết thúc kỳ thi' };
 const q = new URLSearchParams(location.search), CA = q.get('ca') || '', G = d => `/api/gt/${CA}/${d}`;
 let d = null, lech = 0, phong = q.get('phong') || '', dungLai = null, coAnh = Object.create(null);
 
@@ -46,7 +46,7 @@ function ve() {
   if (!$('#luoi')) thay(goc,
     h('header.dau', h('div', h('h1', { id: 'ten' }), h('div.mo', { id: 'phu' })), h('div.day', h('span', { id: 'dong-ho', role: 'timer' }), h('span', { id: 'nav' }))),
     h('main.than', h('p.bao.canh', { id: 'noi', hidden: true }), h('section.to.bo-loc',
-      h('div.hang.thanh-tim', h('input', { type: 'search', placeholder: 'Tìm theo tên, SBD, lớp hoặc phòng', 'aria-label': 'Tìm thí sinh', maxlength: 80, oninput: timEm }),
+      h('div.hang.thanh-tim', h('input', { type: 'search', placeholder: 'Tìm theo tên, SBD, lớp hoặc phòng', 'aria-label': 'Tìm học sinh', maxlength: 80, oninput: timEm }),
         h('div.hang', { id: 'nut' })), h('div.dem-tt', { id: 'dem' })),
     h('div', { id: 'viec' }), h('div.hang.chia-trang', h('span.mo.nho', { id: 'dem-khop', role: 'status' }),
       h('button.nut.gon', { id: 'truoc', onclick: () => doiTrang(trang - 1) }, 'Trước'),
@@ -58,7 +58,7 @@ function ve() {
   if (!$('#nav').childElementCount) thay($('#nav'),
     d.moi_phong && d.cac_phong.length > 1 && h('select', { 'aria-label': 'Chọn phòng', onchange: ev => { phong = ev.target.value; loc = 'tat_ca'; tim = ''; $('.thanh-tim input').value = '';
       $('#luoi').replaceChildren(); $('#viec').replaceChildren(); $('#nut').hidden = true; doiTrang(1); } }, h('option', { value: '' }, 'Tất cả các phòng'), d.cac_phong.map(p => h('option', { value: p, selected: p === phong }, 'Phòng ' + p))),
-    ' ', h('a.nut.gon', { href: '/giao-vien' + (d.moi_phong ? (d.cac_lop?.length ? '#/ca/' : '#/thi/') + CA : '') }, 'Về trang ca thi'));
+    ' ', h('a.nut.gon', { href: '/giao-vien' + (d.moi_phong ? (d.cac_lop?.length ? '#/ca/' : '#/thi/') + CA : '') }, 'Về trang kỳ thi'));
   $('#nut').hidden = false;
   const m = d.dem;
   const filters = JSON.stringify([m, loc, d.trang_thai]);

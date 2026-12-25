@@ -40,12 +40,12 @@ export async function veTaiKhoan(khung, toi, truong = '') {
     luu: async f => { const y = layHoSo(f); return { ...(await lenh({ lenh: 'them', ...y, vai_moi: f.vai.value })), ten: y.ho_ten }; } });
     if (r) { await hienMK(r.ten, r.dang_nhap, r.mat_khau); await taiLai(); }
   }
-  const sua = t => hop({ ten: 'Sửa hồ sơ', nut: 'Lưu', noiDung: [...oHoSo(t), t.truong && t.id !== toi.id && chonTruong(t.truong, true), nhieu && t.truong && t.id !== toi.id && h('p.mo.nho', 'Chuyển trường thì đề và ca thi của người này đi theo, quản trị của trường mới xem được. Quyền quản trị trường cũ không đi theo.')],
+  const sua = t => hop({ ten: 'Sửa hồ sơ', nut: 'Lưu', noiDung: [...oHoSo(t), t.truong && t.id !== toi.id && chonTruong(t.truong, true), nhieu && t.truong && t.id !== toi.id && h('p.mo.nho', 'Chuyển trường thì đề và kỳ thi của người này đi theo, quản trị của trường mới xem được. Quyền quản trị trường cũ không đi theo.')],
     luu: async f => { if (t.id === toi.id) await api('/api/gv/ho-so', layHoSo(f)); else await lenh({ id: t.id, lenh: 'sua', ...layHoSo(f) }); mach('Đã lưu hồ sơ'); await taiLai(); } });
   function capQuyen(t) {
-    const cac = [['giao_vien', 'Soạn đề, mở ca thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi ca thi của trường.'], toi.quan_tri && !toi.tt?.mot && ['quan_tri', 'Toàn quyền trên hệ thống, gồm mọi trường và máy chủ.']].filter(Boolean).filter(([v]) => t.truong || v === 'quan_tri');
+    const cac = [['giao_vien', 'Soạn đề, mở kỳ thi và chấm bài của mình.'], ['qt_truong', 'Thêm quyền duyệt giáo viên, xem và quản lý mọi kỳ thi của trường.'], toi.quan_tri && !toi.tt?.mot && ['quan_tri', 'Toàn quyền trên hệ thống, gồm mọi trường và máy chủ.']].filter(Boolean).filter(([v]) => t.truong || v === 'quan_tri');
     const bat = (ten, dang, chu, y) => h('label.danh', h('input', { type: 'checkbox', name: ten, checked: dang }), h('span', chu, h('small.mo', y)));
-    const rieng = h('fieldset.quyen-rieng', h('legend', 'Quyền riêng của giáo viên'), bat('tu_mo_ca', t.tu_mo_ca, 'Tự mở ca thi', 'Không phải chờ duyệt từng ca, khi trường đang bật duyệt ca.'), bat('chia_de', !t.khong_chia, 'Chia sẻ đề', 'Chia đề của mình cho đồng nghiệp trong trường.'));
+    const rieng = h('fieldset.quyen-rieng', h('legend', 'Quyền riêng của giáo viên'), bat('tu_mo_ca', t.tu_mo_ca, 'Tự mở kỳ thi', 'Không phải chờ duyệt từng kỳ thi, khi trường đang bật duyệt kỳ thi.'), bat('chia_de', !t.khong_chia, 'Chia sẻ đề', 'Chia đề của mình cho đồng nghiệp trong trường.'));
     const doi = ev => { rieng.hidden = ev.target.value !== 'giao_vien'; };
     rieng.hidden = t.vai !== 'giao_vien';
     return hop({ ten: 'Cấp quyền cho ' + t.ten, nut: 'Lưu quyền', noiDung: [h('div.chon-vai', cac.map(([v, y]) => h('label', h('input', { type: 'radio', name: 'vai', value: v, checked: t.vai === v, onchange: doi }), h('span', h('b', VAI[v]), h('small.mo', y))))), rieng],
@@ -60,7 +60,7 @@ export async function veTaiKhoan(khung, toi, truong = '') {
   }
   const khoa = ds => hop({ ten: ds.length > 1 ? `Khóa ${ds.length} tài khoản?` : `Khóa tài khoản của ${ds[0].ten}?`, nut: 'Khóa tài khoản', kieu: 'nguy', noiDung: [
     h('p', 'Bị đưa ra khỏi mọi máy ngay và không đăng nhập được nữa. Đề, bài làm và điểm giữ nguyên. Mở khóa lúc nào cũng được.'),
-    ds.some(t => t.ca_dang_mo) && h('p.bao.canh', `Đang có ${ds.reduce((s, t) => s + t.ca_dang_mo, 0)} ca thi chưa kết thúc. Học sinh vẫn làm bài bình thường, quản trị trông coi thay.`),
+    ds.some(t => t.ca_dang_mo) && h('p.bao.canh', `Đang có ${ds.reduce((s, t) => s + t.ca_dang_mo, 0)} kỳ thi chưa kết thúc. Học sinh vẫn làm bài bình thường, quản trị phụ trách thay.`),
     h('label.o', 'Lý do', h('input', { name: 'ly_do', maxlength: 200, placeholder: 'Ví dụ: chuyển công tác' }), h('small', 'Không bắt buộc. Người bị khóa đọc được khi đăng nhập.'))],
   luu: f => nhieuNguoi(ds, { lenh: 'khoa', ly_do: f.ly_do.value }, 'Đã khóa') });
   async function datLai(ds) {
@@ -81,10 +81,10 @@ export async function veTaiKhoan(khung, toi, truong = '') {
     chon.clear(); await taiLai();
     return r;
   }
-  const xoa = t => hop({ ten: `Xóa tài khoản của ${t.ten}?`, nut: 'Xóa hẳn', kieu: 'nguy', noiDung: [h('p', 'Chỉ xóa được tài khoản không còn đề và ca thi nào. Xóa rồi thì không lấy lại được. Muốn tạm ngừng thì khóa tài khoản.')], luu: () => lamXong({ id: t.id, lenh: 'xoa' }, 'Đã xóa ' + t.ten) });
+  const xoa = t => hop({ ten: `Xóa tài khoản của ${t.ten}?`, nut: 'Xóa hẳn', kieu: 'nguy', noiDung: [h('p', 'Chỉ xóa được tài khoản không còn đề và kỳ thi nào. Xóa rồi thì không lấy lại được. Muốn tạm ngừng thì khóa tài khoản.')], luu: () => lamXong({ id: t.id, lenh: 'xoa' }, 'Đã xóa ' + t.ten) });
   async function nhatKy(t) {
     const ds = await api('/api/qt/nhat-ky?tk=' + t.id);
-    hop({ ten: 'Hoạt động của ' + t.ten, nut: null, huy: 'Đóng', rong: true, noiDung: [h('p.mo', `Đăng ký ngày ${ngay(t.tao_luc)}. Đang có ${t.so_de} đề và ca thi.`), !ds.length ? h('p', 'Chưa có hoạt động nào.') : h('div.cuon', { style: 'max-height:56vh;overflow:auto' }, h('table.b', h('thead', h('tr', ['Lúc', 'Người làm', 'Việc', 'Chi tiết'].map(x => h('th', x)))), h('tbody', ds.map(x => h('tr', h('td.so.nho', ngayGio(x.luc)), h('td', x.nguoi), h('td', VIEC[x.viec] || x.viec), h('td', { style: 'overflow-wrap:anywhere' }, x.ct || ''))))))] });
+    hop({ ten: 'Hoạt động của ' + t.ten, nut: null, huy: 'Đóng', rong: true, noiDung: [h('p.mo', `Đăng ký ngày ${ngay(t.tao_luc)}. Đang có ${t.so_de} đề và kỳ thi.`), !ds.length ? h('p', 'Chưa có hoạt động nào.') : h('div.cuon', { style: 'max-height:56vh;overflow:auto' }, h('table.b', h('thead', h('tr', ['Lúc', 'Người làm', 'Việc', 'Chi tiết'].map(x => h('th', x)))), h('tbody', ds.map(x => h('tr', h('td.so.nho', ngayGio(x.luc)), h('td', x.nguoi), h('td', VIEC[x.viec] || x.viec), h('td', { style: 'overflow-wrap:anywhere' }, x.ct || ''))))))] });
   }
   const hoi = (ten, chu, nut, viec) => hop({ ten, nut, noiDung: [h('p', chu)], luu: viec });
   function menu(ev, t) {
@@ -135,7 +135,7 @@ export async function veTaiKhoan(khung, toi, truong = '') {
     const viec = (o, chu) => ev => lam(ev.currentTarget, async () => { await lenh({ truong: t.id, ...o }); await taiLai(); }, chu);
     thay(caiDat, h('div', h('h2', 'Mã đăng ký', nhieu && h('span.mo', ' ' + t.ten)), t.ma_dang_ky ? h('p', 'Giáo viên nhập mã ', h('b.so.ma-dk', t.ma_dang_ky.slice(0, 4) + ' ' + t.ma_dang_ky.slice(4)), ' khi đăng ký thì dùng được ngay, không phải chờ duyệt.') : h('p.mo', 'Tạo một mã rồi gửi vào nhóm giáo viên. Ai đăng ký kèm mã thì dùng được ngay, không phải chờ duyệt.'),
       h('div.hang', t.ma_dang_ky && h('button.nut.gon', { type: 'button', onclick: () => chep(t.ma_dang_ky) }, 'Chép mã'), h('button.nut.gon', { type: 'button', onclick: viec({ lenh: 'ma_dang_ky' }, 'Đã có mã mới') }, t.ma_dang_ky ? 'Đổi mã' : 'Tạo mã đăng ký'), t.ma_dang_ky && h('button.nut.gon', { type: 'button', onclick: viec({ lenh: 'bo_ma_dang_ky' }, 'Đã bỏ mã') }, 'Bỏ mã'))),
-    h('div', h('h2', 'Mở ca thi'), h('label.danh', h('input', { type: 'checkbox', checked: !!t.duyet_ca, onchange: ev => { const bat = ev.target.checked; lam(ev.target, async () => { await api('/api/qt/truong', { id: t.id, lenh: 'duyet_ca', bat }); await taiLai(); }, 'Đã lưu'); } }), h('span', 'Giáo viên phải xin duyệt từng ca thi', h('small.mo', 'Quản trị trường xem đề và danh sách rồi mới cho mở. Người tin cậy thì cho tự mở ở mục Cấp quyền.')))));
+    h('div', h('h2', 'Mở kỳ thi'), h('label.danh', h('input', { type: 'checkbox', checked: !!t.duyet_ca, onchange: ev => { const bat = ev.target.checked; lam(ev.target, async () => { await api('/api/qt/truong', { id: t.id, lenh: 'duyet_ca', bat }); await taiLai(); }, 'Đã lưu'); } }), h('span', 'Giáo viên phải xin duyệt từng kỳ thi', h('small.mo', 'Quản trị trường xem đề và danh sách rồi mới cho mở. Người tin cậy thì cho tự mở ở mục Cấp quyền.')))));
   }
 
   // ---- Bảng danh sách ----
@@ -168,7 +168,7 @@ export async function veTaiKhoan(khung, toi, truong = '') {
         h('td.o-ten', h('div', anhChu(t), h('span', h('b', t.ten, t.id === toi.id && h('span.mo', ' (bạn)')), h('small.mo', [t.dang_nhap, t.don_vi].filter(Boolean).join(' · '))))),
         nhieu && h('td.o-dv', { 'data-ten': 'Đơn vị' }, h('span', t.ten_truong || 'Không thuộc trường', t.ten_truong && h('small.mo', t.tinh || CHUA_TINH))),
         h('td.mot-dong', { 'data-ten': 'Cấp học' }, CAP[t.cap_hoc] || h('span.mo', 'Chưa khai')),
-        h('td', { 'data-ten': 'Quyền' }, h('span', h('span.vai.v-' + t.vai, VAI[t.vai]), t.vai === 'giao_vien' && (t.tu_mo_ca || t.khong_chia) && h('small.mo', [t.tu_mo_ca && 'tự mở ca', t.khong_chia && 'không chia đề'].filter(Boolean).join(', ')))),
+        h('td', { 'data-ten': 'Quyền' }, h('span', h('span.vai.v-' + t.vai, VAI[t.vai]), t.vai === 'giao_vien' && (t.tu_mo_ca || t.khong_chia) && h('small.mo', [t.tu_mo_ca && 'tự mở kỳ thi', t.khong_chia && 'không chia đề'].filter(Boolean).join(', ')))),
         h('td', { 'data-ten': 'Trạng thái' }, h('span', h('span.tt-tk.s-' + t.trang_thai, TT[t.trang_thai]), (t.khoa_ly_do || t.phai_doi) && h('small.mo', t.khoa_ly_do || 'mật khẩu tạm'))),
         h('td.nho.mot-dong', { 'data-ten': 'Vào gần nhất', title: t.vao_luc ? ngayGio(t.vao_luc) : null }, vaoLuc(t)),
         h('td.p.o-nut', h('span', t.trang_thai === 'cho_duyet' ? h('button.nut.gon.chinh', { type: 'button', onclick: ev => lam(ev.currentTarget, () => nhieuNguoi([t], { lenh: 'duyet' }, 'Đã duyệt')) }, 'Duyệt') : (duoc(t) || t.id === toi.id) && h('button.nut-vuong', { type: 'button', 'aria-label': `Sửa hồ sơ ${t.ten}`, title: 'Sửa hồ sơ', onclick: () => sua(t) }, hinh('but')), nut)));
@@ -186,7 +186,7 @@ export async function veTaiKhoan(khung, toi, truong = '') {
     for (const o of oL) { const s = o.lastChild; thay(s, s.cac().map(([v, t]) => h('option', { value: v }, t))); s.value = loc[s.khoa]; if (s.selectedIndex < 0) { s.value = loc[s.khoa] = ''; } }
     veSo(); veTinh(); veCaiDat(); veBang();
   }
-  khung('tai-khoan', h('div.tieu', h('div', h('h1', 'Quản trị giáo viên'), h('p.mo', nhieu ? 'Tài khoản, quyền và đơn vị công tác trên toàn hệ thống' : `Tài khoản và quyền của giáo viên ${toi.ten_truong || 'trong trường'}`)), h('button.nut.chinh', { type: 'button', onclick: them }, hinh('them'), 'Thêm giáo viên')),
+  khung('tai-khoan', h('div.tieu', h('div', h('h1', 'Giáo viên'), h('p.mo', nhieu ? 'Tài khoản, quyền và đơn vị công tác trên toàn hệ thống' : `Tài khoản và quyền của giáo viên ${toi.ten_truong || 'trong trường'}`)), h('button.nut.chinh', { type: 'button', onclick: them }, hinh('them'), 'Thêm giáo viên')),
     theSo, khuTinh, caiDat, h('section.to.bang-gv', h('div.dau-to', h('h2', 'Danh sách giáo viên ', demDs)), h('label.tim-gv', hinh('tim'), oTim), h('div.hang-loc', oL), thanhChon, h('div.cuon', h('table.b', dau, than)), chan));
   ve();
 }

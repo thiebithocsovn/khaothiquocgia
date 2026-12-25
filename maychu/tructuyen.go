@@ -83,6 +83,8 @@ type trucTuyenNho struct {
 	quanTri []string          // mã những người còn là quản trị tổng, theo lần đồng bộ gần nhất
 	suKien  string            // vân tay của những thứ đổi thì phải báo ngay
 	xem     bool              // đang có người mở trang trung tâm
+	hoiLai  time.Time         // trung tâm hẹn tới lúc này mới hỏi nhanh lần nữa
+	nghi    int               // nhịp hỏi lúc vắng người, tính bằng giây, do trung tâm hẹn ở lần đồng bộ gần nhất
 	goiNgay chan struct{}     // có người vừa đăng ký hay tài khoản vừa đổi: báo trung tâm luôn, không đợi tới lượt
 	saoLam  func()            // chỉ dùng khi kiểm thử: chạy sau khi làm xong lệnh, trước khi báo kết quả
 }
@@ -168,11 +170,18 @@ func (m *MayChu) luotTrucTuyen() {
 	v.mu.Lock()
 	luc := v.lanCuoi
 	cho := time.Now().Before(v.choToi)
-	can := !cho && (toiMocDeu(luc, time.Now()) || v.suKien != s.suKien)
+	can := !cho && (toiMocDeu(luc, time.Now()) || v.suKien != s.suKien || m.conKetQuaXa())
+	chuaHen := time.Now().Before(v.hoiLai)
 	v.mu.Unlock()
+	if !can && chuaHen {
+		return
+	}
 	if !can {
 		ch := m.CauHinh()
-		var k struct{ Co, Xem bool }
+		var k struct {
+			Co, Xem bool
+			Sau     int
+		}
 		if err := m.goiTrungTam(ch.TrucTuyen, "GET", "/api/may/goi/?may="+url.QueryEscape(ch.TrucTuyen.ID), nil, &k); err != nil {
 			if !cho { // đang chờ gọi lại thì giữ nguyên lý do đang hiện
 				m.datLoiXa(err)
@@ -181,8 +190,10 @@ func (m *MayChu) luotTrucTuyen() {
 		}
 		v.mu.Lock()
 		v.xem = k.Xem
+		// Bớt hai giây để nhịp của vòng ngoài không lỡ hẹn rồi phải đợi thêm một lượt.
+		v.hoiLai = time.Now().Add(min(15*time.Minute, time.Duration(cmp.Or(k.Sau, v.nghi))*time.Second) - 2*time.Second)
 		v.mu.Unlock()
-		if can = k.Co || !cho && (k.Xem && time.Since(luc) >= cachDangXem || m.conKetQuaXa()); !can && !cho {
+		if can = k.Co || !cho && k.Xem && time.Since(luc) >= cachDangXem; !can && !cho {
 			m.datLoiXa(nil)
 		}
 	}
@@ -482,6 +493,7 @@ func (m *MayChu) dongBoXa() error {
 			Can  []string          `json:"can"`
 			Lenh []lenhXa          `json:"lenh"`
 			Xem  bool              `json:"xem"`
+			Nghi int               `json:"nghi"`
 			QT   []string          `json:"quan_tri"`
 			MaTr map[string]string `json:"ma_truong"`
 		}
@@ -499,7 +511,7 @@ func (m *MayChu) dongBoXa() error {
 		m.datLoiXa(nil)
 		m.henGoiLai(nil)
 		v.mu.Lock()
-		v.lanCuoi, v.suKien, v.xem, v.quanTri = time.Now(), s.suKien, k.Xem, k.QT
+		v.lanCuoi, v.suKien, v.xem, v.quanTri, v.nghi = time.Now(), s.suKien, k.Xem, k.QT, k.Nghi
 		v.nhan = map[string]string{}
 		for ten, b := range s.bam {
 			if !slices.Contains(k.Can, ten) {

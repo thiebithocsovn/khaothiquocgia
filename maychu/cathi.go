@@ -79,11 +79,11 @@ func (m *MayChu) caTen(ky string) (*truong.Ca, TheCa, error) {
 	if c == nil && t.Cat != nil {
 		var err error
 		if c, err = m.moLaiCa(ky); err != nil {
-			return nil, t, fmt.Errorf("không mở lại được ca thi đã cất: %w", err)
+			return nil, t, fmt.Errorf("không mở lại được kỳ thi đã cất: %w", err)
 		}
 	}
 	if c == nil {
-		return nil, TheCa{}, loi(404, "Không có ca thi này.")
+		return nil, TheCa{}, loi(404, "Không có kỳ thi này.")
 	}
 	m.dungLuc.Store(ky, time.Now())
 	return c, t, nil
@@ -109,7 +109,7 @@ func (m *MayChu) caTheoMa(ma string) (ky string, c *truong.Ca, t TheCa, co bool)
 func (m *MayChu) caCuaToi(n nguoiDung, ky string) (*truong.Ca, TheCa, error) {
 	ch := m.CauHinh()
 	if t, co := ch.Ca[ky]; co && !ch.dieuHanh(n, t) { // kiểm quyền trước khi mở file của ca đã cất
-		return nil, t, loi(403, "Ca thi này của giáo viên khác.")
+		return nil, t, loi(403, "Kỳ thi này của giáo viên khác.")
 	}
 	return m.caTen(ky)
 }
@@ -333,15 +333,15 @@ func (m *MayChu) napCa(ky string, g *goi.Goi, the TheCa) (TheCa, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if !m.laTruong() || m.ch.BiThayThe {
-		return the, loi(400, "Chỉ mở ca thi trên máy chính. Máy dự phòng tự nhận bản sao.")
+		return the, loi(400, "Chỉ mở kỳ thi trên máy chính. Máy dự phòng tự nhận bản sao.")
 	}
 	cu := m.ca[ky]
 	if m.ch.Ca[ky].Cat != nil {
-		return the, loi(400, "Ca thi này đã thi xong, không nạp đè được.")
+		return the, loi(400, "Kỳ thi này đã thi xong, không nạp đè được.")
 	}
 	if cu != nil {
 		if tt, _ := cu.TrangThai(); tt != truong.Cho {
-			return the, loi(400, "Ca thi này đã nạp và đã bắt đầu, không nạp đè được.")
+			return the, loi(400, "Kỳ thi này đã nạp và đã bắt đầu, không nạp đè được.")
 		}
 	}
 	if err := m.kiemHanMuc(the.Truong, ky, len(g.ThiSinh)); err != nil {
@@ -376,7 +376,7 @@ func (m *MayChu) napCa(ky string, g *goi.Goi, the TheCa) (TheCa, error) {
 // napGoi nhận gói đề từ trung tâm khác gửi tới. Người nạp là chủ ca.
 func (m *MayChu) napGoi(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {
 	if n.phaiXin() {
-		return nil, loi(403, "Trường yêu cầu duyệt trước khi mở ca thi. Nhờ quản trị trường nạp gói đề này, hoặc cấp cho bạn quyền tự mở ca.")
+		return nil, loi(403, "Trường yêu cầu duyệt trước khi mở kỳ thi. Nhờ quản trị trường nạp gói đề này, hoặc cấp cho bạn quyền tự mở kỳ thi.")
 	}
 	fs, err := docTep(w, r, "file", 1<<30)
 	if err != nil {
@@ -388,7 +388,7 @@ func (m *MayChu) napGoi(n nguoiDung, w http.ResponseWriter, r *http.Request) (an
 	}
 	ch := m.CauHinh()
 	if t, co := ch.Ca[g.KyThi]; co && !ch.laChuDe(n, t.Chu) {
-		return nil, loi(403, "Ca thi này đã được giáo viên khác nạp.")
+		return nil, loi(403, "Kỳ thi này đã được giáo viên khác nạp.")
 	}
 	the, err := m.napCa(g.KyThi, g, TheCa{Chu: n.ID, Truong: n.TaiKhoan.Truong})
 	if err != nil {
@@ -405,14 +405,14 @@ func (m *MayChu) xoaCa(ky string, giuMa bool) error {
 	defer m.mu.Unlock()
 	c := m.ca[ky]
 	if c == nil {
-		return loi(404, "Không có ca thi này.")
+		return loi(404, "Không có kỳ thi này.")
 	}
 	tt, _ := c.TrangThai()
 	if tt == truong.DangThi {
-		return loi(400, "Ca thi đang diễn ra. Kết thúc ca thi trước.")
+		return loi(400, "Kỳ thi đang diễn ra. Kết thúc kỳ thi trước.")
 	}
 	if giuMa && tt != truong.Cho {
-		return loi(400, "Ca thi đã diễn ra, không đóng để sửa đề được nữa.")
+		return loi(400, "Kỳ thi đã diễn ra, không đóng để sửa đề được nữa.")
 	}
 	c.Dong()
 	delete(m.ca, ky)
@@ -448,7 +448,7 @@ func (m *MayChu) lamLenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, 
 	switch lenh { // đề chung: trường trông coi ca của mình, còn mở đề và bỏ ca là việc của nơi ra đề
 	case "mo_de":
 		if !chu && !t.TuBatDau {
-			return nil, loi(403, "Đề này thi chung nhiều trường. Nơi ra đề bắt đầu cho cả ca, hoặc cấp quyền cho trường tự bắt đầu.")
+			return nil, loi(403, "Đề này thi chung nhiều trường. Nơi ra đề bắt đầu cho cả kỳ thi, hoặc cấp quyền cho trường tự bắt đầu.")
 		}
 	case "dong", "xoa", "cho_bat_dau":
 		if !chu {
@@ -456,7 +456,7 @@ func (m *MayChu) lamLenhCa(n nguoiDung, ky string, c *truong.Ca, t TheCa, lenh, 
 		}
 	case "giao":
 		if !n.quanLyTruong(tr) {
-			return nil, loi(403, "Chỉ quản trị trường giao ca thi cho giáo viên được.")
+			return nil, loi(403, "Chỉ quản trị trường giao kỳ thi cho giáo viên được.")
 		}
 	}
 	v, err := m.lenhCaDaDuyet(n, ky, c, t, lenh, ma, ep, bat, nguoi, den)
@@ -511,7 +511,7 @@ func (m *MayChu) lenhCaDaDuyet(n nguoiDung, ky string, c *truong.Ca, t TheCa, le
 	case "giao":
 		return nil, suaThe(func(t *TheCa) error {
 			if nguoi != "" && m.ch.truongCuaNguoi(nguoi) != m.ch.truongCuaCa(*t) {
-				return loi(400, "Chỉ giao được cho giáo viên của trường tổ chức ca này.")
+				return loi(400, "Chỉ giao được cho giáo viên của trường tổ chức kỳ thi này.")
 			}
 			t.PhuTrach = nguoi
 			return nil
@@ -544,7 +544,7 @@ func (m *MayChu) gopKetQua(ky string, c *truong.Ca) {
 		_, err = tt.NhapKetQua(id, b)
 	}
 	if err != nil {
-		log.Printf("Chưa gộp được kết quả ca %s: %v", ky, err)
+		log.Printf("Chưa gộp được kết quả kỳ thi %s: %v", ky, err)
 	}
 }
 
@@ -561,7 +561,7 @@ func (m *MayChu) bangDiem(_ nguoiDung, _ string, c *truong.Ca, the TheCa, w http
 func (m *MayChu) trangBangDiem(c *truong.Ca, the TheCa) excel.Trang {
 	t, ch := c.ThongTin(), m.CauHinh()
 	tt, _ := c.TrangThai()
-	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{t.Ten, t.Mon + ". " + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Câu chờ chấm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cảnh báo gian lận", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 13, 18, 14, 16, 17, 15}}
+	tr := excel.Trang{Ten: "Bảng điểm", Dau: []string{TieuDeBienBan(t.Ten), strings.TrimPrefix(t.Mon+". ", ". ") + ch.tenTruongCua(the, t.TenTruong)}, TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Phòng", "Mã đề", "Điểm", "Câu chờ chấm", "Cách nộp", "Số câu đã lưu", "Lần rời màn hình", "Cảnh báo gian lận", "Cộng giờ (phút)"}, Rong: []float64{12, 28, 13, 8, 10, 9, 9, 13, 18, 14, 16, 17, 15}}
 	for _, d := range c.DanhSach("") {
 		var diem, cho any = d.Diem, ""
 		nop := tenNop[d.NopKieu]
@@ -611,7 +611,7 @@ func (m *MayChu) vaoCoiThi(n nguoiDung, w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	m.chanDo.sai(k)
-	return nil, loi(400, "Mã ca thi hoặc mã phòng chưa đúng.")
+	return nil, loi(400, "Mã kỳ thi hoặc mã phòng chưa đúng.")
 }
 
 // quyenPhong trả về ca và phòng người này được coi. Phòng trống nghĩa là mọi phòng.
@@ -626,7 +626,7 @@ func (m *MayChu) quyenPhong(n nguoiDung, ky string) (*truong.Ca, string, error) 
 	if n.Ky == ky && n.Phong != "" {
 		return c, n.Phong, nil
 	}
-	return nil, "", loi(403, "Ca thi này của giáo viên khác. Muốn coi hộ thì nhập mã ca và mã phòng.")
+	return nil, "", loi(403, "Kỳ thi này của giáo viên khác. Muốn coi hộ thì nhập mã kỳ thi và mã phòng.")
 }
 
 func (m *MayChu) xemPhong(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) {

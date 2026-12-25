@@ -1,5 +1,5 @@
 /* Trang soạn ca thi: các khung xếp dọc, đọc từ trên xuống là đủ việc cần làm. */
-.soan { max-width: 960px; display: grid; gap: 18px; }
+.soan { display: grid; gap: 18px; }
 .soan > * { margin: 0 !important; min-width: 0; }
 .khung-soan { padding: 22px 24px; border-radius: 14px; box-shadow: 0 1px 3px rgb(20 50 45 / .07); scroll-margin-top: 14px; }
 .khung-soan > * + * { margin-top: 14px; }
@@ -21,20 +21,22 @@
 /* Đang lưu ở đâu */
 .thanh-luu { display: flex; align-items: center; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; }
 .noi-gh { display: flex; align-items: center; gap: 6px 11px; flex-wrap: wrap; }
+@media (max-width: 640px) { .noi-gh { position: relative; padding-left: 20px; } .noi-gh .cham { position: absolute; left: 0; top: 6px; } }
 .cham { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #c98a2b; }
 .cham.xanh { background: #1c9a62; }
 .tt-luu { color: var(--chi-nhat); font-size: 14px; }
 .tt-luu.duoc { color: var(--duoc); }
 .tt-luu.hong { color: var(--loi); font-weight: 600; }
 
-/* Sẵn sàng */
-.ds-ss { display: grid; gap: 7px; }
-.ss { display: block; width: 100%; padding: 9px 14px; border: 0; border-radius: 8px; text-align: left; font-size: 14.5px; }
-button.ss { cursor: pointer; }
-button.ss:hover { text-decoration: underline; text-underline-offset: 3px; }
-.ss.loi { background: var(--loi-nhat); color: #8d1717; }
-.ss.canh { background: var(--canh-nhat); color: #6b3700; }
-.ss.duoc { background: var(--duoc-nhat); color: #0f4d2d; font-weight: 600; }
+/* Việc còn thiếu trước khi mở kỳ thi */
+.vien.can { background: var(--loi-nhat); color: #8d1717; } .vien.y { background: var(--canh-nhat); color: #6b3700; }
+.ds-ss { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 8px; }
+.ds-ss:empty { display: none; }
+.ss { display: grid; grid-template-columns: 68px 1fr; gap: 10px; align-items: baseline; width: 100%; padding: 10px 14px; border: 1px solid var(--ke); border-left-width: 4px; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
+.ss b { font-size: 13px; }
+.ss.loi { border-left-color: var(--loi); } .ss.loi b { color: #8d1717; }
+.ss.canh { border-left-color: #c98a2b; } .ss.canh b { color: #7a4400; }
+.ss:hover { background: var(--muc-nhat); }
 .ds-canh { padding-left: 20px; display: grid; gap: 6px; }
 .cau-truc { display: flex; flex-wrap: wrap; gap: 7px; font-size: 13.5px; }
 .cau-truc > span:not(.mo) { padding: 4px 11px; border: 1px solid var(--ke); border-radius: 8px; }

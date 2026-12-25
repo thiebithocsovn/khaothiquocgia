@@ -218,6 +218,7 @@ func docCauHinhCu(d string) (*CauHinh, error) {
 		return nil, errors.New("tệp cau-hinh.json bị hỏng")
 	}
 	x.ch.doiMatKhauCu()
+	x.ch.doiTenCu()
 	x.nangCap()
 	return &x.ch, nil
 }
@@ -439,7 +440,7 @@ func (m *MayChu) lenhDuLieuCu(n nguoiDung, w http.ResponseWriter, r *http.Reques
 	}
 	for _, x := range m.cacCa(func(string, TheCa) bool { return true }) {
 		if x.TrangThai == truong.DangThi {
-			return nil, loi(409, "Có ca đang thi trên máy này. Nhập dữ liệu cũ sau khi thi xong, để không làm chậm bài của học sinh.")
+			return nil, loi(409, "Có kỳ thi đang diễn ra trên máy này. Nhập dữ liệu cũ sau khi thi xong, để không làm chậm bài của học sinh.")
 		}
 	}
 	m.nhap.mu.Lock()
@@ -457,10 +458,10 @@ func (m *MayChu) lenhDuLieuCu(n nguoiDung, w http.ResponseWriter, r *http.Reques
 		}
 		if err == nil {
 			if loiCH != nil {
-				kq.Hong = append(kq.Hong, "Tài khoản và trường: "+loiCH.Error()+". Ca thi và đề thuộc về người vừa nhập")
+				kq.Hong = append(kq.Hong, "Tài khoản và trường: "+loiCH.Error()+". Kỳ thi và đề thuộc về người vừa nhập")
 			}
 			m.gonDia()
-			ct := fmt.Sprintf("%d ca thi, %d đề từ %s", kq.Ca, kq.De, goi)
+			ct := fmt.Sprintf("%d kỳ thi, %d đề từ %s", kq.Ca, kq.De, goi)
 			if n.ID == "" {
 				ch := m.CauHinh()
 				if i := slices.IndexFunc(ch.TaiKhoan, func(t TaiKhoan) bool { return t.ID == ch.chuMacDinh() }); i >= 0 {
@@ -577,7 +578,7 @@ func (m *MayChu) nhapCu(n nguoiDung, d string, cu *CauHinh) (*ketQuaNhap, error)
 			return nil, errors.New("chương trình đang tắt")
 		}
 		if c, err := m.chepCaCu(ky, d, tam, kq); err != nil {
-			kq.Hong = append(kq.Hong, "Ca thi "+cmp.Or(tenCaCu(cu, ky), ky)+": "+err.Error())
+			kq.Hong = append(kq.Hong, "Kỳ thi "+cmp.Or(tenCaCu(cu, ky), ky)+": "+err.Error())
 		} else if c != nil {
 			cas = append(cas, *c)
 		}
@@ -646,7 +647,7 @@ func (m *MayChu) nhapCu(n nguoiDung, d string, cu *CauHinh) (*ketQuaNhap, error)
 			t.Chu, t.PhuTrach, t.Truong = ai(t.Chu), nguoi[t.PhuTrach], tr[t.Truong]
 		}
 		if err := m.nhanCaCu(x, t, coThe, !deMoi[x.goc], i%20 == 19); err != nil {
-			kq.Hong = append(kq.Hong, "Ca thi "+x.gon.Ten+": "+err.Error())
+			kq.Hong = append(kq.Hong, "Kỳ thi "+x.gon.Ten+": "+err.Error())
 			continue
 		}
 		kq.Ca++
@@ -741,7 +742,7 @@ func (m *MayChu) nhanCaCu(x caNhap, t TheCa, coThe, gop, luu bool) error {
 		if _, err := m.tt.Chu(x.goc); err == nil {
 			if b, err := c.XuatKetQua(); err == nil {
 				if _, err := m.tt.NhapKetQua(x.goc, b); err != nil {
-					log.Printf("Chưa gộp được điểm của ca %s vào bảng điểm: %v", x.ky, err)
+					log.Printf("Chưa gộp được điểm của kỳ thi %s vào bảng điểm: %v", x.ky, err)
 				}
 			}
 		}

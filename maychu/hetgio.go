@@ -45,7 +45,7 @@ func (m *MayChu) hetGioCacCa() {
 		t := ch.Ca[ky]
 		xong, err := c.HetGio(!t.KhongTuKet, tuDong)
 		if err != nil {
-			log.Printf("Chưa tự thu được bài của ca %s: %v", ky, err)
+			log.Printf("Chưa tự thu được bài của kỳ thi %s: %v", ky, err)
 		}
 		if err == nil && xong {
 			m.chamSauKhiHetGio(ky, c, t)
@@ -74,7 +74,7 @@ func (m *MayChu) chamSauKhiHetGio(ky string, c *truong.Ca, t TheCa) {
 	}
 	for ky, c := range cham {
 		if err := c.MoDapAn(t.DapAn, tuDong); err != nil {
-			log.Printf("Chưa tự chấm được ca %s: %v", ky, err)
+			log.Printf("Chưa tự chấm được kỳ thi %s: %v", ky, err)
 			continue
 		}
 		m.gopKetQua(ky, c)

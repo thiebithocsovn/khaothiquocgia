@@ -20,7 +20,7 @@ export async function chonDe({ ten = 'Dùng lại đề cũ', moTa = 'Chọn đ�
   const ve = loc => {
     const tu = khongDau(loc).split(/\s+/), co = ds.filter(x => { const c = khongDau([x.ten, x.mon, x.chu_ten, x.ca?.lop?.join(' ')].join(' ')); return tu.every(y => c.includes(y)); });
     const nhom = (ten, g) => g.length > 0 && [h('h3', ten), g.slice(0, 100).map(dong), g.length > 100 && h('p.mo.nho', `Còn ${g.length - 100} đề. Gõ tên để tìm.`)];
-    thay(bang, nhom('Đề đã thi', co.filter(daThi)), nhom('Đề đã soạn, chưa thi', co.filter(x => !daThi(x))), !co.length && h('p.mo', ds.length ? 'Không có đề nào khớp.' : 'Chưa có đề nào có câu hỏi. Bấm “Tạo ca thi” để soạn đề đầu tiên.'));
+    thay(bang, nhom('Đề đã thi', co.filter(daThi)), nhom('Đề đã soạn, chưa thi', co.filter(x => !daThi(x))), !co.length && h('p.mo', ds.length ? 'Không có đề nào khớp.' : 'Chưa có đề nào có câu hỏi. Bấm “Tạo kỳ thi” để soạn đề đầu tiên.'));
   };
   ve('');
   const ok = await hop({ ten, nut: null, huy: 'Đóng', noiDung: [h('p.mo', moTa),
@@ -42,7 +42,7 @@ async function chonLop(x, phaiXin) {
   const tenTep = h('span.mo.nho'), dich = new Date(Math.ceil((Date.now() + 10 * 60_000) / 300_000) * 300_000);
   const oLop = (ten, i, l, phu, chon) => h('label.danh', h('input', { type: 'checkbox', name: ten, value: String(i), checked: chon }), h('span', h('b', l.ten ?? l.lop ?? ''), ` ${l.so_em} em`, phu && h('small.mo', ', ' + phu)));
   const layTep = async () => { const [f] = await chonFile('.xlsx'); if (f) { tep = f; tenTep.textContent = f.name; } };
-  const xong = await hop({ ten: 'Lớp nào thi đề này?', nut: phaiXin ? 'Thêm lớp' : 'Mở ca thi', huy: 'Chọn đề khác', noiDung: [
+  const xong = await hop({ ten: 'Lớp nào thi đề này?', nut: phaiXin ? 'Thêm lớp' : 'Mở kỳ thi', huy: 'Chọn đề khác', noiDung: [
     h('div.de-dang-chon', h('b', k.ten), h('span.mo.nho', [`${k.so_cau} câu`, `${k.thoi_luong / 60} phút`, thiRoi.length > 0 && `Đã mở cho: ${thiRoi.join(', ')}`].filter(Boolean).join('  ·  '))),
     san.length + cu.length > 0 && h('fieldset.chon-cac-lop', h('legend', 'Chọn lớp'),
       san.map((l, i) => oLop('san', i, { ...l, ten: l.ten || 'Không ghi lớp' }, 'đã có trong danh sách, chưa thi', true)), cu.map((l, i) => oLop('cu', i, l, `từ “${l.ten_ky}”`))),
@@ -72,8 +72,8 @@ async function chonLop(x, phaiXin) {
     const nay = await api(T(''));
     const lop = [...xong.lop, ...nay.lop.filter(l => !co.has(gon(l.ten))).map(l => l.ten)];
     if (!nay.da_tron) await api(T('/tron'), {});
-    if (phaiXin) mach('Đã thêm lớp. Bấm “Gửi duyệt” để xin mở ca thi');
-    else if (await moCaThi(x.id, lop, xong.gio)) mach(`Đã mở ca cho lớp ${lop.map(l => l || 'không ghi tên').join(', ')}`);
+    if (phaiXin) mach('Đã thêm lớp. Bấm “Gửi duyệt” để xin mở kỳ thi');
+    else if (await moCaThi(x.id, lop, xong.gio)) mach(`Đã mở kỳ thi cho lớp ${lop.map(l => l || 'không ghi tên').join(', ')}`);
   } catch (e) { mach(e.message, true); }
   return true;
 }

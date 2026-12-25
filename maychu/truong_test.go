@@ -140,7 +140,7 @@ func TestNhieuTruongDangKyVaCachLy(t *testing.T) {
 		n int
 	}{{gvSen, 1}, {sen, 1}, {x, 1}, {gvMai, 0}, {mai, 0}} {
 		if n := c.y.soViec(); n != c.n {
-			t.Errorf("thấy %d ca, phải là %d", n, c.n)
+			t.Errorf("thấy %d kỳ thi, phải là %d", n, c.n)
 		}
 	}
 	for _, d := range []string{"/api/ca/" + id, "/api/ca/" + id + "/ket-qua", "/api/tt/ky/" + id, "/api/tt/ky/" + id + "/ma", "/api/gt/" + id + "/phong", "/api/gv/tong-hop?ca=" + id} {
@@ -152,7 +152,7 @@ func TestNhieuTruongDangKyVaCachLy(t *testing.T) {
 		t.Error("học sinh không thấy đúng tên trường", k["truong"])
 	}
 	if k, _ := mai.ok("GET", "/api/gv/theo-doi", nil, ""); len(k["ca"].([]any)) != 0 {
-		t.Error("trang theo dõi lộ ca của trường khác", k)
+		t.Error("trang theo dõi lộ kỳ thi của trường khác", k)
 	}
 
 	// Khóa trường: mọi người của trường đó bị đưa ra ngay, trường khác không ảnh hưởng, học sinh đang thi vẫn làm tiếp.
@@ -232,7 +232,7 @@ func TestCapQuyenMoCaThi(t *testing.T) {
 	gv.cam(403, "POST", duyet, map[string]any{"duoc": true})
 	mai.cam(403, "POST", duyet, map[string]any{"duoc": true})
 	if k, _ := sen.ok("GET", "/api/toi", nil, ""); k["cho"].(map[string]any)["ca"].(float64) != 1 {
-		t.Error("quản trị trường không được báo có ca chờ duyệt", k)
+		t.Error("quản trị trường không được báo có kỳ thi chờ duyệt", k)
 	}
 	gv.cam(403, "POST", mo, trong)
 	sen.ok("POST", duyet, map[string]any{"duoc": false, "ly_do": "Câu 3 thiếu hình"}, "")
@@ -263,6 +263,7 @@ func TestCapQuyenMoCaThi(t *testing.T) {
 	gv.ok("POST", mo, trong, "")
 	mai.cam(403, "GET", "/api/ca/"+id+"/cham-tay", nil)
 	mai.cam(403, "GET", "/api/ca/"+id+"/phieu-nop?tat_ca=1", nil)
+	mai.cam(403, "GET", "/api/gv/bien-ban?ca="+id, nil)
 	// Quản trị trường mở thẳng được; giáo viên được cấp quyền tự mở thì không phải xin nữa.
 	sen.moCaMau()
 	b, loai := tepGui("x.goide", []byte("x"), map[string]string{"ma": "1"})
@@ -316,7 +317,7 @@ func TestDeChungNhieuTruong(t *testing.T) {
 		co, khg string
 	}{{sen, s[0], a[0]}, {mai, a[0], s[0]}} {
 		if n := c.y.soViec(); n != 1 {
-			t.Error("số ca thấy được:", n)
+			t.Error("số kỳ thi thấy được:", n)
 		}
 		c.y.ok("GET", "/api/ca/"+c.co, nil, "")
 		c.y.cam(403, "GET", "/api/ca/"+c.khg, nil)
@@ -363,7 +364,7 @@ func TestDeChungNhieuTruong(t *testing.T) {
 		t.Error("trang theo dõi", k)
 	}
 	if k, _ := sen.ok("GET", "/api/gv/theo-doi", nil, ""); len(k["ca"].([]any)) != 1 {
-		t.Error("trường thấy ca của trường khác ở trang theo dõi", k)
+		t.Error("trường thấy kỳ thi của trường khác ở trang theo dõi", k)
 	}
 	x.cam(400, "DELETE", "/api/tt/ky/"+id, nil)
 	for _, l := range []string{"ket_thuc", "mo_dap_an"} {
@@ -399,7 +400,7 @@ func TestDeChungBaoTruongChuaKhop(t *testing.T) {
 	id := k["id"].(string)
 	x.ok("POST", "/api/qt/truong", map[string]string{"id": x.idTruong("THCS Hoa Mai"), "lenh": "khoa"}, "")
 	if ma, k, _ := x.goi("POST", "/api/tt/ky/"+id+"/mo-ca", map[string]string{}, ""); ma != 400 || !strings.Contains(k["loi"].(string), "THCS Hoa Mai") {
-		t.Error("trường bị khóa mà vẫn mở ca chung, hoặc không nói rõ trường nào:", ma, k)
+		t.Error("trường bị khóa mà vẫn mở kỳ thi chung, hoặc không nói rõ trường nào:", ma, k)
 	}
 	mai.cam(401, "GET", "/api/gv/viec", nil)
 }
@@ -436,7 +437,7 @@ func TestTongHopDiemNhieuCa(t *testing.T) {
 		co := 0
 		for i, d := range e.Diem {
 			if (d == nil) != e.Vang[i] {
-				t.Errorf("%s ca %d: điểm %v, vắng %v", e.SBD, i, d, e.Vang[i])
+				t.Errorf("%s kỳ thi %d: điểm %v, vắng %v", e.SBD, i, d, e.Vang[i])
 			}
 			if d != nil {
 				co++
@@ -558,18 +559,18 @@ func TestCatVaMoLaiCaCu(t *testing.T) {
 	}
 	x.m.catCaCu(-100*time.Hour, 0)
 	if x.m.ca[id] == nil {
-		t.Fatal("ca chưa chấm mà đã cất")
+		t.Fatal("kỳ thi chưa chấm mà đã cất")
 	}
 	x.ok("POST", "/api/ca/"+id+"/lenh", map[string]any{"lenh": "mo_dap_an"}, "")
 	x.m.catCaCu(-100*time.Hour, time.Hour)
 	if x.m.ca[id] == nil {
-		t.Fatal("ca đang có người xem mà đã cất")
+		t.Fatal("kỳ thi đang có người xem mà đã cất")
 	}
 	x.m.catCaCu(-100*time.Hour, 0)
 	xem := func(x *mayThu) {
 		t.Helper()
 		if x.m.ca[id] != nil {
-			t.Fatal("ca chưa được cất")
+			t.Fatal("kỳ thi chưa được cất")
 		}
 		k, _ := x.ok("GET", "/api/gv/viec", nil, "")
 		c := k["ds"].([]any)[0].(map[string]any)["ca"].(map[string]any)
@@ -578,7 +579,7 @@ func TestCatVaMoLaiCaCu(t *testing.T) {
 		}
 		x.cam(404, "GET", "/api/ts/ca?ma="+ma, nil)
 		if ma, _, _ := x.goi("POST", "/api/ts/nhip", map[string]any{}, p); ma != 401 {
-			t.Error("phiên của ca đã cất", ma)
+			t.Error("phiên của kỳ thi đã cất", ma)
 		}
 	}
 	xem(x)
@@ -594,7 +595,7 @@ func TestCatVaMoLaiCaCu(t *testing.T) {
 	y.m.catCaCu(-100*time.Hour, 0)
 	y.ok("DELETE", "/api/tt/ky/"+id, nil, "")
 	if y.soViec() != 0 {
-		t.Error("xóa ca đã cất không hết")
+		t.Error("xóa kỳ thi đã cất không hết")
 	}
 }
 
@@ -627,7 +628,7 @@ func TestNangCapTuBan21(t *testing.T) {
 	}
 	gv := y.dangNhap("an@truong.vn")
 	if gv.soViec() != 1 {
-		t.Error("giáo viên mất ca thi sau khi nâng cấp")
+		t.Error("giáo viên mất kỳ thi sau khi nâng cấp")
 	}
 	gv.moCaMau()
 	z := y.trinhDuyetMoi()
@@ -672,7 +673,7 @@ func TestDuPhongMangTheoTruongVaNhatKy(t *testing.T) {
 	d.ok("POST", "/api/qt/lenh", map[string]string{"lenh": "tiep_quan"}, "")
 	y := d.dangNhap("sen")
 	if y.soViec() != 2 {
-		t.Error("quản trị trường mất ca sau khi máy dự phòng tiếp quản")
+		t.Error("quản trị trường mất kỳ thi sau khi máy dự phòng tiếp quản")
 	}
 	y.ok("GET", "/api/ca/"+idCu+"/ket-qua", nil, "")
 	d.ok("POST", "/api/ts/nhip", map[string]any{}, p)

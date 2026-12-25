@@ -44,7 +44,7 @@ const oTruong = (ds, dau) => {
   for (const t of ds) theo.set(t.tinh || 'Chưa khai tỉnh', [...(theo.get(t.tinh || 'Chưa khai tỉnh') || []), t]);
   return h('select', { name: 'truong', required: true }, h('option', { value: '' }, dau), [...theo.keys()].sort((a, b) => a.localeCompare(b, 'vi')).map(t => h('optgroup', { label: t }, theo.get(t).map(x => h('option', { value: x.id }, x.ten + (x.noi ? ', ' + x.noi : ''))))));
 };
-const huongDan = () => [h('p', 'Mở Khảo Thí Số EDU trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
+const huongDan = () => [h('p', 'Mở Khảo Thí Số EDU trên máy tổ chức thi. Đăng nhập rồi chọn “Mở kỳ thi” ở kỳ thi đã chuẩn bị.'),
   h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
   h('p', h('a', { href: '../mau-thi-sinh.xlsx', download: 'mau-thi-sinh.xlsx' }, 'Tải file mẫu danh sách học sinh'), ', dùng chung cho mọi trường.'),
   h('p', h('a', { href: TAI }, 'Tải bộ cài Khảo Thí Số EDU'), ' · ',
@@ -59,7 +59,7 @@ function ve(ky) {
 
 function veDangNhap() {
   const m = ghi || (TRONG_TRUONG.test(nho) || TEN_MIEN.test(nho) ? nho : ''), den = duong(m || 'localhost') + sau();
-  const nut = h('a.nut.chinh.lon', { href: den }, sau() ? 'Mở ca thi này' : 'Đăng nhập giáo viên', hinh('dong')), noi = h('div.xep', { hidden: true });
+  const nut = h('a.nut.chinh.lon', { href: den }, sau() ? 'Mở kỳ thi này' : 'Đăng nhập giáo viên', hinh('dong')), noi = h('div.xep', { hidden: true });
   const mau = h('div.xep', noi, nut, h('p.phu-cong', 'Chưa có tài khoản? ', h('button.nut-chu', { type: 'button', onclick: () => chon(true) }, 'Đăng ký')));
   dung(mau, false);
   if (TEN_MIEN.test(m)) tham(m, mau, sau() ? () => location.replace(den) : null); // máy đang mở thì vào thẳng ca thi

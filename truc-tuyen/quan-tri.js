@@ -1,19 +1,21 @@
 // Phần của quản trị trung tâm: đăng nhập, xem số liệu của mọi máy chủ, giao lệnh, chia đề.
 import { loi, gon, chu } from './loi.js';
 import { HAN_VAO } from './don.js';
+import { nhipNghi } from './bao.js';
 import { chuMa } from './csdl.js';
 import { cungTruong, donCho, kiemDN, truongDangDung } from './dang-ky.js';
 import { bam, bangNhau, bamMatKhau, chuSo, dungMatKhau, moKin, ngauNhien, taoMaGhep } from './mat-ma.js';
 
 const PHIEN_IM = 12 * 3600_000, PHIEN_DAI = 14 * 86400_000, CHAN = 15 * 60_000, SAI_NHIEU = 5, SAI_MOT_IP = 40;
 export const PHAN = ['truong', 'tai_khoan', 'ca', 'de'];
+const MOT_LUOT = 3_000_000; // Vercel giới hạn 4,5 MB một lần trả lời
 const LENH = {
   tai_khoan: ['them', 'duyet', 'mo', 'khoa', 'vai', 'tu_mo_ca', 'chia_de', 'cap_hoc', 'dat_lai', 'dang_xuat', 'sua', 'tu_choi', 'xoa'],
   truong: ['them', 'duyet', 'mo', 'khoa', 'tu_choi', 'sua', 'tinh', 'duyet_ca'],
 };
 const TEN_LENH = {
-  tai_khoan: { them: 'Thêm giáo viên', duyet: 'Duyệt tài khoản', mo: 'Mở khóa tài khoản', khoa: 'Khóa tài khoản', vai: 'Đổi quyền', tu_mo_ca: 'Quyền tự mở ca thi', chia_de: 'Quyền chia sẻ đề', cap_hoc: 'Đổi cấp học', dat_lai: 'Đặt lại mật khẩu', dang_xuat: 'Đăng xuất khỏi mọi máy', sua: 'Sửa hồ sơ', tu_choi: 'Từ chối đăng ký', xoa: 'Xóa tài khoản' },
-  truong: { them: 'Thêm trường', duyet: 'Duyệt trường', mo: 'Mở khóa trường', khoa: 'Khóa trường', tu_choi: 'Từ chối trường', sua: 'Sửa trường', tinh: 'Khai tỉnh', duyet_ca: 'Cách duyệt ca thi' },
+  tai_khoan: { them: 'Thêm giáo viên', duyet: 'Duyệt tài khoản', mo: 'Mở khóa tài khoản', khoa: 'Khóa tài khoản', vai: 'Đổi quyền', tu_mo_ca: 'Quyền tự mở kỳ thi', chia_de: 'Quyền chia sẻ đề', cap_hoc: 'Đổi cấp học', dat_lai: 'Đặt lại mật khẩu', dang_xuat: 'Đăng xuất khỏi mọi máy', sua: 'Sửa hồ sơ', tu_choi: 'Từ chối đăng ký', xoa: 'Xóa tài khoản' },
+  truong: { them: 'Thêm trường', duyet: 'Duyệt trường', mo: 'Mở khóa trường', khoa: 'Khóa trường', tu_choi: 'Từ chối trường', sua: 'Sửa trường', tinh: 'Khai tỉnh', duyet_ca: 'Cách duyệt kỳ thi' },
 };
 const TEN_VAI = { giao_vien: 'giáo viên', qt_truong: 'quản trị trường', quan_tri: 'quản trị hệ thống' };
 
@@ -122,7 +124,8 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       });
     },
 
-    // Số liệu mọi máy chủ gửi về. Trang đưa kèm vân tay lần trước để khỏi tải lại phần không đổi.
+    // Số liệu mọi máy chủ gửi về. Trang đưa kèm vân tay lần trước để khỏi tải lại khi không có gì đổi, và mốc giờ của từng loại số
+    // liệu đã có để chỉ nhận phần vừa đổi. Nhiều quá một lượt thì trả thêm "con", trang hỏi tiếp với sau=con.
     'GET /tong': qt(async (r, n, q) => {
       await bao.dangXem();
       const phan = (r.hoi.get('phan') || '').split(',').filter(x => PHAN.includes(x));
@@ -132,10 +135,20 @@ export function duongQuanTri({ csdl, bao, don, gio, maThietLap, biMat }) {
       const don = await donCho(q);
       for (const x of xin) x.don = don.find(d => d.loai === 'truong' && d.tt !== 'dang_lam' && cungTruong(d.ct, { ten: x.ten, ...x.xin }))?.id;
       const b = await q.hoi('SELECT may, ten, bam FROM kt.phan WHERE ten=ANY($1) ORDER BY may, ten', phan);
-      const vt = bam(JSON.stringify([phan, b])).slice(0, 16), k = { gio: gio(), may: ds, xin, don, bam: vt };
+      const vt = bam(JSON.stringify([phan, b])).slice(0, 16), k = { gio: gio(), nghi: nhipNghi(ds.length), may: ds, xin, don, bam: vt };
       if (r.hoi.get('bam') === vt) return k;
       k.phan = Object.fromEntries(phan.map(p => [p, {}]));
-      for (const x of await q.hoi('SELECT may, ten, noi_dung FROM kt.phan WHERE ten=ANY($1)', phan)) k.phan[x.ten][x.may] = x.noi_dung;
+      const moc = Object.fromEntries((r.hoi.get('moc') || '').split(',').map(x => x.split(':')).filter(x => PHAN.includes(x[0])).map(([p, l]) => [p, Number(l) || 0]));
+      if (r.hoi.has('moc')) {
+        const [luc = '0', may = '', ten = ''] = (r.hoi.get('sau') || '').split('.');
+        const can = await q.hoi(`SELECT p.may, p.ten, p.luc::float8, octet_length(p.noi_dung::text)::float8 AS dai FROM kt.phan p JOIN unnest($1::text[], $2::bigint[]) c(ten, tu) ON c.ten=p.ten
+          WHERE p.luc > c.tu AND (p.luc, p.may, p.ten) > ($3::bigint, $4, $5) ORDER BY p.luc, p.may, p.ten`, phan, phan.map(p => Math.trunc(moc[p] || 0)), Math.trunc(Number(luc) || 0), may, ten);
+        let tong = 0, n = 0;
+        while (n < can.length && (!n || tong + can[n].dai <= MOT_LUOT)) tong += can[n++].dai;
+        const lay = can.slice(0, n), cuoi = lay.at(-1);
+        for (const x of lay.length ? await q.hoi('SELECT p.may, p.ten, p.noi_dung FROM kt.phan p JOIN unnest($1::text[], $2::text[]) c(may, ten) ON c.may=p.may AND c.ten=p.ten', lay.map(x => x.may), lay.map(x => x.ten)) : []) k.phan[x.ten][x.may] = x.noi_dung;
+        if (n < can.length) k.con = [cuoi.luc, cuoi.may, cuoi.ten].join('.');
+      } else for (const x of await q.hoi('SELECT may, ten, noi_dung FROM kt.phan WHERE ten=ANY($1)', phan)) k.phan[x.ten][x.may] = x.noi_dung; // trang mở từ bản trước
       if (k.phan.truong) {
         const so = new Map((await q.hoi('SELECT truong, so FROM kt.ma_truong')).map(x => [x.truong, x.so]));
         for (const ds of Object.values(k.phan.truong)) for (const t of ds) t.ma_chung = t.trang_thai !== 'cho_duyet' && so.has(t.id) ? chuMa(so.get(t.id)) : '';

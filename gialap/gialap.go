@@ -133,13 +133,13 @@ func Chay(args []string) error {
 	goc := fs.String("may-chu", "http://localhost", "địa chỉ máy chủ, ví dụ https://192.168.1.10")
 	tk := fs.String("tai-khoan", "quantri", "tên đăng nhập của quản trị")
 	mk := fs.String("mat-khau", "", "mật khẩu của tài khoản đó")
-	so := fs.Int("so", 1000, "tổng số học sinh giả lập khi tự tạo ca thi thử")
-	soCa := fs.Int("so-ca", 1, "chia số học sinh đó vào bao nhiêu ca thi chạy cùng lúc")
+	so := fs.Int("so", 1000, "tổng số học sinh giả lập khi tự tạo kỳ thi thử")
+	soCa := fs.Int("so-ca", 1, "chia số học sinh đó vào bao nhiêu kỳ thi chạy cùng lúc")
 	giay := fs.Int("giay", 120, "thời gian làm bài giả lập, tính bằng giây")
 	vao := fs.Int("vao", 30, "rải đăng nhập và tải đề trong bao nhiêu giây")
 	nop := fs.Int("nop", 60, "rải nộp bài trong bao nhiêu giây")
 	sua := fs.Float64("sua", 20, "trung bình bao nhiêu giây một em chọn hoặc sửa một câu")
-	ma := fs.String("ma-ca", "", "mã của ca thi thử có sẵn; để trống thì tự tạo")
+	ma := fs.String("ma-ca", "", "mã của kỳ thi thử có sẵn; để trống thì tự tạo")
 	fs.Parse(args)
 	if *mk == "" {
 		return errors.New("cần -mat-khau, là mật khẩu của tài khoản quản trị")
@@ -162,17 +162,17 @@ func Chay(args []string) error {
 		}
 		cas = append(cas, &ca{ky: k.Ca, ma: *ma})
 	} else {
-		fmt.Printf("Tạo %d ca thi thử, tổng %d em…\n", *soCa, *so)
+		fmt.Printf("Tạo %d kỳ thi thử, tổng %d em…\n", *soCa, *so)
 		for i := range *soCa {
 			var k struct {
 				ID string
 				Ca []struct{ Ky, Ma string } // máy chủ nhiều trường mở cho mỗi trường một ca
 			}
 			if err := qt.goi("POST", "/api/tt/mau", "", map[string]int{"so_em": (*so + i) / *soCa}, &k); err != nil {
-				return fmt.Errorf("tạo ca thử: %w", err)
+				return fmt.Errorf("tạo kỳ thi thử: %w", err)
 			}
 			if err := qt.goi("POST", "/api/tt/ky/"+k.ID+"/mo-ca", "", map[string]any{}, &k); err != nil {
-				return fmt.Errorf("mở ca thử: %w", err)
+				return fmt.Errorf("mở kỳ thi thử: %w", err)
 			}
 			for _, c := range k.Ca {
 				cas = append(cas, &ca{ky: c.Ky, ma: c.Ma})

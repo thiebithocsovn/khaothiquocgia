@@ -119,7 +119,7 @@ func (c *Ca) kiemTep(e *bai, cau int, ten string, co int64) (string, error) {
 	}
 	de, err := c.deRo(e.ts.MaDe)
 	if err != nil {
-		return "", errors.New("Ca thi chưa bắt đầu.")
+		return "", errors.New("Kỳ thi chưa bắt đầu.")
 	}
 	if cau < 1 || cau > len(de.Cau) || de.Cau[cau-1].Loai != ThucHanh || de.Cau[cau-1].Nop == NopLienKet || de.Cau[cau-1].Nop == NopTrucTiep {
 		return "", errors.New("Câu này không nộp tệp.")

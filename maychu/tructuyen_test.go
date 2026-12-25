@@ -39,6 +39,9 @@ type trungTamGia struct {
 	maTr    map[string]string // mã trường do trung tâm cấp; nil là trung tâm bản cũ
 	luot    int               // số lần gọi đồng bộ, kể cả lần bị từ chối
 	co      bool
+	sau     int // trung tâm hẹn máy bao nhiêu giây nữa mới hỏi lại
+	hoi     int // số lần hỏi nhanh
+	nghi    int // nhịp hỏi lúc vắng người, trả kèm lần đồng bộ
 }
 
 func dungTrungTam(t *testing.T) *trungTamGia {
@@ -114,7 +117,8 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		tra(200, map[string]string{"id": id, "khoa": "khoa-cua-" + id, "doi_chieu": "4821"})
 		return
 	case "/api/may/goi":
-		tra(200, map[string]bool{"co": g.co, "xem": false})
+		g.hoi++
+		tra(200, map[string]any{"co": g.co, "xem": false, "sau": g.sau})
 		return
 	}
 	id, khoa, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), ".")
@@ -189,7 +193,7 @@ func (g *trungTamGia) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				lenh = append(lenh, l)
 			}
 		}
-		k := map[string]any{"ten": "Trường số 1", "nhan": nhan, "can": can, "lenh": lenh, "xem": false, "quan_tri": g.quanTri}
+		k := map[string]any{"nghi": g.nghi, "ten": "Trường số 1", "nhan": nhan, "can": can, "lenh": lenh, "xem": false, "quan_tri": g.quanTri}
 		if g.maTr != nil {
 			k["ma_truong"] = g.maTr
 		}
@@ -481,7 +485,7 @@ func TestCaCuCatTuBanTruocVanCoDiemTrungBinh(t *testing.T) {
 	}
 	x.dongBoNgay()
 	if co := doc(); co["co_diem"] != muon["co_diem"] || co["diem_tb"] != muon["diem_tb"] {
-		t.Fatalf("ca cũ: có %v, muốn %v", co, muon)
+		t.Fatalf("kỳ thi cũ: có %v, muốn %v", co, muon)
 	}
 }
 
@@ -527,6 +531,66 @@ func TestBiTuChoiThiGianNhip(t *testing.T) {
 	x.dongBoNgay() // người dùng bấm thì gửi ngay
 	if k, _ := x.ok("GET", "/api/qt/truc-tuyen", nil, ""); k["loi"] != "" {
 		t.Fatal(k)
+	}
+}
+
+// Trung tâm hẹn lúc hỏi lại thì máy theo đúng hẹn, nhưng có việc mới thì vẫn báo ngay.
+func TestHoiTheoNhipTrungTamHen(t *testing.T) {
+	x, g := dungHeThong(t), dungTrungTam(t)
+	sen := x.truongMoi("THCS Hoa Sen", "sen")
+	x.noiTrungTam(g)
+	dem := func(n int) (hoi, dongBo int) {
+		g.mu.Lock()
+		h, l := g.hoi, g.luot
+		g.mu.Unlock()
+		for range n {
+			x.m.luotTrucTuyen()
+		}
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		return g.hoi - h, g.luot - l
+	}
+	dem(2) // gửi xong số liệu lần đầu
+	if h, _ := dem(5); h != 5 {
+		t.Fatal("trung tâm bản cũ không hẹn thì vẫn hỏi mỗi lượt:", h)
+	}
+	g.mu.Lock()
+	g.sau = 180
+	g.mu.Unlock()
+	if h, _ := dem(5); h != 1 {
+		t.Fatal("đã hẹn 180 giây mà vẫn hỏi", h, "lần")
+	}
+	id, _ := sen.moCaMau() // kỳ thi vừa mở là việc phải báo ngay
+	if _, l := dem(1); l == 0 {
+		t.Fatal("mở kỳ thi mà không báo trung tâm:", id)
+	}
+	x.m.trucTuyen.mu.Lock()
+	x.m.trucTuyen.hoiLai = time.Now().Add(-time.Second)
+	x.m.trucTuyen.mu.Unlock()
+	if h, _ := dem(5); h != 1 {
+		t.Fatal("tới hẹn mà không hỏi:", h)
+	}
+	g.mu.Lock()
+	g.sau, g.nghi = 0, 300 // vắng người: theo nhịp nghỉ của lần đồng bộ gần nhất
+	g.mu.Unlock()
+	x.dongBoNgay()
+	x.m.trucTuyen.mu.Lock()
+	x.m.trucTuyen.hoiLai = time.Time{}
+	x.m.trucTuyen.mu.Unlock()
+	if h, _ := dem(5); h != 1 {
+		t.Fatal("không theo nhịp nghỉ trung tâm đã hẹn:", h)
+	}
+	g.mu.Lock()
+	g.sau = 1_000_000 // trung tâm trả số lạ thì không được nghỉ mãi
+	g.mu.Unlock()
+	x.m.trucTuyen.mu.Lock()
+	x.m.trucTuyen.hoiLai = time.Time{}
+	x.m.trucTuyen.mu.Unlock()
+	dem(1)
+	x.m.trucTuyen.mu.Lock()
+	defer x.m.trucTuyen.mu.Unlock()
+	if x.m.trucTuyen.hoiLai.After(time.Now().Add(16 * time.Minute)) {
+		t.Fatal(x.m.trucTuyen.hoiLai)
 	}
 }
 

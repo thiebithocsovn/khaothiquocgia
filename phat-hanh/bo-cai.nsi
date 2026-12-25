@@ -34,7 +34,7 @@ SpaceTexts none
 !define MUI_ABORTWARNING_TEXT "Chưa cài xong. Thoát bộ cài?"
 
 !define MUI_WELCOMEPAGE_TITLE "Cài đặt ${TEN} ${SO}"
-!define MUI_WELCOMEPAGE_TEXT "Máy này sẽ làm máy chủ thi: phát đề, thu bài và chấm điểm. Máy học sinh không phải cài gì.$\r$\n$\r$\nMáy này đã có bản cũ, tên ${TEN_CU}, thì cứ cài đè. Ca thi, đề, bài làm và điểm giữ nguyên.$\r$\n$\r$\nBấm Tiếp theo để bắt đầu."
+!define MUI_WELCOMEPAGE_TEXT "Máy này sẽ làm máy chủ thi: phát đề, thu bài và chấm điểm. Máy học sinh không phải cài gì.$\r$\n$\r$\nMáy này đã có bản cũ, tên ${TEN_CU}, thì cứ cài đè. Kỳ thi, đề, bài làm và điểm giữ nguyên.$\r$\n$\r$\nBấm Tiếp theo để bắt đầu."
 !insertmacro MUI_PAGE_WELCOME
 
 !define MUI_PAGE_HEADER_TEXT "Chọn nơi cài"
@@ -66,14 +66,14 @@ SpaceTexts none
 !insertmacro MUI_PAGE_FINISH
 
 !define MUI_PAGE_HEADER_TEXT "Gỡ ${TEN}"
-!define MUI_PAGE_HEADER_SUBTEXT "Chỉ gỡ chương trình, dữ liệu ca thi được giữ lại."
+!define MUI_PAGE_HEADER_SUBTEXT "Chỉ gỡ chương trình, dữ liệu kỳ thi được giữ lại."
 !define MUI_UNCONFIRMPAGE_TEXT_TOP "Đề, bài làm và điểm vẫn nằm trong thư mục KhaoThi-DuLieu của máy này. Cài lại là thấy đủ. Bấm Gỡ để tiếp tục."
 !define MUI_UNCONFIRMPAGE_TEXT_LOCATION "Gỡ khỏi"
 !insertmacro MUI_UNPAGE_CONFIRM
 !define MUI_PAGE_HEADER_TEXT "Đang gỡ"
 !define MUI_PAGE_HEADER_SUBTEXT " "
 !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "Đã gỡ xong"
-!define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "Dữ liệu ca thi vẫn được giữ lại trên máy."
+!define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "Dữ liệu kỳ thi vẫn được giữ lại trên máy."
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Vietnamese"
 
@@ -98,14 +98,14 @@ VIAddVersionKey /LANG=${LANG_VIETNAMESE} "ProductVersion" "${SO}"
   ${EndIf}
 !macroend
 !macro ChoTat UN
-Function ${UN}ChoTat ; không tự tắt hộ, vì có thể đang có ca thi
+Function ${UN}ChoTat ; không tự tắt hộ, vì có thể đang có kỳ thi
   lai:
     StrCpy $0 0
     !insertmacro XemDangMo "$INSTDIR\KhaoThi.exe"
     !insertmacro XemDangMo "$INSTDIR\KhaoThi-DuLieu\dang-chay.khoa"
     !insertmacro XemDangMo "$LOCALAPPDATA\KhaoThi\KhaoThi-DuLieu\dang-chay.khoa"
     ${If} $0 = 1
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${TEN} đang chạy trên máy này.$\r$\n$\r$\nNếu đang có ca thi thì đợi thi xong. Đóng cửa sổ đen của chương trình rồi bấm Thử lại (Retry)." /SD IDCANCEL IDRETRY lai
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${TEN} đang chạy trên máy này.$\r$\n$\r$\nNếu đang có kỳ thi thì đợi thi xong. Đóng cửa sổ đen của chương trình rồi bấm Thử lại (Retry)." /SD IDCANCEL IDRETRY lai
     ${EndIf}
 FunctionEnd
 !macroend

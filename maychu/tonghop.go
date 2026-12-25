@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/thiebithocsovn/khaothiquocgia/excel"
+	. "github.com/thiebithocsovn/khaothiquocgia/noidung"
 	"github.com/thiebithocsovn/khaothiquocgia/truong"
 )
 
@@ -18,6 +19,7 @@ func (m *MayChu) duongTongHop(x *http.ServeMux) {
 	x.Handle("GET /api/gv/theo-doi", m.gv(m.theoDoi))
 	x.Handle("GET /api/gv/tong-hop", m.gv(func(n nguoiDung, w http.ResponseWriter, r *http.Request) (any, error) { return m.tongHopDiem(n, r) }))
 	x.Handle("GET /api/gv/tong-hop.xlsx", m.gv(m.fileTongHop))
+	x.Handle("GET /api/gv/bien-ban", m.gv(m.bienBan))
 	x.Handle("GET /api/qt/nhat-ky", m.gv(m.xemNhatKyQT))
 }
 
@@ -166,7 +168,7 @@ func tron2(x float64) float64 { return math.Round(x*100) / 100 }
 func (m *MayChu) tongHopDiem(n nguoiDung, r *http.Request) (*bangTongHop, error) {
 	kys := slices.DeleteFunc(strings.Split(r.URL.Query().Get("ca"), ","), func(s string) bool { return s == "" })
 	if len(kys) == 0 || len(kys) > 60 {
-		return nil, loi(400, "Chọn từ 1 đến 60 ca thi đã chấm.")
+		return nil, loi(400, "Chọn từ 1 đến 60 kỳ thi đã chấm.")
 	}
 	b := &bangTongHop{Ca: []caTongHop{}, Em: []*emTongHop{}, Lop: []*lopTongHop{}}
 	ch := m.CauHinh()
@@ -179,7 +181,7 @@ func (m *MayChu) tongHopDiem(n nguoiDung, r *http.Request) (*bangTongHop, error)
 		}
 		tt := c.ThongTin()
 		if s, _ := c.TrangThai(); s != truong.DaCham {
-			return nil, loi(400, "Ca “"+tt.Ten+"” chưa chấm bài.")
+			return nil, loi(400, "Kỳ thi “"+tt.Ten+"” chưa chấm bài.")
 		}
 		tenTruong := ch.tenTruongCua(t, tt.TenTruong)
 		i, co := cotLop[tt.KyThi]
@@ -254,7 +256,13 @@ func (m *MayChu) fileTongHop(n nguoiDung, w http.ResponseWriter, r *http.Request
 	for _, c := range b.Ca {
 		nhieuTruong = nhieuTruong || c.TenTruong != b.Ca[0].TenTruong
 	}
-	dau := []string{"Tổng hợp điểm"}
+	ten := b.Ca[0].Ten // các môn của một đợt thi thường cùng tên; khác tên thì để trống cho người dùng tự ghi
+	for _, c := range b.Ca {
+		if c.Ten != ten {
+			ten = ""
+		}
+	}
+	dau := []string{TieuDeBienBan(ten)}
 	if !nhieuTruong {
 		dau = append(dau, b.Ca[0].TenTruong)
 	}

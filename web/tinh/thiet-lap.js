@@ -49,7 +49,7 @@ const veChung = () => [
   o('Họ và tên của bạn', 'ho_ten', { maxlength: 60, autocomplete: 'name' }),
   o('Tên đăng nhập', 'dang_nhap', { maxlength: 60, autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }, 'Email, số điện thoại, hoặc chữ không dấu viết liền'),
   h('div.hai-o', o('Mật khẩu', 'mat_khau', { type: 'password', minlength: 8, autocomplete: 'new-password' }, 'Ít nhất 8 ký tự'), o('Gõ lại mật khẩu', 'lai', { type: 'password', autocomplete: 'new-password' })),
-  h('p.mo.nho', 'Quản trị hệ thống xem được tên trường, tài khoản giáo viên, tình trạng ca thi, điểm trung bình, và thêm, khóa, đặt lại mật khẩu được. Tên học sinh, bài làm, điểm từng em không gửi lên mạng; quản trị hệ thống chỉ xem được khi vào máy này.'),
+  h('p.mo.nho', 'Quản trị hệ thống xem được tên trường, tài khoản giáo viên, tình trạng kỳ thi, điểm trung bình, và thêm, khóa, đặt lại mật khẩu được. Tên học sinh, bài làm, điểm từng em không gửi lên mạng; quản trị hệ thống chỉ xem được khi vào máy này.'),
   trangTT && h('details', h('summary', 'Địa chỉ trang quản trị'), o('Địa chỉ', 'dia_chi', { required: false, autocapitalize: 'none', spellcheck: 'false', placeholder: trangTT }, 'Để trống nếu dùng trang chung của Khảo Thí Số EDU'))];
 function veRieng() {
   thay(tieuDe, vai === 'chung' ? 'Đăng ký máy này' : vai === 'du_phong' ? 'Ghép máy dự phòng' : 'Tạo tài khoản quản trị');

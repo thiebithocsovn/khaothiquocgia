@@ -161,7 +161,7 @@ func TestNamTepMoiCau(t *testing.T) {
 		t.Error("giữ", n, "tệp gửi dở")
 	}
 	if err := b2.ca.KetThuc(true, "gv"); err != nil || b2.soTepDia() != 0 {
-		t.Error("kết thúc ca mà còn tệp gửi dở", err, b2.soTepDia())
+		t.Error("kết thúc kỳ thi mà còn tệp gửi dở", err, b2.soTepDia())
 	}
 }
 
@@ -186,7 +186,7 @@ func TestHetGioGuiNot(t *testing.T) {
 		t.Error("em đang gửi nốt tệp không được đếm:", n)
 	}
 	if b.ca.KetThuc(false, "gv") == nil {
-		t.Fatal("kết thúc ca khi còn em gửi nốt tệp mà không hỏi lại")
+		t.Fatal("kết thúc kỳ thi khi còn em gửi nốt tệp mà không hỏi lại")
 	}
 	b.gio += 5 * 60_000
 	if _, x, err := b.ca.GhiPhan(p, ma, 10, &luongGia{10, 30}); err != nil || x == nil {
@@ -320,6 +320,6 @@ func TestTepBanCuVaBanSao(t *testing.T) {
 	}
 	XoaFileCa(b.f)
 	if _, err := os.Stat(b.f + ".tep"); !os.IsNotExist(err) {
-		t.Error("xóa ca mà còn thư mục tệp")
+		t.Error("xóa kỳ thi mà còn thư mục tệp")
 	}
 }

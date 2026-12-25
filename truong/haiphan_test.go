@@ -182,7 +182,7 @@ func TestCaCuKhongChiaPhan(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	if err := b.ca.MoLaiPhan1("001", "gt"); err == nil {
-		t.Error("ca không chia phần")
+		t.Error("kỳ thi không chia phần")
 	}
 }
 

@@ -43,7 +43,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 				}
 				if sua := pt == "PUT" || strings.HasSuffix(duong, "/cau") || strings.HasSuffix(duong, "/cau-hoi") || strings.HasSuffix(duong, "/thi-sinh") || strings.HasSuffix(duong, "/tron"); sua && pt != "GET" {
 					if len(m.caCuaKy(id)) > 0 {
-						return nil, loi(400, "Ca thi của đề này đang mở. Đóng ca thi trước rồi mới sửa được.")
+						return nil, loi(400, "Kỳ thi của đề này đang mở. Đóng kỳ thi trước rồi mới sửa được.")
 					}
 					defer func() { m.boDuyet(id) }() // đề đã duyệt mà sửa thì phải duyệt lại
 				}
@@ -98,7 +98,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 				}
 			}
 			if len(truongs) == 0 {
-				return nil, loi(400, "Chưa có trường nào trong hệ thống. Thêm trường trước rồi tạo ca thi thử.")
+				return nil, loi(400, "Chưa có trường nào trong hệ thống. Thêm trường trước rồi tạo kỳ thi thử.")
 			}
 		}
 		id, err := t.TaoMau(y.SoEm, n.ID, truongs...)
@@ -198,7 +198,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 			}
 		}
 		if xong == 0 && len(chua) == 0 {
-			return nil, loi(400, "Không có ca nào đang ở bước này.")
+			return nil, loi(400, "Không có kỳ thi nào đang ở bước này.")
 		}
 		return map[string]any{"xong": xong, "chua": chua}, nil
 	})
@@ -214,7 +214,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		cas := m.caCuaKy(id)
 		for _, x := range cas {
 			if x.TrangThai == truong.DangThi {
-				return nil, loi(400, "Ca thi đang diễn ra. Kết thúc ca thi trước.")
+				return nil, loi(400, "Kỳ thi đang diễn ra. Kết thúc kỳ thi trước.")
 			}
 		}
 		for _, x := range cas {

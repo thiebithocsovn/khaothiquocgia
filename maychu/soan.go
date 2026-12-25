@@ -93,10 +93,10 @@ func (m *MayChu) moCaCanXacNhan(k *trungtam.KyThi, xacNhan bool) error {
 		}
 	}
 	if len(loiDau) > 0 {
-		return loi(400, "Chưa mở được ca thi. "+strings.Join(loiDau, " "))
+		return loi(400, "Chưa mở được kỳ thi. "+strings.Join(loiDau, " "))
 	}
 	if len(canh) > 0 && !xacNhan {
-		return loiHTTP{ma: 409, loi: "Còn cảnh báo cần xác nhận trước khi mở ca thi.", them: map[string]any{"canh_bao": canh}}
+		return loiHTTP{ma: 409, loi: "Còn cảnh báo cần xác nhận trước khi mở kỳ thi.", them: map[string]any{"canh_bao": canh}}
 	}
 	return nil
 }
@@ -157,7 +157,7 @@ func (m *MayChu) duongSoan(co func(string, hamTT)) {
 			if cd := cu.CaiDat; dangMo {
 				cd.Phieu = k.CaiDat.Phieu
 				if y.Ten != nil || y.Mon != nil || y.GioDuKien != nil || y.Phut != nil || y.SoMaDe != nil || y.MaDeDau != nil || cd != k.CaiDat {
-					return loi(400, "Ca thi của đề này đang mở. Đóng ca thi trước rồi mới sửa được. Riêng phần phiếu nộp bài vẫn sửa được.")
+					return loi(400, "Kỳ thi của đề này đang mở. Đóng kỳ thi trước rồi mới sửa được. Riêng phần phiếu nộp bài vẫn sửa được.")
 				}
 			}
 			return nil

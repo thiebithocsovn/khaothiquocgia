@@ -156,7 +156,7 @@ func (m *MayChu) duongLop(co func(string, hamTT)) {
 		}
 		for _, x := range m.caCuaKy(id) {
 			if len(x.CacLop) == 0 || coLop(x.CacLop, y.Lop) {
-				return nil, loi(400, "Lớp "+strings.TrimSpace(y.Lop)+" đã mở ca thi. Đóng ca của lớp đó trước rồi mới bỏ được.")
+				return nil, loi(400, "Lớp "+strings.TrimSpace(y.Lop)+" đã mở kỳ thi. Đóng kỳ thi của lớp đó trước rồi mới bỏ được.")
 			}
 		}
 		if err := t.BoLop(id, y.Lop); err != nil {

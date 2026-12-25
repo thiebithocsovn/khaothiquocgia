@@ -66,7 +66,7 @@ func (c *Ca) deRo(maDe string) (*DeThi, error) {
 		return d, nil
 	}
 	if k == nil {
-		return nil, errors.New("ca thi chưa bắt đầu")
+		return nil, errors.New("kỳ thi chưa bắt đầu")
 	}
 	x, err := goi.GiaiMaDe(c.vo.KyThi, maDe, k, c.de[maDe])
 	if err == nil {

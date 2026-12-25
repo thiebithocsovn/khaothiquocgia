@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/thiebithocsovn/khaothiquocgia/matma"
+	. "github.com/thiebithocsovn/khaothiquocgia/noidung"
 )
 
 /*
@@ -123,6 +124,15 @@ func soTen(s string) string {
 		}
 		return r
 	}, strings.ToLower(strings.TrimSpace(s)))
+}
+
+// doiTenCu đổi tên mặc định “Ca thi …” ghi trong danh sách các kỳ thi đã cất từ bản trước.
+func (ch *CauHinh) doiTenCu() {
+	for _, t := range ch.Ca {
+		if t.Cat != nil {
+			t.Cat.Ten = TenKyThi(t.Cat.Ten)
+		}
+	}
 }
 
 // nangCap đưa dữ liệu của bản trước về dạng hiện tại: cả máy chủ là một trường. Trả về true nếu có đổi.

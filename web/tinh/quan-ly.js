@@ -21,8 +21,8 @@ export async function veMayChu(khung, lap, toi) {
   };
 
   function veTai() {
-    return h('section.to.xep', h('h2', 'Đang phục vụ'), h('p.dem-lon', h('b', d.so_phien), ' em trong ', h('b', d.so_ca), ' ca thi'),
-      d.ca_hong?.length > 0 && h('p.bao.loi', `Không mở được ${d.ca_hong.length} tệp ca thi trong thư mục dữ liệu: ${d.ca_hong.map(x => x + '.db').join(', ')}. Tệp bị hỏng hoặc chép chưa trọn. Nhập lại từ thư mục cũ ở mục Dữ liệu cũ bên dưới.`),
+    return h('section.to.xep', h('h2', 'Đang phục vụ'), h('p.dem-lon', h('b', d.so_phien), ' em trong ', h('b', d.so_ca), ' kỳ thi'),
+      d.ca_hong?.length > 0 && h('p.bao.loi', `Không mở được ${d.ca_hong.length} tệp kỳ thi trong thư mục dữ liệu: ${d.ca_hong.map(x => x + '.db').join(', ')}. Tệp bị hỏng hoặc chép chưa trọn. Nhập lại từ thư mục cũ ở mục Dữ liệu cũ bên dưới.`),
       h('p.mo', d.vai === 'trung_tam' ? 'Máy này chỉ soạn đề.' : `Mỗi máy học sinh báo có mặt ${Math.round(d.nhip_ms / 1000)} giây một lần; câu vừa làm được gửi sau khoảng 3 giây. Khi đông em, máy chủ tự giãn nhịp báo có mặt để không bị nghẽn.`));
   }
   function veTrangChu() {
@@ -39,7 +39,7 @@ export async function veMayChu(khung, lap, toi) {
   function veDuPhong() {
     const b = d.dong_bo;
     return h('section.to.xep', h('h2', 'Máy dự phòng'),
-      !b.loi ? h('p.bao.duoc', `Đang chép liên tục từ máy chính ${b.url || ''}. Giữ ${Object.keys(b.ca || {}).length} ca thi.`) : h('p.bao.canh', `${b.loi}${b.luc ? ` Lần chép gần nhất lúc ${gioGiay(b.luc)}.` : ''}`),
+      !b.loi ? h('p.bao.duoc', `Đang chép liên tục từ máy chính ${b.url || ''}. Giữ ${Object.keys(b.ca || {}).length} kỳ thi.`) : h('p.bao.canh', `${b.loi}${b.luc ? ` Lần chép gần nhất lúc ${gioGiay(b.luc)}.` : ''}`),
       h('p', 'Máy này chưa nhận bài của học sinh. Khi máy chính hỏng, tắt hẳn máy chính rồi bấm “Tiếp quản”. Máy học sinh sẽ tự chuyển sang đây và gửi lại toàn bộ bài.'),
       h('div', h('button.nut.chinh', { onclick: () => hop({ ten: 'Tiếp quản máy chính?', nut: 'Tiếp quản', noiDung: [h('p', 'Máy chính phải được tắt hẳn (rút điện nếu cần) trước khi bấm. Nếu máy chính còn chạy, chương trình sẽ từ chối.'), h('p', 'Sau đó máy này thành máy chính. Tài khoản, mã kỳ thi và mã phòng giữ nguyên.')], luu: async () => { await api('/api/qt/lenh', { lenh: 'tiep_quan' }); mach('Đã tiếp quản. Máy này là máy chính.'); setTimeout(() => location.reload(), 800); } }) }, 'Tiếp quản')));
   }
@@ -80,7 +80,7 @@ export async function veMayChu(khung, lap, toi) {
       : [!b.da_thay || b.thay_truoc > 10 ? h('p.bao.loi', 'Máy dự phòng không liên lạc. Kiểm tra máy đó còn bật và còn mạng không.') : b.con_thieu > 0 ? h('p.bao', 'Máy dự phòng đang chép nốt phần mới.') : h('p.bao.duoc', 'Máy dự phòng đã chép đủ.'), h('div.mo.nho', b.url), h('div.hang', h('button.nut.gon', { onclick: ghep }, 'Ghép máy khác'), h('button.nut.gon', { onclick: () => hop({ ten: 'Bỏ máy dự phòng?', nut: 'Bỏ', noiDung: [h('p', 'Máy đó sẽ ngừng nhận bản sao.')], luu: () => lenh('bo_du_phong', 'Đã bỏ máy dự phòng') }) }, 'Bỏ'))]);
   }
 
-  khung('may-chu', noi);
+  khung('may-chu', h('div.tieu', h('div', h('h1', 'Máy chủ'), h('p.mo', 'Địa chỉ, kết nối, dữ liệu và máy dự phòng'))), noi);
   ve();
   lap(tai, 3000);
 }

@@ -185,6 +185,7 @@ func Mo(thuMuc string) (*MayChu, error) {
 		m.ch.NhiemKy = 1
 	}
 	m.ch.doiMatKhauCu()
+	m.ch.doiTenCu()
 	m.lanChay = fmt.Sprintf("%x", matma.NgauNhien(8))
 	if err := os.WriteFile(m.tep("lan-chay.txt"), []byte(m.lanChay), 0o600); err != nil {
 		log.Print(err)
@@ -342,7 +343,7 @@ func (m *MayChu) khoiDongVai() error {
 func (m *MayChu) moTepCa(ky string) (moi bool) {
 	c, err := truong.MoCa(m.tepCa(ky), m.gio)
 	if err != nil {
-		log.Printf("KHÔNG MỞ ĐƯỢC ca thi %s: %v", ky, err)
+		log.Printf("KHÔNG MỞ ĐƯỢC kỳ thi %s: %v", ky, err)
 		m.caHong = append(slices.Clone(m.caHong), ky)
 		return false
 	}
@@ -518,7 +519,7 @@ func (m *MayChu) Handler() http.Handler {
 		http.Redirect(w, r, den, http.StatusSeeOther)
 	})
 	caiMay := trang("cai-may")
-	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/may-chu": "thiet-lap", "/phieu": "phieu", "/phieu-nop": "phieu-nop"} {
+	for d, t := range map[string]string{"/hoc-sinh": "thi", "/giao-vien": "giao-vien", "/giam-thi": "giam-thi", "/thiet-lap": "thiet-lap", "/may-chu": "thiet-lap", "/phieu": "phieu", "/phieu-nop": "phieu-nop", "/bien-ban": "bien-ban"} {
 		x.HandleFunc("GET "+d, trang(t))
 	}
 	x.HandleFunc("GET /cai-may", caiMay)

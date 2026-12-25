@@ -109,11 +109,11 @@ func (x *mayThu) coDiem(ky, sbd string, soEm int) {
 	x.t.Helper()
 	k, raw := x.ok("GET", "/api/ca/"+ky+"/ket-qua", nil, "")
 	if n := len(k["bai"].([]any)); n != soEm || !strings.Contains(string(raw), `"sbd":"`+sbd+`"`) || !strings.Contains(string(raw), `"nop_kieu":"tu_nop"`) {
-		x.t.Fatalf("ca %s thiếu bài hoặc điểm (%d em): %.400s", ky, n, raw)
+		x.t.Fatalf("kỳ thi %s thiếu bài hoặc điểm (%d em): %.400s", ky, n, raw)
 	}
 	x.ok("GET", "/api/ca/"+ky+"/bang-diem.xlsx", nil, "")
 	if _, raw := x.ok("GET", "/api/ca/"+ky+"/nhat-ky", nil, ""); !strings.Contains(string(raw), `"sbd":"`+sbd+`"`) {
-		x.t.Fatal("mất nhật ký của ca", ky)
+		x.t.Fatal("mất nhật ký của kỳ thi", ky)
 	}
 }
 
@@ -142,7 +142,7 @@ func TestChepTayTepCaThiSangMayMoi(t *testing.T) {
 					t.Fatalf("phải thấy 4 việc: %+v", ds)
 				}
 				if v := ds[cu.haiLop]; v.Ca == nil || fmt.Sprint(v.Ca.Lop) != "[9A 9B]" || len(v.Ca.Ky) != 2 {
-					t.Errorf("đề hai lớp phải gộp hai ca vào một dòng: %+v", v.Ca)
+					t.Errorf("đề hai lớp phải gộp hai kỳ thi vào một dòng: %+v", v.Ca)
 				}
 			}
 			tt := map[string]string{}
@@ -154,13 +154,13 @@ func TestChepTayTepCaThiSangMayMoi(t *testing.T) {
 				}
 			}
 			if len(tt) != 4 {
-				t.Fatalf("thiếu ca: %v", tt)
+				t.Fatalf("thiếu kỳ thi: %v", tt)
 			}
 			z.coDiem(cu.mau, "000001", 30)
 			z.coDiem(cu.caA, "01", 3)
 			z.coDiem(cu.cuaAn, "000002", 30)
 			if ch := z.m.CauHinh(); ch.Ca[cu.mau].Chu != z.idTK("quantri") {
-				t.Errorf("ca không rõ chủ phải thuộc về quản trị, đang là %q", ch.Ca[cu.mau].Chu)
+				t.Errorf("kỳ thi không rõ chủ phải thuộc về quản trị, đang là %q", ch.Ca[cu.mau].Chu)
 			}
 			if s := z.trangThai(cu.caB); s != truong.Cho {
 				t.Error(s)
@@ -243,7 +243,7 @@ func TestNhapDuLieuCu(t *testing.T) {
 		t.Helper()
 		ds := x.thay()
 		if len(ds) != 5 || ds[coSan].Ca == nil {
-			t.Fatalf("phải thấy 4 đề cũ và 1 ca đang có: %+v", ds)
+			t.Fatalf("phải thấy 4 đề cũ và 1 kỳ thi đang có: %+v", ds)
 		}
 		if v := ds[cu.haiLop]; v.Ca == nil || fmt.Sprint(v.Ca.Lop) != "[9A 9B]" || len(v.Ca.Ky) != 2 {
 			t.Errorf("%+v", v.Ca)
@@ -286,7 +286,7 @@ func TestNhapDuLieuCu(t *testing.T) {
 		t.Errorf("nhập lần hai sinh thêm: %+v", k)
 	}
 	if s := x.trangThai(cu.caB); s != truong.DaCham {
-		t.Error("nhập lại đè lên ca vừa thi:", s)
+		t.Error("nhập lại đè lên kỳ thi vừa thi:", s)
 	}
 	x.tat()
 	y := bat(t, x.dir)
@@ -418,7 +418,7 @@ func TestNhapKhiDangBan(t *testing.T) {
 	gv := x.truongMoi("THCS Khác", "chi")
 	id, _ := x.moCaMau()
 	x.ok("POST", "/api/ca/"+id+"/lenh", map[string]any{"lenh": "mo_de"}, "")
-	if ma, _, raw := x.goi("POST", "/api/qt/du-lieu-cu", thu, ""); ma != 409 || !strings.Contains(string(raw), "đang thi") {
+	if ma, _, raw := x.goi("POST", "/api/qt/du-lieu-cu", thu, ""); ma != 409 || !strings.Contains(string(raw), "đang diễn ra") {
 		t.Error(ma, string(raw))
 	}
 	x.ok("POST", "/api/ca/"+id+"/lenh", map[string]any{"lenh": "ket_thuc", "ep": true}, "")
@@ -468,7 +468,7 @@ func TestTuTimDuLieuCu(t *testing.T) {
 	}
 	x.nhapTu(ben)
 	if ds := tim(""); ds[ben].Moi != 0 || ds[trong].Moi != 0 {
-		t.Errorf("nhập xong mà vẫn báo có ca chưa nhập: %+v", ds)
+		t.Errorf("nhập xong mà vẫn báo có kỳ thi chưa nhập: %+v", ds)
 	}
 	os.RemoveAll(trong)
 	if ds := tim("?tim=1"); len(ds) != 1 {
@@ -606,7 +606,7 @@ func TestChepTayKhiChuongTrinhDangMo(t *testing.T) {
 	y.m.nhanTepMoi()
 	y.m.nhanTepMoi()
 	if ds := y.thay(); len(ds) != 1 {
-		t.Error("ca người dùng đã xóa không được tự hiện lại:", ds)
+		t.Error("kỳ thi người dùng đã xóa không được tự hiện lại:", ds)
 	}
 }
 

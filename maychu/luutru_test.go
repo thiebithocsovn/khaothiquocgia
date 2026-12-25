@@ -99,7 +99,7 @@ func TestKetThucCaThiTuLuuThanhThuMuc(t *testing.T) {
 	}
 	x.ok("POST", "/api/ts/nhip", map[string]any{"nop": "tu_nop"}, p)
 	if _, err := os.Stat(x.m.tep("luu-tru")); err == nil {
-		t.Fatal("ca đang thi mà đã lưu")
+		t.Fatal("kỳ thi đang diễn ra mà đã lưu")
 	}
 	lenh("ket_thuc")
 	d := x.luuXong(ky)
@@ -133,7 +133,7 @@ func TestKetThucCaThiTuLuuThanhThuMuc(t *testing.T) {
 	if !coTep(filepath.Join(d, "Đáp án.xlsx")) {
 		t.Fatal("chấm xong mà thiếu đáp án")
 	}
-	if b, _ := os.ReadFile(filepath.Join(d, "Thông tin ca thi.txt")); !strings.Contains(string(b), "Giữa kì I") || !strings.Contains(string(b), "Lớp: 6A\r\n") || !strings.Contains(string(b), "Vắng: 1\r\n") {
+	if b, _ := os.ReadFile(filepath.Join(d, "Thông tin kỳ thi.txt")); !strings.Contains(string(b), "Giữa kì I") || !strings.Contains(string(b), "Lớp: 6A\r\n") || !strings.Contains(string(b), "Vắng: 1\r\n") {
 		t.Fatal(string(b))
 	}
 	if ds, _ := filepath.Glob(filepath.Join(d, "*.tam")); len(ds) > 0 {
@@ -168,7 +168,7 @@ func TestHetGioCungTuLuuCaThi(t *testing.T) {
 	gio.Add(11_000)
 	x.ok("POST", "/api/ts/nhip", lam(1, 1, "A"), p)
 	gio.Add(47 * 60_000)
-	cho(t, "ca tự kết thúc và chấm", func() bool { return x.trangThai(id) == truong.DaCham })
+	cho(t, "kỳ thi tự kết thúc và chấm", func() bool { return x.trangThai(id) == truong.DaCham })
 	d := x.luuXong(id)
 	if s := docBang(t, filepath.Join(d, "Kết quả.xlsx"), "Bảng điểm"); !strings.Contains(s, "000001") || strings.Contains(s, "Chưa chấm") {
 		t.Fatal(s)
@@ -320,13 +320,13 @@ func TestXoaNgaySauKhiThiVanConThuMuc(t *testing.T) {
 	x.thiXong(id, ma, "000001")
 	x.ok("DELETE", "/api/tt/ky/"+id, nil, "")
 	if !tim(id) {
-		t.Fatal("xóa ngay sau khi thi thì mất luôn ca")
+		t.Fatal("xóa ngay sau khi thi thì mất luôn kỳ thi")
 	}
 	cu, ma := x.moCaMau()
 	x.thiXong(cu, ma, "000001")
 	gio.Add(24 * 3600_000)
 	x.ok("DELETE", "/api/tt/ky/"+cu, nil, "")
 	if tim(cu) {
-		t.Fatal("ca cũ bị xóa mà lại sinh thêm thư mục")
+		t.Fatal("kỳ thi cũ bị xóa mà lại sinh thêm thư mục")
 	}
 }

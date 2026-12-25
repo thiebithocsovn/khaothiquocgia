@@ -49,7 +49,7 @@ func (m *MayChu) duongDuyet(co func(string, hamTT)) {
 		err = m.suaChung(func(ch *CauHinh) error {
 			tr = ch.truongCuaNguoi(k.Chu)
 			if tr == "" {
-				return loi(400, "Ca thi này không cần duyệt.")
+				return loi(400, "Kỳ thi này không cần duyệt.")
 			}
 			if ch.Duyet == nil {
 				ch.Duyet = map[string]PhieuDuyet{}
@@ -82,11 +82,11 @@ func (m *MayChu) duongDuyet(co func(string, hamTT)) {
 		err = m.suaChung(func(ch *CauHinh) error {
 			tr = ch.truongCuaNguoi(k.Chu)
 			if !n.quanLyTruong(tr) {
-				return loi(403, "Chỉ quản trị trường cho phép mở ca thi được.")
+				return loi(403, "Chỉ quản trị trường cho phép mở kỳ thi được.")
 			}
 			p, co := ch.Duyet[k.ID]
 			if !co {
-				return loi(400, "Ca thi này chưa gửi duyệt, hoặc vừa được sửa lại.")
+				return loi(400, "Kỳ thi này chưa gửi duyệt, hoặc vừa được sửa lại.")
 			}
 			p.TrangThai, p.Luc, p.Nguoi, p.LyDo = traLai, time.Now().UnixMilli(), n.Ten, y.LyDo
 			if y.Duoc {
@@ -190,7 +190,7 @@ func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan b
 	}
 	ch := m.CauHinh()
 	if n.phaiXin() && ch.Duyet[id].TrangThai != duocMo {
-		return nil, loi(403, "Trường yêu cầu quản trị duyệt trước khi mở ca thi. Bấm “Gửi duyệt” và chờ quản trị trường cho phép.")
+		return nil, loi(403, "Trường yêu cầu quản trị duyệt trước khi mở kỳ thi. Bấm “Gửi duyệt” và chờ quản trị trường cho phép.")
 	}
 	ds, chung, chuaCo := ch.phanTheoTruong(k)
 	switch {
@@ -199,14 +199,14 @@ func (m *MayChu) moCaThi(t *trungtam.TrungTam, n nguoiDung, id string, xacNhan b
 	case len(ds) > 1 && !ch.NhieuTruong:
 		return nil, loi(400, fmt.Sprintf("Danh sách đang có %d trường, còn máy chủ này dành cho một trường. Bỏ cột Trường trong file Excel, hoặc nhờ quản trị bật “Nhiều trường dùng chung”.", len(ds)))
 	case chung && !n.QuanTri():
-		return nil, loi(403, "Chỉ quản trị hệ thống mở được ca thi chung cho nhiều trường. Bỏ cột Trường trong file Excel nếu đây là ca của riêng trường bạn.")
+		return nil, loi(403, "Chỉ quản trị hệ thống mở được kỳ thi chung cho nhiều trường. Bỏ cột Trường trong file Excel nếu đây là kỳ thi của riêng trường bạn.")
 	case len(chuaCo) > 0:
 		return nil, loi(400, "Chưa khớp được với trường nào trong hệ thống: "+strings.Join(chuaCo, ", ")+". Ghi đúng tên trường hoặc mã trường (xem ở mục Các trường) vào file Excel.")
 	}
 	theoLop := !chung && m.caTheoLop(k)
 	if theoLop {
 		if ds = m.lopChuaMo(k, ds[0], chonLop); len(ds) == 0 {
-			return nil, loi(400, "Các lớp này đã mở ca thi rồi.")
+			return nil, loi(400, "Các lớp này đã mở kỳ thi rồi.")
 		}
 	}
 	// Mở tiếp lớp sau thì cảnh báo của đề đã được xác nhận từ lớp đầu.
@@ -277,7 +277,7 @@ func (m *MayChu) kiemHanMuc(id, boQua string, them int) error {
 		}
 	}
 	if co+them > t.ToiDaEm {
-		return loi(400, fmt.Sprintf("Vượt hạn mức của trường: đang mở %d em, thêm %d em, được phép %d em cùng lúc. Kết thúc bớt ca thi, hoặc xin quản trị hệ thống nâng hạn mức.", co, them, t.ToiDaEm))
+		return loi(400, fmt.Sprintf("Vượt hạn mức của trường: đang mở %d em, thêm %d em, được phép %d em cùng lúc. Kết thúc bớt kỳ thi, hoặc xin quản trị hệ thống nâng hạn mức.", co, them, t.ToiDaEm))
 	}
 	return nil
 }
@@ -377,7 +377,7 @@ func (m *MayChu) tinhBuDiemCat(han time.Duration) {
 		}
 		c, err := truong.MoCa(m.tepCa(ky), m.gio)
 		if err != nil {
-			log.Printf("Chưa tính được điểm trung bình của ca %s: %v", ky, err)
+			log.Printf("Chưa tính được điểm trung bình của kỳ thi %s: %v", ky, err)
 			m.mu.Lock()
 			if m.khongTinhBu == nil {
 				m.khongTinhBu = map[string]bool{}

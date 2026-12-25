@@ -58,7 +58,7 @@ func TestHetGioTuThuBaiVaKetThuc(t *testing.T) {
 	}
 	b.gio++
 	if b.hetGio(true) {
-		t.Fatal("còn em được cộng giờ mà đã kết thúc ca")
+		t.Fatal("còn em được cộng giờ mà đã kết thúc kỳ thi")
 	}
 	if d := b.dong1("001"); d.NopKieu != "het_gio" || d.NopLuc != b.gio {
 		t.Fatalf("em mất mạng chưa được thu bài: %+v", d)
@@ -78,7 +78,7 @@ func TestHetGioTuThuBaiVaKetThuc(t *testing.T) {
 		t.Fatal("giáo viên chọn tự kết thúc mà máy chủ vẫn kết thúc")
 	}
 	if tt, _ := b.ca.TrangThai(); tt != DangThi || b.dong1("003").NopLuc == 0 {
-		t.Fatal("bài hết giờ vẫn phải được thu, ca vẫn mở:", tt)
+		t.Fatal("bài hết giờ vẫn phải được thu, kỳ thi vẫn mở:", tt)
 	}
 	if !b.hetGio(true) || b.hetGio(true) {
 		t.Fatal("mọi em hết giờ thì kết thúc đúng một lần")
@@ -114,7 +114,7 @@ func TestCongGioSauKhiMayChuThuBai(t *testing.T) {
 		t.Fatal(err)
 	}
 	if b.hetGio(true) {
-		t.Fatal("vừa cộng giờ mà ca bị kết thúc")
+		t.Fatal("vừa cộng giờ mà kỳ thi bị kết thúc")
 	}
 	if r := b.gui(p, TraLoiGui{1, 1, "A"}); r.NopLuc != 0 || r.Muon || b.cau("001")[1] != "A" {
 		t.Fatalf("cộng giờ phải mở lại bài: %+v", r)
@@ -137,7 +137,7 @@ func TestHetGioChoTepDangGui(t *testing.T) {
 	}
 	b.gio += conGui + 1 // máy em mất hẳn kết nối
 	if !b.hetGio(true) {
-		t.Fatal("tệp gửi dở của em đã mất mạng không được giữ ca mãi")
+		t.Fatal("tệp gửi dở của em đã mất mạng không được giữ kỳ thi mãi")
 	}
 }
 
