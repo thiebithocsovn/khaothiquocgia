@@ -388,16 +388,57 @@ type ThiSinhExcel struct {
 	TenTruong string
 }
 
+// chiaTruong đặt mã trường cho danh sách chỉ ghi Tên trường, là mẫu chung hiện nay. Cả danh sách ghi một tên, hay không ghi, thì để nguyên:
+// đó là danh sách của một trường. dong là số dòng trong file của từng em.
+func chiaTruong(ds []ThiSinhExcel, dong []int) (loi []string) {
+	gon := func(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+	ma, coMa := map[string]string{}, false
+	for _, t := range ds {
+		if t.Truong != "" {
+			coMa = true
+			if t.TenTruong != "" {
+				ma[gon(t.TenTruong)] = t.Truong // file cũ có cột Mã trường
+			}
+		}
+	}
+	so := map[string]bool{}
+	for _, t := range ds {
+		if t.Truong == "" && t.TenTruong != "" {
+			so[gon(t.TenTruong)] = true
+		}
+	}
+	if !coMa && len(so) < 2 {
+		return nil
+	}
+	for i := range ds {
+		t := &ds[i]
+		switch k := gon(t.TenTruong); {
+		case t.Truong != "":
+		case k == "":
+			if !coMa {
+				loi = append(loi, fmt.Sprintf("Dòng %d: chưa ghi tên trường, mà danh sách có nhiều trường", dong[i]))
+			}
+		default:
+			if ma[k] == "" {
+				ma[k] = fmt.Sprintf("TRUONG%d", len(ma)+1)
+			}
+			t.Truong = ma[k]
+		}
+	}
+	return loi
+}
+
 func DocThiSinh(r io.Reader) ([]ThiSinhExcel, error) {
 	b, err := moBang(r, cotThiSinh, "sbd", "ten")
 	if err != nil {
 		if errors.Is(err, ErrKhongPhaiExcel) {
 			return nil, err
 		}
-		return nil, errors.New("không tìm thấy dòng tiêu đề có cột “SBD” và “Họ và tên”. Hãy dùng file mẫu")
+		return nil, errors.New("file này không theo mẫu: không thấy cột “SBD” và “Họ và tên”. Bấm “Tải file mẫu”, chép danh sách vào rồi nhập lại")
 	}
 	var ds []ThiSinhExcel
 	var loi []string
+	var dong []int
 	daCo := map[string]int{}
 	for h := b.dau + 1; h < len(b.hang); h++ {
 		t := ThiSinhExcel{ThiSinh: ThiSinh{
@@ -425,10 +466,11 @@ func DocThiSinh(r io.Reader) ([]ThiSinhExcel, error) {
 				loi = append(loi, fmt.Sprintf("Dòng %d: ảnh %v", h+1, err))
 			}
 		}
-		ds = append(ds, t)
+		ds, dong = append(ds, t), append(dong, h+1)
 	}
+	loi = append(loi, chiaTruong(ds, dong)...)
 	if len(ds) == 0 && len(loi) == 0 {
-		loi = append(loi, "file không có thí sinh nào dưới dòng tiêu đề")
+		loi = append(loi, "file không có học sinh nào dưới dòng tiêu đề")
 	}
 	return ds, gop(loi)
 }

@@ -2,6 +2,7 @@ package excel
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
 	"image"
 	"image/color"
@@ -131,8 +132,16 @@ func MauCauHoi() []byte {
 	})
 }
 
+//go:embed mau-thi-sinh.xlsx
+var mauThiSinh []byte
+
+// MauThiSinh là file mẫu danh sách học sinh duy nhất của phần mềm: mọi máy, mọi tài khoản và trang chủ đều đưa ra đúng file này.
+// Muốn đổi mẫu thì thay excel/mau-thi-sinh.xlsx, không tạo mẫu ở nơi khác.
+func MauThiSinh() []byte { return mauThiSinh }
+
+// DanhSachThu tạo n em có tên giả cho ca thi thử, không phải file mẫu.
 // truong: các cặp mã, tên trường để chia đều n em; để trống thì một trường mẫu.
-func MauThiSinh(n int, truong ...[2]string) []byte {
+func DanhSachThu(n int, truong ...[2]string) []byte {
 	if len(truong) == 0 {
 		truong = [][2]string{{"MAU01", "Trường THCS Mẫu"}}
 	}
@@ -149,11 +158,7 @@ func MauThiSinh(n int, truong ...[2]string) []byte {
 		Ten:    "Thí sinh",
 		TieuDe: []string{"SBD", "Họ và tên", "Ngày sinh", "Lớp", "Mã trường", "Tên trường", "Phòng thi", "Mã đề", "Mã riêng", "Ảnh"},
 		Rong:   []float64{12, 28, 13, 8, 12, 28, 11, 9, 11, 14}, Hang: h,
-	}, Trang{Ten: "Hướng dẫn", Dau: []string{"Cách điền",
-		"Bắt buộc có SBD và Họ và tên. Các cột còn lại để trống được.",
-		"Mã đề, Mã riêng: để trống thì chương trình tự chia mã đề xen kẽ và tự sinh mã riêng 6 chữ số.",
-		"Ảnh: dán ảnh thẻ vào ô cột Ảnh của từng em; giám thị dùng ảnh này để đối chiếu mặt.",
-		"Chỉ thi ở một trường thì để trống Mã trường và Tên trường."}})
+	})
 }
 
 // hinhTamGiac vẽ hình minh họa cho câu 3 của đề mẫu.

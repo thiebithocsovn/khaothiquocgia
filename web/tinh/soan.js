@@ -26,6 +26,10 @@ export async function moCaThi(id, lop, gio) {
   }
 }
 
+// File mẫu danh sách học sinh: một file duy nhất, mọi chỗ nhập học sinh đều dùng nút và câu này.
+export const CHU_MAU_HS = 'Dùng file mẫu chung gồm STT, SBD, Họ và tên, Ngày sinh, Lớp, Tên trường.';
+export const nutMauHS = (lop = '') => h('a.nut' + lop, { href: '/api/tt/mau/thi-sinh.xlsx', download: 'mau-thi-sinh.xlsx' }, 'Tải file mẫu');
+
 /** Gửi danh sách lớp vào một đề; số báo danh trùng với lớp khác thì hỏi rồi mới đổi số. Trả về true khi đã thêm. */
 export async function guiLop(gui) {
   let r;

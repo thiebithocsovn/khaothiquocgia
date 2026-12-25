@@ -87,7 +87,7 @@ export async function veTruong(khung, taiLai) {
       : h('section.to.cuon', h('table.b', { style: 'min-width:820px' }, h('thead', h('tr', h('th', 'Mã'), h('th', 'Trường'), h('th', 'Quản trị'), h('th.p', 'Giáo viên'), h('th.p', 'Ca thi'), h('th.p', 'Hạn mức'), h('th', 'Tình trạng'), h('th'))),
         h('tbody', co.map(t => h('tr', h('td.ma', t.ma_chung || t.ma), h('td', h('b', t.ten), (t.noi || t.tinh) && h('div.mo.nho', [t.noi, t.tinh].filter(Boolean).join(', '))), h('td.nho', t.nguoi_qt || 'Chưa có'), h('td.p', h('a', { href: '#/tai-khoan/' + t.id }, t.giao_vien)), h('td.p', t.so_ca), h('td.p', t.toi_da_em ? t.toi_da_em + ' em' : 'Không'), h('td' + (t.trang_thai === 'khoa' ? '.do' : ''), TT_TRUONG[t.trang_thai]), h('td.p', h('button.nut.gon', { onclick: () => sua(t) }, 'Sửa')))))))); };
   khung('truong', h('div.tieu', h('h1', `${ds.length} trường`), h('div.hang', tim, h('button.nut.chinh', { onclick: them }, 'Thêm trường'))), cho > 0 && h('p.bao.canh', { style: 'margin-bottom:16px' }, `${cho} trường đang chờ duyệt. `, h('a', { href: '#/duyet' }, 'Mở danh sách')), bang,
-    ds.length > 0 && h('p.mo.nho', { style: 'margin-top:14px' }, 'Thi chung một đề: ghi mã trường vào cột “Mã trường” trong danh sách học sinh, rồi mở ca thi. Mỗi trường nhận một mã ca riêng.', ds.some(t => t.ma_chung) && ' Danh sách cũ ghi mã dạng T001 vẫn dùng được.'));
+    ds.length > 0 && h('p.mo.nho', { style: 'margin-top:14px' }, 'Thi chung một đề: ghi tên trường hoặc mã trường vào cột “Tên trường” trong danh sách học sinh, rồi mở ca thi. Mỗi trường nhận một mã ca riêng.', ds.some(t => t.ma_chung) && ' Danh sách cũ ghi mã dạng T001 vẫn dùng được.'));
   ve();
 }
 

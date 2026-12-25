@@ -1,6 +1,6 @@
 # Khảo Thí Số EDU
 
-**Bản 3.19.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
+**Bản 3.20.0.** Máy giáo viên chạy KhaoThi.exe là máy chủ. Đề, danh sách, bài làm và điểm nằm trong SQLite trên máy đó; tệp thực hành học sinh nộp nằm ngay cạnh. Không cần cài thêm hệ quản trị cơ sở dữ liệu hay mua dịch vụ lưu trữ. Máy học sinh dùng trình duyệt. Khi dùng đường dẫn nội bộ, cả ca thi có thể chạy trong mạng trường không có Internet.
 
 ## Bắt đầu trên máy giáo viên
 
@@ -305,9 +305,19 @@ Vẫn nối được bằng mã một lần: ở trang trung tâm bấm **Lấy 
 
 Thêm lớp được cả khi lớp khác đang thi hoặc đã có điểm. Mọi lớp dùng chung các mã đề đã trộn, nên lớp thi sau có thể nghe lại đề từ lớp thi trước; cần tránh thì *Tạo bản sao* rồi đổi câu hỏi. Sửa đề thì chỉ sửa được trước khi có lớp mở ca.
 
+## Một file mẫu danh sách học sinh
+
+Mọi máy, mọi tài khoản và mọi chỗ nhập học sinh dùng chung **một file mẫu** gồm sáu cột: STT, SBD, Họ và tên, Ngày sinh, Lớp, Tên trường. Bấm **Tải file mẫu** ở bước Học sinh, ở *Thêm lớp thi đề này*, ở *Chọn lại đề cũ*, hoặc tải ở mục *Hướng dẫn* trên trang chủ: đều là file đó.
+
+- Bắt buộc có SBD và Họ và tên. Nhiều lớp thi một đề thì điền cột Lớp. Thi ở một trường thì để trống Tên trường.
+- Các ô SBD, Ngày sinh, Lớp để sẵn kiểu Văn bản, nên Excel không bỏ số 0 đầu của SBD và không tự đổi ngày.
+- File đã làm theo mẫu trước đây vẫn nhập được, kể cả các cột Mã trường, Phòng thi, Mã đề, Mã riêng, Ảnh. File mẫu mới không có cột Phòng thi thì mỗi trường là một phòng.
+- Máy chưa lên bản 3.20.0 còn đưa ra file mẫu cũ. Trang quản trị trung tâm chỉ ra những máy cần cập nhật.
+- Muốn đổi mẫu thì thay file `excel/mau-thi-sinh.xlsx` trong mã nguồn, rồi phát hành bản mới.
+
 ## Một đề cho nhiều trường
 
-Quản trị hệ thống tạo ca thi, nhập danh sách học sinh có cột **Mã trường** (mã ở mục *Các trường*; máy đã nối trang trung tâm thì ghi mã dạng KT0001 hay mã cũ T001 đều được), trộn đề rồi mở ca. Mỗi trường nhận một ca riêng: cùng đề, khác mã vào thi. Trường trông coi học sinh của mình, giao ca cho giáo viên phụ trách, và không xem được đề hay đáp án. Nơi ra đề bắt đầu cho mọi trường cùng lúc, hoặc cấp quyền cho trường tự bắt đầu. Chấm xong thì điểm các trường gộp về một bảng.
+Quản trị hệ thống tạo ca thi, nhập danh sách học sinh có điền cột **Tên trường** (ghi đúng tên trường, hoặc mã trường ở mục *Các trường* dạng KT0001 hay T001), trộn đề rồi mở ca. Mỗi trường nhận một ca riêng: cùng đề, khác mã vào thi. Trường trông coi học sinh của mình, giao ca cho giáo viên phụ trách, và không xem được đề hay đáp án. Nơi ra đề bắt đầu cho mọi trường cùng lúc, hoặc cấp quyền cho trường tự bắt đầu. Chấm xong thì điểm các trường gộp về một bảng.
 
 ## Địa chỉ Internet cho học sinh ở xa
 

@@ -31,7 +31,7 @@ function veMoCa(noi, { id, k, moLai }) {
   const chuaTron = !k.da_tron && h('div.bao.canh', h('b', 'Chưa mở được ca thi.'), h('ul.ds-canh', k.san_sang.filter(x => x.kieu === 'loi').map(x => h('li', x.chu))));
   const mo = chu => h('div', h('button.nut.chinh', { disabled: !k.da_tron || !!k.chua_co, onclick: ev => lam(ev.target, async () => { if (!await moCaThi(id)) return; mach('Đã mở ca thi'); moLai(); }) }, chu));
   if (k.de_chung && k.mo_chung) return thay(noi, h('section.to.xep', h('h2', `Mở ca thi cho ${k.phan.length} trường`), chuaTron || h('p', 'Mỗi trường nhận một ca riêng, cùng đề, khác mã kỳ thi. Trường trông coi học sinh của mình và không xem được đề. Bạn theo dõi tất cả ở một chỗ và nhận kết quả gộp.'),
-    k.chua_co && h('p.bao.loi', `Chưa khớp được: ${k.chua_co.join(', ')}. Ghi đúng mã trường (ở mục Các trường) vào cột “Mã trường” trong file danh sách, hoặc thêm trường đó vào hệ thống.`),
+    k.chua_co && h('p.bao.loi', `Chưa khớp được: ${k.chua_co.join(', ')}. Ghi đúng tên trường hoặc mã trường (ở mục Các trường) vào cột “Tên trường” trong file danh sách, hoặc thêm trường đó vào hệ thống.`),
     h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trong danh sách'), h('th', 'Trường trên hệ thống'), h('th.p', 'Số em'))), h('tbody', k.phan.map(p => h('tr', h('td', p.ten_ds), h('td' + (p.truong ? '' : '.do'), p.ten_truong || 'Chưa có'), h('td.p', p.so_em)))))), mo(k.phan.length > 1 ? `Mở ca thi cho ${k.phan.length} trường` : 'Mở ca thi')));
   const nhieu = k.truong.length > 1;
   if (canXin(k)) return thay(noi, xinMoCa({ id, k, moLai, chuaTron }));

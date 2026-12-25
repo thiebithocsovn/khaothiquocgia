@@ -941,7 +941,7 @@ func (t *TrungTam) TaoMau(soEm int, chu string, truong ...[2]string) (string, er
 	if _, err := t.NhapCauHoi(id, strings.NewReader(string(excel.MauCauHoi()))); err != nil {
 		return "", err
 	}
-	if _, err := t.NhapThiSinh(id, strings.NewReader(string(excel.MauThiSinh(soEm, truong...)))); err != nil {
+	if _, err := t.NhapThiSinh(id, strings.NewReader(string(excel.DanhSachThu(soEm, truong...)))); err != nil {
 		return "", err
 	}
 	return id, t.Tron(id)

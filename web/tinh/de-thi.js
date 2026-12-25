@@ -1,6 +1,6 @@
 // Các bước soạn đề: câu hỏi, danh sách học sinh, trộn đề. Máy trung tâm có thêm gửi trường và gộp kết quả.
 import { $, h, thay, api, mach, lam, hop, ngayGio, diem, chonFile, deCau, phuongAn, congThuc, chuY, LOAI_TEP } from './chung.js';
-import { veSoan, guiLop } from './soan.js';
+import { veSoan, guiLop, nutMauHS, CHU_MAU_HS } from './soan.js';
 import { caCuaLop, lopChuaMo } from './ca-thi.js';
 
 const chuCai = i => String.fromCharCode(65 + i);
@@ -49,7 +49,7 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam, ...them }) {
     };
     hop({ ten: 'Thêm lớp thi đề này', nut: cu.length ? 'Thêm lớp đã chọn' : null, huy: 'Đóng', noiDung: [
       cu.length > 0 && h('fieldset.chon-cac-lop', h('legend', 'Lớp bạn đã nhập ở ca thi trước'), cu.map((x, i) => h('label.danh', h('input', { type: 'checkbox', name: 'lop', value: String(i) }), h('span', h('b', x.lop), ` ${x.so_em} em`, h('small.mo', `, từ “${x.ten_ky}”`))))),
-      h('div.xep', h('p', cu.length ? 'Lớp chưa có ở trên thì nhập từ Excel. ' : 'Nhập danh sách lớp từ Excel. ', 'File cần có cột SBD, Họ và tên và Lớp; một file chứa nhiều lớp cũng được.'), h('div.hang', h('button.nut.gon' + (cu.length ? '' : '.chinh'), { type: 'button', onclick: chonTep }, 'Chọn file Excel'), h('a.nut.gon', { href: '/api/tt/mau/thi-sinh.xlsx' }, 'Tải file mẫu')))],
+      h('div.xep', h('p', cu.length ? 'Lớp chưa có ở trên thì nhập từ Excel. ' : 'Nhập danh sách lớp từ Excel. ', CHU_MAU_HS, ' Cột Lớp phải điền; một file chứa nhiều lớp cũng được.'), h('div.hang', h('button.nut.gon' + (cu.length ? '' : '.chinh'), { type: 'button', onclick: chonTep }, 'Chọn file Excel'), nutMauHS('.gon')))],
     luu: async f => {
       const tu = [...f.querySelectorAll('[name=lop]:checked')].map(o => ({ ky: cu[+o.value].ky, lop: cu[+o.value].lop }));
       if (!tu.length) throw new Error('Chưa chọn lớp nào.');
@@ -76,10 +76,10 @@ export function cacBuocSoan(k, { moLai, khoa, trungTam, ...them }) {
   function veHocSinh(noi) {
     if (!trungTam && tongEm && k.truong.length === 1 && !k.de_chung) return veLop(noi);
     const nhieuTruong = !trungTam && k.truong.length > 1 && !k.mo_chung;
-    thay(noi, h('section.to.xep', banKhoa(), h('div.tieu', h('h2', tongEm ? `${tongEm} học sinh` + (trungTam ? `, ${k.truong.length} trường` : '') : 'Nhập danh sách học sinh từ Excel'), !khoa && h('div.hang', h('a.nut', { href: '/api/tt/mau/thi-sinh.xlsx' }, 'Tải file mẫu'), h('button.nut' + (tongEm ? '' : '.chinh'), { onclick: ev => nhap(ev, '/thi-sinh', 'học sinh', 1) }, tongEm ? 'Nhập file khác' : 'Chọn file Excel'), !tongEm && !trungTam && h('button.nut', { onclick: ev => lam(ev.target, themLop) }, 'Lấy lớp đã nhập'))),
-      !tongEm && h('p', 'Nhập số báo danh, họ tên và lớp. Học sinh nhập số báo danh và mã kỳ thi, thấy đúng họ tên và lớp thì vào thi. Cột phòng thi dùng để chia giám thị; dán được ảnh thẻ vào cột Ảnh. Một đề dùng cho nhiều lớp thì nhập từng lớp, hoặc một file có cột Lớp.'),
-      nhieuTruong && h('p.bao.canh', `Danh sách có ${k.truong.length} trường. Ca thi của giáo viên dành cho một trường: bỏ cột Trường trong file, hoặc tách thành từng file. Thi chung nhiều trường thì quản trị hệ thống tạo ca thi.`),
-      k.mo_chung && k.chua_co && h('p.bao.canh', `Chưa có trong hệ thống: ${k.chua_co.join(', ')}. Ghi đúng mã trường (ở mục Các trường) vào cột “Mã trường”, hoặc thêm trường đó.`),
+    thay(noi, h('section.to.xep', banKhoa(), h('div.tieu', h('h2', tongEm ? `${tongEm} học sinh` + (trungTam ? `, ${k.truong.length} trường` : '') : 'Nhập danh sách học sinh từ Excel'), !khoa && h('div.hang', nutMauHS(), h('button.nut' + (tongEm ? '' : '.chinh'), { onclick: ev => nhap(ev, '/thi-sinh', 'học sinh', 1) }, tongEm ? 'Nhập file khác' : 'Chọn file Excel'), !tongEm && !trungTam && h('button.nut', { onclick: ev => lam(ev.target, themLop) }, 'Lấy lớp đã nhập'))),
+      !tongEm && h('p', CHU_MAU_HS, ' Bắt buộc có SBD và Họ và tên. Học sinh nhập số báo danh và mã kỳ thi, thấy đúng họ tên và lớp thì vào thi. Một đề dùng cho nhiều lớp thì điền cột Lớp, các lớp để chung một file hay nhập từng file đều được.'),
+      nhieuTruong && h('p.bao.canh', `Cột Tên trường ghi ${k.truong.length} tên khác nhau: ${k.truong.slice(0, 4).map(t => t.ten).join(', ')}${k.truong.length > 4 ? '…' : ''}. Ca thi của giáo viên dành cho một trường: để trống cột này hoặc ghi cùng một tên rồi nhập lại. Thi chung nhiều trường thì quản trị hệ thống tạo ca thi.`),
+      k.mo_chung && k.chua_co && h('p.bao.canh', `Chưa có trong hệ thống: ${k.chua_co.join(', ')}. Ghi đúng tên trường hoặc mã trường (ở mục Các trường) vào cột “Tên trường” rồi nhập lại, hoặc thêm trường đó.`),
       tongEm > 0 && h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trường'), h('th.p', 'Số phòng'), h('th.p', 'Số em'), trungTam && h('th'))), h('tbody', k.truong.map(t => h('tr', h('td', t.ten), h('td.p', t.so_phong), h('td.p', t.so_em), trungTam && h('td.p', h('a', { href: `/phieu?ky=${k.id}&truong=${encodeURIComponent(t.ma)}`, target: '_blank' }, 'In phiếu dự thi'))))))),
       tongEm > 0 && !khoa && h('div', h('button.nut.chinh', { onclick: () => moLai(2) }, 'Tiếp: trộn đề'))));
   }

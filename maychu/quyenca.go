@@ -133,8 +133,11 @@ func (ch *CauHinh) khopTruong(x trungtam.Truong) *Truong {
 		if t.TrangThai != HoatDong {
 			continue
 		}
-		if ma := soTen(x.Ma); ma == soTen(t.Ma) || t.MaChung != "" && ma == soTen(t.MaChung) {
-			return t
+		// Mẫu danh sách chỉ có cột Tên trường, nên mã trường ghi ở cột đó cũng nhận.
+		for _, ma := range []string{soTen(x.Ma), soTen(x.Ten)} {
+			if ma != "" && (ma == soTen(t.Ma) || ma == soTen(t.MaChung)) {
+				return t
+			}
 		}
 		if soTen(x.Ten) == soTen(t.Ten) || soTen(x.Ma) == soTen(t.Ten) {
 			if ra != nil {

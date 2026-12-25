@@ -1,7 +1,7 @@
 // Dùng lại đề cũ: chọn một đề đã soạn hay đã thi, chọn lớp khác, mở ca ngay. Câu hỏi và mã đề giữ nguyên, lớp mới có
 // mã kỳ thi riêng, điểm của các lớp gộp về một đề. Không phải tạo bản sao.
 import { $, h, thay, api, mach, hop, ngay, gioO, chonFile } from './chung.js';
-import { moCaThi, guiLop } from './soan.js';
+import { moCaThi, guiLop, nutMauHS, CHU_MAU_HS } from './soan.js';
 import { lopChuaMo } from './ca-thi.js';
 import { hinh } from './cong.js';
 import { khongDau } from './bang.js';
@@ -46,8 +46,8 @@ async function chonLop(x, phaiXin) {
     h('div.de-dang-chon', h('b', k.ten), h('span.mo.nho', [`${k.so_cau} câu`, `${k.thoi_luong / 60} phút`, thiRoi.length > 0 && `Đã mở cho: ${thiRoi.join(', ')}`].filter(Boolean).join('  ·  '))),
     san.length + cu.length > 0 && h('fieldset.chon-cac-lop', h('legend', 'Chọn lớp'),
       san.map((l, i) => oLop('san', i, { ...l, ten: l.ten || 'Không ghi lớp' }, 'đã có trong danh sách, chưa thi', true)), cu.map((l, i) => oLop('cu', i, l, `từ “${l.ten_ky}”`))),
-    h('div.xep', h('p', san.length + cu.length ? 'Lớp chưa có ở trên thì nhập từ Excel. ' : 'Nhập danh sách lớp từ Excel. ', 'File cần có cột SBD, Họ và tên và Lớp.'),
-      h('div.hang', h('button.nut.gon', { type: 'button', onclick: layTep }, 'Chọn file Excel'), h('a.nut.gon', { href: '/api/tt/mau/thi-sinh.xlsx' }, 'Tải file mẫu'), tenTep)),
+    h('div.xep', h('p', san.length + cu.length ? 'Lớp chưa có ở trên thì nhập từ Excel. ' : 'Nhập danh sách lớp từ Excel. ', CHU_MAU_HS, ' Cột Lớp phải điền.'),
+      h('div.hang', h('button.nut.gon', { type: 'button', onclick: layTep }, 'Chọn file Excel'), nutMauHS('.gon'), tenTep)),
     !phaiXin && h('label.o', 'Giờ thi của lớp', h('input', { name: 'gio', type: 'datetime-local', required: true, value: gioO(dich) }), h('small', 'Giờ dự kiến, in trên phiếu dự thi. Đề chỉ mở khi thầy cô bấm “Mở đề”.')),
   ], luu: async f => {
     const lay = (ten, ds) => [...f.querySelectorAll(`[name=${ten}]:checked`)].filter(o => !o.disabled).map(o => ds[+o.value]);

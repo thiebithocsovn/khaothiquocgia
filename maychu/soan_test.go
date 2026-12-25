@@ -75,7 +75,7 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	if st, k, _ := x.goi("POST", T+"/cau", map[string]any{"viec": "luu", "cau": map[string]any{"id": ma, "lan": 1, "loai": "TL", "nd": "x", "diem": 1}}, ""); st != 409 || k["ly_do"] != "da_xoa" {
 		t.Error(st, k)
 	}
-	f, loai = tepGui("ds.xlsx", excel.MauThiSinh(6), nil)
+	f, loai = tepGui("ds.xlsx", excel.DanhSachThu(6), nil)
 	x.ok("POST", T+"/thi-sinh", f, loai)
 	x.gioChung(strings.TrimPrefix(T, "/api/tt/ky/"))
 	x.ok("PATCH", T, map[string]any{"cai_dat": map[string]bool{"thuc_hanh_chung": true}}, "")

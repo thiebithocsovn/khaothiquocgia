@@ -31,7 +31,7 @@ func daTron(t *testing.T) (*TrungTam, string) {
 	if _, err := tt.NhapCauHoi(id, bytes.NewReader(excel.MauCauHoi())); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tt.NhapThiSinh(id, bytes.NewReader(excel.MauThiSinh(30))); err != nil {
+	if _, err := tt.NhapThiSinh(id, bytes.NewReader(excel.DanhSachThu(30))); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.Tron(id); err != nil {

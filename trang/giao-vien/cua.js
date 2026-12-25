@@ -46,6 +46,7 @@ const oTruong = (ds, dau) => {
 };
 const huongDan = () => [h('p', 'Mở Khảo Thí Số EDU trên máy tổ chức thi. Đăng nhập rồi chọn “Mở ca thi” ở kỳ thi đã chuẩn bị.'),
   h('p', 'Trên máy học sinh, mở biểu tượng Cổng học sinh của trường. Các em nhập số báo danh và mã kỳ thi, kiểm tra họ tên, lớp rồi vào phòng.'),
+  h('p', h('a', { href: '../mau-thi-sinh.xlsx', download: 'mau-thi-sinh.xlsx' }, 'Tải file mẫu danh sách học sinh'), ', dùng chung cho mọi trường.'),
   h('p', h('a', { href: TAI }, 'Tải bộ cài Khảo Thí Số EDU'), ' · ',
     h('a', { href: 'https://github.com/thiebithocsovn/khaothiquocgia#readme' }, 'Hướng dẫn cài đặt'))];
 const chon = k => { history.replaceState(null, '', k ? '#dang-ky' : location.pathname); ve(k); };

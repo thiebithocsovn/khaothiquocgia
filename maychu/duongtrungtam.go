@@ -111,7 +111,7 @@ func (m *MayChu) duongTrungTam(x *http.ServeMux) {
 		case "cau-hoi.docx":
 			return tepTra{"mau-cau-hoi.docx", loaiDOCX, word.Mau()}, nil
 		}
-		return tepTra{"mau-thi-sinh.xlsx", loaiXLSX, excel.MauThiSinh(30)}, nil
+		return tepTra{"mau-thi-sinh.xlsx", loaiXLSX, excel.MauThiSinh()}, nil
 	})
 	m.duongDuyet(co)
 	m.duongChiaDe(co)

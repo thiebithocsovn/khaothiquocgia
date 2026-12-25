@@ -178,7 +178,7 @@ func TestBoNaoTronVong(t *testing.T) {
 	}
 
 	// Thi thật với 30 em, rồi phân tích.
-	f, loai = tepGui("ds.xlsx", excel.MauThiSinh(24), nil)
+	f, loai = tepGui("ds.xlsx", excel.DanhSachThu(24), nil)
 	x.ok("POST", T+"/thi-sinh", f, loai)
 	x.ok("POST", T+"/tron", map[string]any{}, "")
 	x.gioChung(ky)

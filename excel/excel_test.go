@@ -30,7 +30,7 @@ func TestFileMauDocLaiDuoc(t *testing.T) {
 	if !strings.Contains(ds[0].NoiDung, "$2x - 6 = 0$") {
 		t.Fatal("công thức phải giữ nguyên")
 	}
-	ts, err := DocThiSinh(bytes.NewReader(MauThiSinh(30)))
+	ts, err := DocThiSinh(bytes.NewReader(DanhSachThu(30)))
 	if err != nil {
 		t.Fatal(err)
 	}
