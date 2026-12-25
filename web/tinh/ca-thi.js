@@ -183,7 +183,7 @@ const CT = { tu_nop: 'tự nộp', het_gio: 'hết giờ', tu_thu: 'hết giờ,
 
 export async function veKetQuaCa(noi, { id, k, c, moLai, lap }) {
   let nhan;
-  if (!c || c.trang_thai === 'cho') return thay(noi, h('section.to', h('p.bao', !c ? 'Chưa mở kỳ thi.' : 'Có phiếu nộp bài khi học sinh nộp, và có điểm sau khi kỳ thi kết thúc và được chấm.')));
+  if (!c || c.trang_thai === 'cho') return thay(noi, h('section.to', h('p.bao', !c ? 'Chưa mở kỳ thi.' : 'Có biên bản làm bài khi học sinh nộp, và có điểm sau khi kỳ thi kết thúc và được chấm.')));
   const luu = h('div'), veLuu = x => { const s = JSON.stringify(x.luu_tru); if (s !== luu.dataset.dau) { luu.dataset.dau = s; thay(luu, oLuuTru(id, x.luu_tru)); } };
   veLuu(c);
   const tay = h('div.cach'), than = h('div'), muon = h('div'), docDS = async () => (nhan = await api(`/api/ca/${id}/ket-qua`)).bai.map(x => ({ ...x, vang: x.trang_thai === 'vang' }));
@@ -211,12 +211,12 @@ export async function veKetQuaCa(noi, { id, k, c, moLai, lap }) {
   }, 10000);
   const lop = [...new Set(ds.map(x => x.lop))].sort();
   const tongDiem = c.thong_tin.cai_dat?.thang_10 ? 10 : k?.tong_diem;
-  const ve = l => { lopChon = l; const x = l ? ds.filter(y => y.lop === l) : ds, cho = ds.filter(y => y.cho_cham > 0).length; thay(than, cho > 0 && h('p.bao.canh', `${cho} em còn câu tự luận hoặc thực hành chờ chấm. Điểm của các em này là điểm tạm tính.`), phoDiem(x, tongDiem), h('section.to', { style: 'margin-top:16px' }, h('h2', { style: 'margin-bottom:10px' }, 'Bảng điểm'), bangDiem(x, false, ['Phiếu nộp bài', y => linkPhieu(id, y)]))); };
+  const ve = l => { lopChon = l; const x = l ? ds.filter(y => y.lop === l) : ds, cho = ds.filter(y => y.cho_cham > 0).length; thay(than, cho > 0 && h('p.bao.canh', `${cho} em còn câu tự luận hoặc thực hành chờ chấm. Điểm của các em này là điểm tạm tính.`), phoDiem(x, tongDiem), h('section.to', { style: 'margin-top:16px' }, h('h2', { style: 'margin-bottom:10px' }, 'Bảng điểm'), bangDiem(x, false, ['Biên bản', y => linkPhieu(id, y)]))); };
   const nhatKy = async ev => {
     const d = await lam(ev.target, () => api(`/api/ca/${id}/nhat-ky`)); if (!d) return;
     hop({ ten: 'Nhật ký kỳ thi (500 dòng mới nhất)', nut: null, huy: 'Đóng', rong: true, noiDung: [h('div.cuon', h('table.b', h('thead', h('tr', ['Lúc', 'SBD', 'Việc', 'Chi tiết', 'Người làm'].map(x => h('th', x)))), h('tbody', d.map(x => h('tr', h('td.so', gioGiay(x.luc)), h('td.so', x.sbd), h('td', VIEC[x.loai] || x.loai), h('td', CT[x.chi_tiet] || x.chi_tiet), h('td', x.nguoi))))))] });
   };
-  thay(noi, muon, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: '/bien-ban?ca=' + id, target: '_blank' }, 'In biên bản'), h('a.nut', { href: k ? `/api/tt/ky/${id}/file-bang-diem.xlsx` : `/api/ca/${id}/bang-diem.xlsx` }, 'Tải bảng điểm Excel'), !k && !c.cac_lop?.length && h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'), h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, 'In mọi phiếu nộp bài'), h('button.nut', { onclick: nhatKy }, 'Nhật ký'),
+  thay(noi, muon, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: '/bien-ban?ca=' + id, target: '_blank' }, 'In biên bản tổng hợp'), h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, 'In biên bản từng em'), h('a.nut', { href: k ? `/api/tt/ky/${id}/file-bang-diem.xlsx` : `/api/ca/${id}/bang-diem.xlsx` }, 'Tải bảng điểm Excel'), !k && !c.cac_lop?.length && h('a.nut', { href: `/api/ca/${id}/file-ket-qua` }, 'Tải file kết quả gửi trung tâm'), h('button.nut', { onclick: nhatKy }, 'Nhật ký'),
     lop.length > 1 && h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), lop.map(l => h('option', { value: l }, l || 'Không có lớp'))))), luu), tay, h('div', { style: 'margin-top:16px' }, than));
   const theoYC = h('div.cach');
   if (k) thay(noi, ...noi.childNodes, theoYC);
@@ -324,7 +324,7 @@ export async function veKetQuaLop(noi, { id, k }) {
   const ve = l => { const x = l ? cua({ ten: l }) : ds; thay(than, phoDiem(x, tongDiem), h('section.to', { style: 'margin-top:16px' }, h('h2', { style: 'margin-bottom:10px' }, 'Bảng điểm'), bangDiem(x))); };
   const cho = ds.filter(x => x.cho_cham > 0).length, theoYC = h('div.cach');
   thay(noi, cho > 0 && h('p.bao.canh', { style: 'margin-bottom:16px' }, `${cho} em còn câu tự luận hoặc thực hành chờ chấm. Mở từng lớp ở bảng dưới để chấm.`),
-    h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: '/bien-ban?ca=' + co.map(c => c.ky), target: '_blank' }, 'In biên bản'), h('a.nut', { href: `/api/tt/ky/${id}/file-bang-diem.xlsx` }, 'Tải bảng điểm Excel'), h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), k.lop.filter(l => cua(l).length).map(l => h('option', { value: l.ten }, l.ten || 'Không ghi lớp'))))),
+    h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: '/bien-ban?ca=' + co.map(c => c.ky), target: '_blank' }, 'In biên bản tổng hợp'), h('a.nut', { href: `/phieu-nop?ca=${co.map(c => c.ky)}&tat_ca=1`, target: '_blank' }, 'In biên bản từng em'), h('a.nut', { href: `/api/tt/ky/${id}/file-bang-diem.xlsx` }, 'Tải bảng điểm Excel'), h('label.hang', { style: 'margin-left:auto' }, 'Lớp', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), k.lop.filter(l => cua(l).length).map(l => h('option', { value: l.ten }, l.ten || 'Không ghi lớp'))))),
       h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Lớp'), h('th.p', 'Số em'), h('th.p', 'Vắng'), h('th.p', 'Trung bình'), h('th.p', 'Cao nhất'), h('th.p', 'Thấp nhất'), h('th.p', 'Chi tiết'))), h('tbody', k.lop.map(hang))))),
     h('div', { style: 'margin-top:16px' }, than), theoYC);
   ve('');
@@ -337,7 +337,7 @@ export async function veKetQuaChung(noi, { id, k }) {
   const ds = await api(`/api/tt/ky/${id}/bang-diem`), theo = new Map(), than = h('div');
   for (const x of ds) { const t = theo.get(x.truong) || { ten: x.truong, em: 0, co: 0, tong: 0, vang: 0 }; theo.set(x.truong, t); t.em++; if (x.vang) t.vang++; else if (x.diem != null) { t.co++; t.tong += x.diem; } }
   const ve = t => { const x = t ? ds.filter(y => y.truong === t) : ds; thay(than, phoDiem(x, k.tong_diem), h('section.to', { style: 'margin-top:16px' }, h('h2', { style: 'margin-bottom:10px' }, 'Bảng điểm'), bangDiem(x, true))); };
-  thay(noi, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: '/bien-ban?ca=' + co.map(c => c.ky), target: '_blank' }, 'In biên bản'), h('a.nut', { href: `/api/tt/ky/${id}/file-bang-diem.xlsx` }, 'Tải bảng điểm Excel'), h('label.hang', { style: 'margin-left:auto' }, 'Trường', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), [...theo.keys()].map(t => h('option', { value: t }, t))))),
+  thay(noi, h('section.to.xep', h('div.hang', h('a.nut.chinh', { href: '/bien-ban?ca=' + co.map(c => c.ky), target: '_blank' }, 'In biên bản tổng hợp'), h('a.nut', { href: `/api/tt/ky/${id}/file-bang-diem.xlsx` }, 'Tải bảng điểm Excel'), h('label.hang', { style: 'margin-left:auto' }, 'Trường', h('select.chon-lop', { onchange: ev => ve(ev.target.value) }, h('option', { value: '' }, 'Tất cả'), [...theo.keys()].map(t => h('option', { value: t }, t))))),
     h('div.cuon', h('table.b', h('thead', h('tr', h('th', 'Trường'), h('th.p', 'Số em'), h('th.p', 'Vắng'), h('th.p', 'Có điểm'), h('th.p', 'Điểm trung bình'))), h('tbody', [...theo.values()].map(t => h('tr', h('td', h('b', t.ten)), h('td.p', t.em), h('td.p', t.vang), h('td.p', t.co), h('td.p', t.co ? h('b', diem(t.tong / t.co)) : t.vang === t.em ? 'Không em nào thi' : 'Chưa chấm'))))))), h('div', { style: 'margin-top:16px' }, than));
   ve('');
 }

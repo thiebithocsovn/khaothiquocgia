@@ -167,7 +167,7 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     soSS.className = 'vien ' + (can ? 'can' : y ? 'y' : ''); soSS.textContent = can ? `Còn ${can} việc cần làm` : y ? `Mở được, có ${y} lưu ý` : 'Đủ điều kiện mở';
     const n = l => d.so_loai[l] || 0, p = l => d.diem_loai[l] || 0, tn = n('TN'), tay = p('TL') + p('TH');
     thay(cauTruc, d.so_cau ? PHAN.filter(n).map((l, i) => h('span', h('b', `Phần ${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}`), ` ${n(l)} câu ${LOAI[l][0].toLowerCase()}, ${diem(p(l))} điểm`)) : h('span.mo', 'Các phần của đề hiện ở đây khi có câu hỏi.'));
-    thay(soPhieu, `Phiếu có đúng ${tn} câu trắc nghiệm; ${d.so_cau - tn} câu thuộc các phần khác. Số ô tự cập nhật theo đề, không thêm câu trống.`);
+    thay(soPhieu, `Biên bản có đúng ${tn} câu trắc nghiệm và ${d.so_cau - tn} câu thuộc các phần khác, tự cập nhật theo đề.`);
     moTaLoai.textContent = LOAI_HINH.find(x => x[0] === (d.cai_dat.loai_hinh || ''))[2];
     thay(tong, h('p', h('b', 'Tổng điểm đề: ', diem(d.tong_diem)), h('span', 'Trắc nghiệm ', diem(d.tong_diem - tay)), h('span.tl', 'Tự luận ', diem(p('TL'))), h('span.th', 'Thực hành ', diem(p('TH'))), d.cai_dat.thang_10 && h('span.mo', '→ quy về thang 10')));
     soCau.textContent = d.so_cau;
@@ -194,15 +194,15 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     h('label.o.het', 'Cách tính giờ làm bài', chonGio, h('small', 'Riêng từng em: em vào sau vẫn đủ thời gian làm bài. Chung cả kỳ thi: em vào sau hết giờ cùng lúc với cả kỳ thi.')),
     nhap('Môn thi', 'mon', x => x.mon, { maxlength: 100, placeholder: 'Ví dụ: Toán 8' }, null, null, 'mon'),
     h('div.luoi-o.hep', nhap('Số mã đề', 'so_ma_de', x => x.so_ma_de, { type: 'number', min: 1, max: 48, required: true }, null, so), nhap('Mã đề đầu tiên', 'ma_de_dau', x => x.ma_de_dau, { type: 'number', min: 1, max: 9000, required: true }, null, so))));
-  const kPhieu = khung('k-phieu', [hinh('in'), 'Phiếu xác nhận nộp bài'], null,
-    h('p.mo-ta', 'Phiếu A4 theo Mẫu số 01: thông tin học sinh, bảng đáp án, kết quả và chữ ký học sinh / giám thị. Máy giáo viên nhận bài, chấm lại theo đúng mã đề, lưu điểm rồi lần lượt gửi lệnh in.'), soPhieu,
-    h('div.luoi-o', nhap('Tên trường', 'cai_dat.phieu.truong', x => x.cai_dat.phieu?.truong, { maxlength: 120, placeholder: k.truong_in || 'Tên trường in trên phiếu' }),
+  const kPhieu = khung('k-phieu', [hinh('in'), 'Biên bản làm bài'], null,
+    h('p.mo-ta', 'Mỗi học sinh một biên bản khổ A4 theo Mẫu số 01, không quá 2 trang kể cả phần ký: thông tin học sinh, bảng trả lời, đáp án, bài tự luận và thực hành, điểm, chữ ký. Bài làm quá dài thì được in rút gọn, bản đầy đủ vẫn lưu trên máy chủ.'), soPhieu,
+    h('div.luoi-o', nhap('Tên trường', 'cai_dat.phieu.truong', x => x.cai_dat.phieu?.truong, { maxlength: 120, placeholder: k.truong_in || 'Tên trường in trên biên bản' }),
       nhap('Môn kiểm tra', 'mon', x => x.mon, { maxlength: 100, placeholder: 'Ví dụ: Toán 8' }, null, null, 'mon'),
-      nhap('Họ và tên giám thị', 'cai_dat.phieu.giam_thi', x => x.cai_dat.phieu?.giam_thi, { maxlength: 120, het: true, placeholder: 'Nhập họ và tên giám thị để in trên phiếu' })),
+      nhap('Họ và tên giám thị', 'cai_dat.phieu.giam_thi', x => x.cai_dat.phieu?.giam_thi, { maxlength: 120, het: true, placeholder: 'Nhập họ và tên giám thị để in trên biên bản' })),
     danhDau('Tự động in tại máy giáo viên khi nhận bài nộp', 'cai_dat.phieu.tu_in', x => x.cai_dat.phieu?.tu_in),
-    danhDau('In đáp án đúng và kết quả từng câu trên phiếu', 'cai_dat.phieu.in_dap_an', x => x.cai_dat.phieu?.in_dap_an),
-    danhDau('In nội dung câu hỏi tự luận / trả lời ngắn trên phiếu', 'cai_dat.phieu.in_cau_hoi', x => x.cai_dat.phieu?.in_cau_hoi),
-    h('p.chu-nho', 'Bật trạm in trên máy giáo viên trước giờ thi, ở bước Tổ chức thi. Máy học sinh chỉ nộp bài; giáo viên có thể in lại ở bước Kết quả. Nếu các học sinh khác còn thi, thầy cô có thể bỏ chọn in đáp án đúng. Câu tự luận, thực hành ghi “chờ chấm” cho đến khi có điểm.'));
+    danhDau('In đáp án đúng, kết quả từng câu và hướng dẫn chấm', 'cai_dat.phieu.in_dap_an', x => x.cai_dat.phieu?.in_dap_an),
+    danhDau('In nội dung câu hỏi tự luận, thực hành và trả lời ngắn', 'cai_dat.phieu.in_cau_hoi', x => x.cai_dat.phieu?.in_cau_hoi),
+    h('p.chu-nho', 'Bật trạm in trên máy giáo viên trước giờ thi, ở bước Tổ chức thi. Máy học sinh chỉ nộp bài; giáo viên có thể in lại ở bước Kết quả. Nếu các học sinh khác còn thi, thầy cô có thể bỏ chọn in đáp án đúng. Câu tự luận, thực hành để trống ô điểm cho đến khi chấm xong. Hướng dẫn chấm chỉ được in sau khi kỳ thi kết thúc.'));
 
   // ---- Khung 5: câu hỏi ----
   const dsCau = h('div.ds-cau'), veRoi = new Map();
@@ -246,7 +246,7 @@ export function veSoan(noi, { k, khoa, moLai, laLuot, lap, capDau, cauXem, quanT
     them('Thêm câu hỏi Ghép nối', 'GN'), them('Thêm câu hỏi Trả lời ngắn', 'TLN'), them('Thêm câu hỏi Đúng/Sai', 'DS'), them('Thêm câu hỏi', 'TN'))), dsCau);
 
   thay(noi, h('div.soan',
-    khoa && h('p.bao', VI_SAO_KHOA[khoa], ' Riêng phiếu nộp bài vẫn sửa được.'),
+    khoa && h('p.bao', VI_SAO_KHOA[khoa], ' Riêng khung Biên bản làm bài vẫn sửa được.'),
     h('div.thanh-luu', noiGH, tt), kSS, kLoai, kTT, kPhieu, kCau,
     h('div.hang.tiep', d.so_cau > 0 && !khoa && h('button.nut.gon.nguy', { type: 'button', onclick: () => hop({ ten: 'Xóa mọi câu hỏi?', nut: 'Xóa hết', noiDung: [h('p', `${d.so_cau} câu trong đề sẽ bị xóa và không lấy lại được.`)], luu: () => viecCau({ viec: 'xoa_het' }, 'Đã xóa mọi câu hỏi') }) }, 'Xóa mọi câu'),
       h('button.nut.chinh', { type: 'button', onclick: () => moLai(1) }, 'Tiếp: danh sách học sinh'))));

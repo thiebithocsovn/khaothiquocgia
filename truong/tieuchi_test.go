@@ -101,8 +101,13 @@ func TestChamTheoTieuChi(t *testing.T) {
 	if err != nil || ph.Cau[2].TraLoi != "Chấm trực tiếp tại lớp" || ph.Cau[0].NoiDung != "Soạn thông báo<br>a) Gõ<br>b) Chèn hình" {
 		t.Errorf("%+v %v", ph, err)
 	}
-	if j, _ := json.Marshal(ph); strings.Contains(string(j), "Xem mẫu") || strings.Contains(string(j), "Lưu đúng tên") {
-		t.Error("phiếu của học sinh lộ gợi ý đáp án hoặc tiêu chí")
+	// Kỳ thi xong rồi thì biên bản in kèm hướng dẫn chấm, trừ khi giáo viên tắt in đáp án.
+	if len(ph.Cau[0].TieuChi) == 0 {
+		t.Errorf("biên bản thiếu hướng dẫn chấm: %+v", ph.Cau[0])
+	}
+	ph, _ = b.ca.PhieuCua("001", false, true, true)
+	if j, _ := json.Marshal(ph); strings.Contains(string(j), "Xem mẫu") || strings.Contains(string(j), "Lưu đúng tên") || strings.Contains(string(j), "tieu_chi") {
+		t.Error("đã tắt in đáp án mà biên bản vẫn lộ đáp án hoặc hướng dẫn chấm")
 	}
 }
 

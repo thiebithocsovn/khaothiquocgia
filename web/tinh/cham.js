@@ -1,4 +1,4 @@
-// Chấm tự luận và thực hành: danh sách học sinh, bài làm mở sẵn, tiêu chí để tích. Kèm phiếu nộp bài và khung bật trạm in.
+// Chấm tự luận và thực hành: danh sách học sinh, bài làm mở sẵn, tiêu chí để tích. Kèm danh sách biên bản làm bài và khung bật trạm in.
 import { h, thay, api, diem, congThuc, gioGiay, chuY, cacY, coTep } from './chung.js';
 import { xemTep } from './xem-tep.js';
 
@@ -152,19 +152,19 @@ export async function veChamTay(noi, { id, doi, lap }) {
   return ds.length ? tongCho() : -1;
 }
 
-/** Bảng các bài đã nộp khi ca chưa chấm: xem phiếu nào đã in, in lại phiếu nào. */
+/** Bảng các bài đã nộp khi ca chưa chấm: xem biên bản nào đã in, in lại biên bản nào. */
 export function bangPhieu(id, ds) {
   const nop = ds.filter(x => x.nop_luc).sort((a, b) => b.nop_luc - a.nop_luc);
-  return h('section.to.xep', h('div.tieu', h('h2', 'Phiếu nộp bài'), nop.length > 0 && h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, `In tất cả ${nop.length} phiếu`)),
-    nop.length ? h('div.cuon', { style: 'max-height:62vh;overflow:auto' }, h('table.b.dinh', h('thead', h('tr', ['SBD', 'Họ và tên', 'Lớp', 'Nộp lúc', 'Phiếu', ''].map(x => h('th', x)))), h('tbody', nop.map(x => h('tr', h('td.so', x.sbd), h('td', x.ho_ten), h('td', x.lop), h('td.so', gioGiay(x.nop_luc)), h('td', daIn(x)), h('td', linkPhieu(id, x))))))) : h('p', 'Chưa có em nào nộp bài.'));
+  return h('section.to.xep', h('div.tieu', h('h2', 'Biên bản làm bài'), nop.length > 0 && h('a.nut', { href: `/phieu-nop?ca=${id}&tat_ca=1`, target: '_blank' }, `In tất cả ${nop.length} biên bản`)),
+    nop.length ? h('div.cuon', { style: 'max-height:62vh;overflow:auto' }, h('table.b.dinh', h('thead', h('tr', ['SBD', 'Họ và tên', 'Lớp', 'Nộp lúc', 'Biên bản', ''].map(x => h('th', x)))), h('tbody', nop.map(x => h('tr', h('td.so', x.sbd), h('td', x.ho_ten), h('td', x.lop), h('td.so', gioGiay(x.nop_luc)), h('td', daIn(x)), h('td', linkPhieu(id, x))))))) : h('p', 'Chưa có em nào nộp bài.'));
 }
 const daIn = x => x.in_luc >= x.nop_luc ? 'Đã in lúc ' + gioGiay(x.in_luc) : 'Chưa in';
-export const linkPhieu = (id, x) => x.nop_luc > 0 && h('a', { href: `/phieu-nop?ca=${id}&sbd=${encodeURIComponent(x.sbd)}`, target: '_blank' }, x.in_luc >= x.nop_luc ? 'In lại' : 'In phiếu');
+export const linkPhieu = (id, x) => x.nop_luc > 0 && h('a', { href: `/phieu-nop?ca=${id}&sbd=${encodeURIComponent(x.sbd)}`, target: '_blank' }, x.in_luc >= x.nop_luc ? 'In lại' : 'In');
 
 /** Khung bật trạm in ở bước Tổ chức thi. */
 export function dungTramIn(id, tuIn) {
-  return h('section.to.xep', h('h2', 'Trạm in phiếu nộp bài'),
-    h('p', tuIn ? 'Mở trạm in trên máy nối máy in và để cửa sổ đó mở suốt kỳ thi. Em nào nộp bài thì phiếu của em được in ngay, lần lượt từng phiếu.' : 'Tự động in đang tắt. Bật ở bước Soạn đề, khung Phiếu xác nhận nộp bài. Vẫn in tay được ở bước Kết quả.'),
+  return h('section.to.xep', h('h2', 'Trạm in biên bản làm bài'),
+    h('p', tuIn ? 'Mở trạm in trên máy nối máy in và để cửa sổ đó mở suốt kỳ thi. Em nào nộp bài thì biên bản của em được in ngay, lần lượt từng em.' : 'Tự động in đang tắt. Bật ở bước Soạn đề, khung Biên bản làm bài. Vẫn in tay được ở bước Kết quả.'),
     tuIn && h('div.hang', h('a.nut.gon.chinh', { href: `/phieu-nop?ca=${id}&tram=1`, target: '_blank' }, 'Mở trạm in'), h('a.nut.gon', { href: `/api/ca/${id}/tram-in.cmd` }, 'Tải lệnh in thẳng')),
-    tuIn && h('p.mo.nho', '“Mở trạm in” sẽ hỏi xác nhận từng phiếu. Muốn in thẳng không hỏi thì tải Tram-in.cmd, bấm đúp để chạy và đăng nhập một lần trong cửa sổ vừa mở.'));
+    tuIn && h('p.mo.nho', '“Mở trạm in” sẽ hỏi xác nhận từng biên bản. Muốn in thẳng không hỏi thì tải Tram-in.cmd, bấm đúp để chạy và đăng nhập một lần trong cửa sổ vừa mở.'));
 }

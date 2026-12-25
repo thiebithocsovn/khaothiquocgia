@@ -2,7 +2,9 @@ package truong
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"maps"
@@ -337,18 +339,23 @@ func (c *Ca) CoCauChamTay() bool {
 	return false
 }
 
-// ---- Phiếu xác nhận nộp bài ----
+// ---- Biên bản làm bài của từng học sinh ----
 
 type CauPhieu struct {
 	So      int      `json:"so"`
 	Loai    Loai     `json:"loai"`
-	SoY     int      `json:"so_y,omitempty"` // số ý của câu đúng sai, ghép nối
+	SoY     int      `json:"so_y,omitempty"`  // số ý của câu đúng sai, ghép nối
+	SoPA    int      `json:"so_pa,omitempty"` // số phương án của câu trắc nghiệm
 	TraLoi  string   `json:"tra_loi"`
 	Dung    string   `json:"dung,omitempty"`
 	Diem    *float64 `json:"diem,omitempty"` // không có khi chưa mở đáp án hoặc còn chờ chấm
 	Toi     float64  `json:"toi"`
 	NoiDung string   `json:"nd,omitempty"`
 	NhanXet string   `json:"nhan_xet,omitempty"`
+
+	// Hướng dẫn chấm của câu tự luận, thực hành; chỉ có khi in kèm đáp án. Có tiêu chí thì dùng tiêu chí.
+	HuongDan string    `json:"huong_dan,omitempty"`
+	TieuChi  []TieuChi `json:"tieu_chi,omitempty"`
 }
 
 type PhieuBai struct {
@@ -358,8 +365,11 @@ type PhieuBai struct {
 	Lop      string     `json:"lop"`
 	Phong    string     `json:"phong"`
 	MaDe     string     `json:"ma_de"`
+	BatDau   int64      `json:"bat_dau,omitempty"` // lúc em bấm “Làm bài”; kỳ thi tính giờ chung thì không có
 	NopLuc   int64      `json:"nop_luc"`
 	NopKieu  string     `json:"nop_kieu"`
+	MaBai    string     `json:"ma_bai"` // do máy chủ điền: mã kỳ thi và số báo danh
+	MaDoi    string     `json:"ma_doi"` // mã đối chiếu: bài làm hay điểm khác đi thì mã khác
 	Cau      []CauPhieu `json:"cau"`
 	CoDiem   bool       `json:"co_diem"`
 	Diem     float64    `json:"diem"`
@@ -368,7 +378,20 @@ type PhieuBai struct {
 	ChoCham  int        `json:"cho_cham"`
 }
 
-// PhieuCua dựng phiếu của một em đã nộp. coDung: kèm đáp án đúng; coDiem: kèm điểm; coNoiDung: kèm câu hỏi của phần tự luận, trả lời ngắn.
+// maDoiChieu rút gọn bài làm và điểm chấm tay thành tám chữ, in trên biên bản. In lại từ máy chủ mà ra mã khác thì
+// tờ giấy cũ không còn khớp với bài hoặc điểm đang lưu.
+func maDoiChieu(ma, sbd, maDe string, nopLuc int64, cau []CauThi, tl map[int]string, tay map[int]float64) string {
+	h := sha256.New()
+	fmt.Fprintf(h, "%q %q %q %d", ma, sbd, maDe, nopLuc)
+	for _, q := range cau {
+		d, co := tay[q.So]
+		fmt.Fprintf(h, " %d %q %v %g", q.So, tl[q.So], co, d)
+	}
+	s := strings.ToUpper(hex.EncodeToString(h.Sum(nil)[:4]))
+	return s[:4] + "-" + s[4:]
+}
+
+// PhieuCua dựng biên bản của một em đã nộp. coDung: kèm đáp án đúng; coDiem: kèm điểm; coNoiDung: kèm câu hỏi của phần tự luận, trả lời ngắn.
 func (c *Ca) PhieuCua(sbd string, coDung, coDiem, coNoiDung bool) (*PhieuBai, error) {
 	b := c.bai[sbd]
 	if b == nil {
@@ -380,13 +403,16 @@ func (c *Ca) PhieuCua(sbd string, coDung, coDiem, coNoiDung bool) (*PhieuBai, er
 	}
 	dapAn := c.dapAnHien()
 	da := dapAn[b.ts.MaDe]
+	tang, _ := c.TrangThai()
+	daXong := tang == KetThuc || tang == DaCham // em khác còn đang thi thì hướng dẫn chấm chưa được ra giấy
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.nopLuc == 0 {
 		return nil, errors.New("em này chưa nộp bài")
 	}
 	tl, tay := b.baiLam(da)
-	p := &PhieuBai{SBD: sbd, HoTen: b.ts.HoTen, NgaySinh: b.ts.NgaySinh, Lop: b.ts.Lop, Phong: b.ts.Phong, MaDe: b.ts.MaDe, NopLuc: b.nopLuc, NopKieu: b.nopKieu, CoDiem: coDiem && dapAn != nil}
+	p := &PhieuBai{SBD: sbd, HoTen: b.ts.HoTen, NgaySinh: b.ts.NgaySinh, Lop: b.ts.Lop, Phong: b.ts.Phong, MaDe: b.ts.MaDe, BatDau: b.batDau, NopLuc: b.nopLuc, NopKieu: b.nopKieu, CoDiem: coDiem && dapAn != nil}
+	p.MaDoi = maDoiChieu(c.vo.KyThi+"/"+c.vo.MaTruong, sbd, b.ts.MaDe, b.nopLuc, de.Cau, tl, tay)
 	var k KetQuaCham
 	if p.CoDiem {
 		k = ChamDu(da, tl, tay, c.vo.CaiDat)
@@ -404,7 +430,7 @@ func (c *Ca) PhieuCua(sbd string, coDung, coDiem, coNoiDung bool) (*PhieuBai, er
 			x.TraLoi = "Chấm trực tiếp tại lớp"
 		}
 		if q.Loai == TracNghiem {
-			x.SoY = 0
+			x.SoY, x.SoPA = 0, len(q.PhuongAn)
 		}
 		if p.CoDiem {
 			if d, co := k.TheoCau[q.So]; co {
@@ -412,6 +438,10 @@ func (c *Ca) PhieuCua(sbd string, coDung, coDiem, coNoiDung bool) (*PhieuBai, er
 			}
 			if coDung && !q.Loai.ChamTay() {
 				x.Dung = da.Cau[i].Dung
+			} else if coDung && daXong {
+				if x.TieuChi = da.Cau[i].TieuChi; len(x.TieuChi) == 0 {
+					x.HuongDan = da.Cau[i].Dung
+				}
 			}
 		}
 		if coNoiDung && (q.Loai == TraLoiNgan || q.Loai.ChamTay()) {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -185,6 +186,9 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	if len(b) != 1 || k["giam_thi"] != "Lý Văn B" || k["truong"] != "TH & THCS Thử" {
 		t.Fatalf("%v", k)
 	}
+	if s := fmt.Sprint(b[0]); strings.Contains(s, "tieu_chi") || strings.Contains(s, "huong_dan") || strings.Contains(s, "AVERAGE đúng") {
+		t.Error("các em khác còn đang thi mà biên bản in lúc nộp đã có hướng dẫn chấm")
+	}
 	if e := b[0].(map[string]any); e["sbd"] != "000001" || e["cho_cham"] != 2.0 || e["co_diem"] != true || len(e["cau"].([]any)) != 7 {
 		t.Errorf("%v", e)
 	}
@@ -225,6 +229,40 @@ func TestTronCaThiSoanTrenTrang(t *testing.T) {
 	if st, _, _ := x.goi("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 7, "diem": 3.5}, ""); st != 400 {
 		t.Error("cho điểm vượt mức")
 	}
+	// Biên bản làm bài của từng em: đủ giờ làm, số phương án, hướng dẫn chấm; mã đối chiếu chỉ đổi khi bài hoặc điểm đổi.
+	bienBan := func() map[string]any {
+		k, _ := x.ok("GET", "/api/ca/"+id+"/phieu-nop?sbd=000001", nil, "")
+		if k["bat_dau"].(float64) == 0 {
+			t.Error("kỳ thi tính giờ chung phải có giờ bắt đầu")
+		}
+		return k["bai"].([]any)[0].(map[string]any)
+	}
+	e1 := bienBan()
+	theoSo := func(e map[string]any, so int) map[string]any { return e["cau"].([]any)[so-1].(map[string]any) }
+	if e1["bat_dau"] != nil || e1["ma_bai"] != id+"-000001" || !regexp.MustCompile(`^[0-9A-F]{4}-[0-9A-F]{4}$`).MatchString(e1["ma_doi"].(string)) {
+		t.Errorf("%v %v %v", e1["bat_dau"], e1["ma_bai"], e1["ma_doi"])
+	}
+	for _, c := range e1["cau"].([]any) {
+		if c := c.(map[string]any); c["loai"] == "TN" && c["so_pa"] != 4.0 {
+			t.Error("thiếu số phương án", c)
+		}
+	}
+	if c := theoSo(e1, 7); len(c["tieu_chi"].([]any)) != 3 || !strings.Contains(fmt.Sprint(c["tieu_chi"]), "AVERAGE") {
+		t.Error("biên bản thiếu hướng dẫn chấm", c)
+	}
+	if e := bienBan(); e["ma_doi"] != e1["ma_doi"] {
+		t.Error("in lại mà mã đối chiếu đổi")
+	}
+	x.ok("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 6, "diem": 2, "nhan_xet": "Thiếu thử lại"}, "")
+	if e := bienBan(); e["ma_doi"] == e1["ma_doi"] {
+		t.Error("điểm đổi mà mã đối chiếu giữ nguyên")
+	}
+	x.ok("POST", "/api/ca/"+id+"/cham-tay", map[string]any{"sbd": "000001", "c": 6, "diem": 2.5, "nhan_xet": "Thiếu thử lại"}, "")
+	x.ok("PATCH", T, map[string]any{"cai_dat": map[string]any{"phieu": map[string]any{"in_dap_an": false}}}, "")
+	if c := theoSo(bienBan(), 7); c["tieu_chi"] != nil || c["huong_dan"] != nil {
+		t.Error("đã tắt in đáp án mà hướng dẫn chấm vẫn ra", c)
+	}
+	x.ok("PATCH", T, map[string]any{"cai_dat": map[string]any{"phieu": map[string]any{"in_dap_an": true}}}, "")
 	k, _ = x.ok("GET", "/api/ca/"+id+"/ket-qua", nil, "")
 	if e := k["bai"].([]any)[0].(map[string]any); e["diem"] != 5.5 || e["cho_cham"] != nil || k["co_cham_tay"] != true {
 		t.Errorf("%v", e)

@@ -64,6 +64,7 @@ func TestMotDeGanNhieuLop(t *testing.T) {
 	if k["khoa"] == nil || k["lam_luc"].(float64) == 0 || k["han_nop"].(float64) != k["lam_luc"].(float64)+45*60_000 {
 		t.Fatalf("bấm làm bài là có đề và có giờ riêng: %v", k)
 	}
+	lamLuc := k["lam_luc"]
 	// Đang thi vẫn gán thêm được lớp khác. Lớp 6B cũng đánh số 01, 02 nên phải hỏi trước khi đổi số.
 	ma, s := x.guiTep(T+"/them-lop", dsLop("6B", 2), nil)
 	if ma != 409 || !strings.Contains(s, `"trung_sbd"`) || !strings.Contains(s, "6B01") {
@@ -110,6 +111,9 @@ func TestMotDeGanNhieuLop(t *testing.T) {
 
 	// Lớp 6A thi xong, máy chủ chấm ngay, không đợi lớp 6B.
 	x.ok("POST", "/api/ts/nhip", map[string]any{"nop": "tu_nop"}, pA)
+	if k, _ := x.ok("GET", "/api/ca/"+id+"/phieu-nop?sbd=01", nil, ""); k["bai"].([]any)[0].(map[string]any)["bat_dau"] != lamLuc {
+		t.Error("biên bản ghi sai giờ em bắt đầu", k["bai"], lamLuc)
+	}
 	gio.Add(47 * 60_000)
 	cho(t, "lớp 6A tự kết thúc và được chấm", func() bool { return x.trangThai(id) == truong.DaCham })
 	if s := x.trangThai(kyB); s != truong.Cho {

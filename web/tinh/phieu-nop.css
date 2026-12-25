@@ -1,52 +1,62 @@
-/* Phiếu xác nhận nộp bài, khổ A4 dọc. In đen trắng vẫn đọc được. */
+/* Biên bản làm bài của từng học sinh (Mẫu số 01), khổ A4 dọc, tối đa hai trang. In đen trắng vẫn đọc được.
+   Chữ Times New Roman như văn bản hành chính. --co là cỡ chữ, --g là độ thưa; bien-ban-em.js đặt hai số này khi cần thu gọn. */
 body { background: var(--ban); }
 .to-in { display: grid; justify-content: center; gap: 8mm; padding: 6mm 0; }
-.to-a4 { width: 210mm; min-height: 297mm; padding: 12mm 14mm 12mm 18mm; background: #fff; color: #000; font: 12.5px/1.45 var(--chu); box-shadow: 0 2px 14px rgb(20 40 40 / .14); }
-.to-a4 header { display: flex; justify-content: space-between; gap: 10mm; font-weight: 700; }
-.to-a4 .truong { text-transform: uppercase; }
-.to-a4 .mau-so { flex: none; font-weight: 600; }
-.to-a4 h1 { margin: 6mm 0 1mm; text-align: center; font-size: 19px; letter-spacing: 0; }
-.to-a4 .ky { text-align: center; }
-.to-a4 h3 { margin: 4.5mm 0 1.5mm; font-size: 13px; break-after: avoid; }
-.tin { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1mm 8mm; margin-top: 4mm; padding: 2.5mm 4mm; border: 1px solid #444; }
-.tin > div { display: flex; gap: 2mm; }
-.tin dt { flex: none; width: 25mm; }
-.tin dd { font-weight: 700; }
-.to-a4 table { border-collapse: collapse; }
-.to-a4 :is(th, td) { border: 1px solid #444; padding: .7mm 1.6mm; vertical-align: top; text-align: left; font-variant-numeric: tabular-nums; }
-.to-a4 th { font-weight: 600; background: #f0f0f0; }
-.luoi-tn { table-layout: fixed; margin-bottom: 2mm; break-inside: avoid; }
-.luoi-tn th { width: 24mm; }
-.luoi-tn td { text-align: center; padding: .7mm 0; }
-.luoi-tn .cau-so { background: #f0f0f0; font-weight: 600; }
-.b-khac { width: 100%; }
-.b-khac .so { width: 11mm; text-align: center; }
-.b-khac .d { width: 21mm; text-align: center; white-space: nowrap; }
-.b-khac .nd-tay { width: 34%; }
-.b-khac .bai { white-space: pre-wrap; overflow-wrap: anywhere; }
-.nx { margin-top: 1mm; font-style: italic; }
-.ket-qua { display: flex; margin-top: 5mm; border: 1.5px solid #000; break-inside: avoid; }
-.ket-qua > div { flex: 1; display: grid; justify-items: center; align-content: start; padding: 2mm; }
-.ket-qua > div + div { border-left: 1px solid #000; }
-.ket-qua b { font-size: 17px; }
-.ket-qua .diem-cuoi b { font-size: 24px; line-height: 1.2; }
-.ket-qua em { font-size: 11.5px; }
-.cam-ket { margin-top: 4mm; }
-.ky-ten { display: grid; grid-template-columns: 1fr 1fr; margin-top: 3mm; text-align: center; break-inside: avoid; }
-.ky-ten > div { display: grid; justify-items: center; }
-.ky-ten span { margin-top: 19mm; font-weight: 700; }
+.bb-em { display: grid; gap: 5mm; color: #000; font: var(--co, 12pt)/1.32 "Times New Roman", "Liberation Serif", Tinos, serif; text-rendering: geometricPrecision; letter-spacing: 0; }
+.trang { position: relative; width: 210mm; height: 296.6mm; padding: 11mm 15mm 0 20mm; background: #fff; box-shadow: 0 2px 14px rgb(20 40 40 / .14); }
+.than-bb { height: 270mm; display: flow-root; }
+.trang > footer { position: absolute; left: 20mm; right: 15mm; bottom: 7mm; display: flex; justify-content: space-between; padding-top: 1.2mm; border-top: 1px solid #888; font-size: 9pt; line-height: 1.2; }
+.bb-em :is(h1, h2, h3) { margin: 0; letter-spacing: 0; font-weight: 700; }
+.bb-em p { margin: 0; }
+.bb-em header { display: grid; grid-template-columns: 70mm 1fr; gap: 8mm; text-align: center; }
+.bb-em header > div { display: grid; justify-items: center; align-content: start; }
+.bb-em header i { margin-top: .6mm; font-size: .84em; }
+.gach { position: relative; padding-bottom: 1mm; } .gach::after { content: ""; position: absolute; left: 25%; right: 25%; bottom: 0; border-bottom: 1px solid #000; } .gach.dai::after { left: 0; right: 0; }
+.ten-bb { margin: calc(4mm * var(--g, 1)) 0 calc(3mm * var(--g, 1)); text-align: center; }
+.ten-bb h1 { font-size: 15.5pt; line-height: 1.35; } .ten-bb h2 { font-size: 1.02em; text-wrap: balance; }
+.tin { display: grid; grid-template-columns: 1.08fr 1fr; gap: calc(1.1mm * var(--g, 1)) 8mm; }
+.tin p { display: flex; white-space: pre-wrap; } .tin p > b { overflow-wrap: anywhere; }
+.cham-cham { flex: 1; min-width: 20mm; margin-bottom: .3em; border-bottom: 1.4px dotted #333; }
+.phan-bb { margin: calc(3mm * var(--g, 1)) 0 calc(1.5mm * var(--g, 1)) !important; }
+
+.luoi { table-layout: fixed; border-collapse: collapse; margin-bottom: calc(3.2mm * var(--g, 1)); font-variant-numeric: tabular-nums; }
+.luoi :is(th, td) { height: calc(1.12em + 2mm * var(--g, 1)); padding: 0; border: 1px solid #000; text-align: center; vertical-align: middle; font-size: .94em; line-height: 1.12; font-weight: 400; background: none; }
+.luoi th { font-weight: 700; } .luoi .dau-luoi > th { background: #ececec; }
+.luoi .pa small { font-size: .8em; font-weight: 400; } .luoi .x { font-size: 1.15em; line-height: .9; }
+.luoi .kq { font-size: .76em; } .luoi .kq.sai { background: #d9d9d9; font-weight: 700; }
+.luoi .vach > * { border-top-width: 1.6px; }
+.luoi .moi-cau { border-left-width: 2px; }
+.luoi.ngan { width: 175mm; } .luoi.ngan :is(th, td) { padding: .6mm 1.4mm; overflow-wrap: anywhere; } .luoi.ngan .so { width: 11mm; } .luoi.ngan .kq-ngan { width: 17mm; } .luoi.ngan .dap-ngan { width: 27mm; } .luoi.ngan .rong { width: 24mm; } .luoi.ngan .nx-ngan { width: 42mm; } .luoi.ngan .kq { font-size: .88em; }
+.luoi.ngan .trai { text-align: left; } .luoi.ngan thead th:nth-child(2) { width: auto; }
+
+.bb-em h3 { padding-bottom: 1.6mm; font-size: 1.04em; line-height: 1.3; margin-top: calc(1mm * var(--g, 1)); }
+.dau-cau { padding-top: calc(1.2mm * var(--g, 1) + .4mm); border-top: 1px solid #888; }
+.dau-cau.ke { margin-top: calc(2.4mm * var(--g, 1)) !important; }
+.nd, .bai, .hd { overflow-wrap: anywhere; } .nd { margin-top: calc(1mm * var(--g, 1)); } .nd :is(p, div) { margin: 0; } .nd img { max-width: 60mm; max-height: 30mm; }
+.nd table { border-collapse: collapse; } .nd td, .nd th { border: 1px solid #444; padding: .3mm 1.5mm; }
+.nhan-bb { margin-top: calc(1.4mm * var(--g, 1)) !important; } .bai { white-space: pre-wrap; }
+.hd { margin-top: calc(2.4mm * var(--g, 1) + .4mm); font-size: .86em; line-height: 1.34; }
+.o-diem { margin-top: calc(2mm * var(--g, 1) + .4mm); padding: calc(1.2mm * var(--g, 1) + .4mm) 2.4mm; border: 1px solid #888; }
+.nx { display: flex; gap: 1mm; margin-top: calc(1mm * var(--g, 1)) !important; } .nx .cham-cham { max-width: 135mm; }
+.chu-giai { margin-top: calc(2.6mm * var(--g, 1) + .6mm) !important; font-size: .84em; font-style: italic; }
+.tong { display: flex; justify-content: space-between; gap: 3mm 8mm; flex-wrap: wrap; margin-top: calc(1.6mm * var(--g, 1) + .4mm); padding: calc(1.4mm * var(--g, 1) + .6mm) 3.2mm; border: 1.3px solid #000; font-size: 1.03em; }
+.cam-ket { margin-top: calc(2.2mm * var(--g, 1) + .6mm) !important; }
+.ky-ten { display: grid; grid-template-columns: 1fr 1fr; margin-top: calc(1.8mm * var(--g, 1) + .4mm); text-align: center; }
+.ky-ten > div { display: grid; justify-items: center; } .ky-ten span { min-height: 1.3em; margin-top: 18mm; font-weight: 700; }
+.ma-bb { margin-top: 1mm !important; font-size: 8.8pt; line-height: 1.3; overflow-wrap: anywhere; }
+
 .tram { max-width: 640px; margin: 0 auto; padding: 24px 16px 0; }
 .tt-tram { font-size: 17px; font-weight: 600; }
 .tt-tram.loi { color: var(--loi); }
 .dem-lon b { font-size: 30px; }
 .vua-in { list-style: none; padding: 0; font-variant-numeric: tabular-nums; }
 .vua-in li { padding: 4px 0; border-top: 1px solid var(--ke); }
-@media (max-width: 800px) { .to-in { justify-content: start; overflow-x: auto; } }
+@media (max-width: 840px) { .to-in { justify-content: start; overflow-x: auto; } }
 @media print {
-  @page { size: A4 portrait; margin: 12mm 14mm 12mm 18mm; }
+  @page { size: A4 portrait; margin: 0; }
   .dau, .tram, #mach { display: none !important; }
   body { background: #fff; }
-  .to-in { display: block; padding: 0; }
-  .to-a4 { width: auto; padding: 0; box-shadow: none; min-height: 0; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .to-a4:last-child { break-after: auto; }
+  .to-in, .bb-em { display: block; padding: 0; }
+  .trang { box-shadow: none; break-after: page; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .to-in > .bb-em:last-child > .trang:last-child { break-after: auto; }
 }

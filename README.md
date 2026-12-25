@@ -22,7 +22,7 @@ Bấm **Tạo kỳ thi** là mở thẳng trang soạn. Mỗi trường tự lư
 | **Kiểm tra trước khi mở kỳ thi** | Việc ghi *Cần làm* thì phải làm xong mới mở được kỳ thi. Việc ghi *Lưu ý* thì được hỏi lại lúc mở. Bấm vào dòng để đến chỗ cần điền |
 | **Giao diện và cấu trúc đề** | *Kiểm tra tại trường*: mỗi lúc một câu, đi lại tự do. *Cả đề trên một trang*: giao diện của các bản trước. Đề có câu thực hành thì chọn thêm cách làm phần thực hành |
 | **Thông tin chung** | Tên, thời gian, môn, số mã đề, cách tính giờ làm bài |
-| **Phiếu xác nhận nộp bài** | Phiếu A4 Mẫu số 01: thông tin học sinh, bảng đáp án, kết quả, chữ ký |
+| **Biên bản làm bài** | Mẫu số 01, khổ A4, tối đa 2 trang kể cả phần ký: thông tin học sinh, bảng trả lời và đáp án, bài tự luận, thực hành, điểm, chữ ký |
 | **Danh sách câu hỏi** | Nhiều lựa chọn, đúng/sai, trả lời ngắn, ghép nối, tự luận, thực hành nộp tệp |
 
 **Dán câu hỏi:** bấm **Nhập từ Word/Excel**, chọn loại câu để xem mẫu, rồi dán câu hỏi chép từ Word, Excel hay gõ tay vào khung. Bấm **Đọc câu hỏi** để xem trước; câu nào thiếu thì báo đỏ. Ở phần xem trước, đặt điểm chung cho mọi câu hoặc cho từng loại câu bằng ô **Điểm mỗi câu**, và sửa điểm riêng ở góc phải từng câu. Chọn cả file Word hay Excel cũng có bước xem trước này. Dán nhiều câu, nhiều loại cùng lúc đều được. Mẫu của câu thực hành:
@@ -68,20 +68,24 @@ Dòng *Nộp bài* ghi Word, Excel, PowerPoint, PDF, Hình ảnh, Video, Scratch
 
 ### In biên bản tổng hợp kết quả kỳ thi
 
-Kỳ thi đã chấm thì bước **Kết quả** có nút **In biên bản**. Trang in khổ A4 mang tên “BIÊN BẢN TỔNG HỢP KẾT QUẢ KỲ THI …”, lấy theo tên kỳ thi và sửa được ngay trên trang trước khi in. Biên bản có môn, lớp, ngày thi, số em dự thi và vắng, bảng điểm từng em, điểm trung bình, cao nhất, thấp nhất, số em theo mức điểm và chỗ ký của giám thị, người lập biên bản, thủ trưởng đơn vị.
+Kỳ thi đã chấm thì bước **Kết quả** có nút **In biên bản tổng hợp**. Trang in khổ A4 mang tên “BIÊN BẢN TỔNG HỢP KẾT QUẢ KỲ THI …”, lấy theo tên kỳ thi và sửa được ngay trên trang trước khi in. Biên bản có môn, lớp, ngày thi, số em dự thi và vắng, bảng điểm từng em, điểm trung bình, cao nhất, thấp nhất, số em theo mức điểm và chỗ ký của giám thị, người lập biên bản, thủ trưởng đơn vị.
 
 - Một đề gán cho nhiều lớp: in chung một bản, mỗi lớp một bản, hoặc chỉ một lớp.
 - Thi chung nhiều trường: mỗi trường một biên bản.
-- Muốn điểm nhiều môn vào một biên bản: vào **Tổng hợp điểm**, chọn các kỳ thi, bấm *Tổng hợp* rồi **In biên bản**.
+- Muốn điểm nhiều môn vào một biên bản: vào **Tổng hợp điểm**, chọn các kỳ thi, bấm *Tổng hợp* rồi **In biên bản tổng hợp**.
 - Còn bài tự luận hay thực hành chưa chấm thì biên bản ghi rõ là điểm tạm tính.
 
-### In phiếu nộp bài
+### In biên bản làm bài của từng học sinh
 
-1. Ở bước **Tổ chức thi**, bấm **Tải lệnh in thẳng** trên máy nối máy in rồi chạy `Tram-in.cmd`. Đăng nhập một lần trong cửa sổ vừa mở. Phiếu in ra máy in mặc định, không hỏi từng phiếu.
-2. Để cửa sổ đó mở suốt kỳ thi. Em nào nộp thì phiếu của em được in, theo thứ tự nộp. Bật hai trạm cũng không in trùng.
-3. In lại ở bước **Kết quả**. Phiếu có câu tự luận in lúc nộp ghi “chờ chấm”; chấm xong thì in lại để có điểm.
+Mỗi em một biên bản theo Mẫu số 01: thông tin học sinh, giờ bắt đầu và kết thúc, bảng trả lời kèm đáp án đúng và kết quả từng câu, bài tự luận và thực hành kèm hướng dẫn chấm, ô điểm và nhận xét của giáo viên, tổng điểm, chỗ ký của học sinh và giáo viên. Biên bản luôn nằm trong hai trang A4 kể cả phần ký. Bài dài thì chương trình lần lượt bớt cỡ chữ (không nhỏ hơn 11 với đề thông thường), rút câu hỏi và hướng dẫn chấm, rồi mới rút bài làm; chỗ bị rút có dấu […]. Bảng trả lời, điểm và phần ký không bao giờ bị cắt.
 
-Để in kết quả ngay lúc nộp, máy chủ mở đáp án trong bộ nhớ khi có bài đầu tiên cần chấm. Đáp án không bao giờ gửi xuống máy học sinh. Phiếu in kèm đáp án đúng thì em còn đang thi có thể nhìn thấy: bỏ chọn mục đó nếu cả phòng chưa nộp hết.
+Mã đối chiếu ở cuối biên bản tính từ bài làm và điểm chấm. In lại mà ra mã khác thì bài hoặc điểm trên máy chủ đã đổi so với tờ cũ.
+
+1. Ở bước **Tổ chức thi**, bấm **Tải lệnh in thẳng** trên máy nối máy in rồi chạy `Tram-in.cmd`. Đăng nhập một lần trong cửa sổ vừa mở. Biên bản in ra máy in mặc định, không hỏi từng tờ.
+2. Để cửa sổ đó mở suốt kỳ thi. Em nào nộp thì biên bản của em được in, theo thứ tự nộp. Bật hai trạm cũng không in trùng.
+3. In lại ở bước **Kết quả**, từng em hoặc mọi em một lượt. Biên bản có câu tự luận in lúc nộp để trống ô điểm; chấm xong thì in lại để có điểm.
+
+Để in kết quả ngay lúc nộp, máy chủ mở đáp án trong bộ nhớ khi có bài đầu tiên cần chấm. Đáp án không bao giờ gửi xuống máy học sinh. Biên bản in kèm đáp án đúng thì em còn đang thi có thể nhìn thấy: bỏ chọn mục đó nếu cả phòng chưa nộp hết. Hướng dẫn chấm câu tự luận, thực hành thì chỉ được in sau khi kỳ thi kết thúc.
 
 ## Bộ não đề thi: từ chương trình đến câu hỏi
 

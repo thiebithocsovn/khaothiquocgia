@@ -157,7 +157,7 @@ func (m *MayChu) duongSoan(co func(string, hamTT)) {
 			if cd := cu.CaiDat; dangMo {
 				cd.Phieu = k.CaiDat.Phieu
 				if y.Ten != nil || y.Mon != nil || y.GioDuKien != nil || y.Phut != nil || y.SoMaDe != nil || y.MaDeDau != nil || cd != k.CaiDat {
-					return loi(400, "Kỳ thi của đề này đang mở. Đóng kỳ thi trước rồi mới sửa được. Riêng phần phiếu nộp bài vẫn sửa được.")
+					return loi(400, "Kỳ thi của đề này đang mở. Đóng kỳ thi trước rồi mới sửa được. Riêng khung Biên bản làm bài vẫn sửa được.")
 				}
 			}
 			return nil
@@ -515,7 +515,7 @@ func (m *MayChu) duongCham(ca func(string, hamCa)) {
 			return nil, err
 		}
 		if err := m.nhanBai(); err != nil {
-			return nil, loi(409, err.Error()+" In phiếu trên máy đang nhận bài.")
+			return nil, loi(409, err.Error()+" In biên bản trên máy đang nhận bài.")
 		}
 		switch y.Viec {
 		case "da_in":
@@ -590,6 +590,7 @@ func (m *MayChu) phieuNop(n nguoiDung, ky string, c *truong.Ca, t TheCa, sbd []s
 		if err != nil {
 			return nil, loi(400, cauDay(err))
 		}
+		p.MaBai = ky + "-" + s
 		bai = append(bai, p)
 	}
 	ten := cd.Truong

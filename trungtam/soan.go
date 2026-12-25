@@ -236,16 +236,16 @@ func (k *KyThi) SanSang(bayGio time.Time, tenTruong string) []MucSanSang {
 	}
 	if p := k.CaiDat.Phieu; p.TuIn {
 		if strings.TrimSpace(k.Mon) == "" {
-			canh("phieu", "Phiếu nộp bài chưa có môn kiểm tra.")
+			canh("phieu", "Biên bản làm bài chưa có môn kiểm tra.")
 		}
 		if p.Truong == "" && tenTruong == "" {
-			canh("phieu", "Phiếu nộp bài chưa có tên trường.")
+			canh("phieu", "Biên bản làm bài chưa có tên trường.")
 		}
 		if p.GiamThi == "" {
-			canh("phieu", "Phiếu nộp bài chưa có họ tên giám thị.")
+			canh("phieu", "Biên bản làm bài chưa có họ tên giám thị.")
 		}
 		if p.InDapAn {
-			canh("phieu", "Phiếu in cả đáp án đúng ngay khi từng em nộp. Em đang thi có thể nhìn thấy.")
+			canh("phieu", "Biên bản in cả đáp án trắc nghiệm ngay khi từng em nộp. Em đang thi có thể nhìn thấy.")
 		}
 	}
 	return ds
